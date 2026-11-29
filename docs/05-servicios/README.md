@@ -13,5 +13,6 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho. Falta que termine el primer procesado y la prueba de reinicio |
 | 7. Descargas con ClamAV | — | Pendiente |
 | 8. Auditoría: logwatch, rkhunter y AIDE | — | Pendiente |
+| 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Pendiente, plan por aprobar |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

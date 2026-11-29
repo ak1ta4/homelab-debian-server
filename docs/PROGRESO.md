@@ -181,6 +181,11 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
 - **5.2** Alertas por correo dedicado y bot de Telegram (avisos y consultas de una lista cerrada). La parte de hablar con una IA va a la Fase 7.
 - **5.3** Nube, **adelantada por el dueño**: Syncthing del PC al servidor, y Samba para el iPhone y el iPad. File Browser se descarta: está archivado desde el 2026-09-01.
 - **5.4** Traer archivos del PC (Wake-on-LAN). **5.5** Obsidian (necesita HTTPS). **5.6** Immich, después de la nube. **5.7** Descargas con ClamAV. **5.8** Auditoría: logwatch, rkhunter y AIDE.
+- **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. Plan por aprobar:
+  - **Suricata solo en modo detección (IDS)** en `eno1` y `tailscale0`, con las reglas ET Open, y avisos por el bot de la 5.2. No en modo bloqueo (IPS): un falso positivo cortaría el DNS de la casa o el acceso remoto.
+  - **Falco** para los contenedores: avisa de una terminal abierta dentro de un contenedor, de escrituras en rutas del sistema o de conexiones raras. Se valora con su coste: necesita privilegios en el núcleo (eBPF).
+  - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
+  - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 
