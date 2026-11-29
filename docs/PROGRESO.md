@@ -272,7 +272,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Router:** el pool de casa había vuelto a los DNS del operador, así que la casa iba sin AdGuard y `homelab.home.arpa` no existía. Se repuso la fila DNS (servidor y Quad9). La reserva del servidor y la del PC seguían, y la regla del SSH del router aparece en su formulario.
 - **Actualizaciones:** Docker Engine 29.10.1 (dos CVE) y Compose 5.8.1, Immich v3.4.2 y Dozzle v11.5.0. AdGuard v1.0.0 se deja para un paso aparte: quita APIs antiguas y es el DNS de la casa.
 - Tras actualizar Docker, el proxy de Dozzle se quedó con el socket anterior; se arregló reiniciándolo.
-- **Moonlight da `503` (*failed to initialize video capture/encoding*):** la pantalla interna está desactivada y hay algo en el HDMI, que va por la NVIDIA. Sin tocar la configuración de pantallas: el dueño comprobará el HDMI en persona.
+- **Moonlight daba `503` (*failed to initialize video capture/encoding*):** la pantalla interna estaba desactivada por una tele en el HDMI, que va por la NVIDIA. **Resuelto:** el dueño quitó el cable y se reinició Sunshine. La pantalla del portátil vuelve a estar activa y Moonlight funciona.
 - Pendiente:
   - La red de casa anuncia ahora una ruta IPv6 (`fe80::1`), sin direcciones globales ni DNS por IPv6 en el PC. Vigilar que no aparezca un DNS IPv6 del router.
   - Comprobar desde datos móviles que el SSH del router sigue tapado.

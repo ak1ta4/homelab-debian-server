@@ -238,3 +238,11 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Causa:** el registro del servidor decía `Timeout before authentication`: el código no llegaba en los 30 segundos de `LoginGraceTime`. Ir a la app del TOTP con la conexión abierta la pausa en iOS. Y el botón **Start over** de Termius reintentaba sin ofrecer la clave.
 - **Solución:** copiar el código antes, conectar y pegarlo.
 - **Lección:** leer el registro del servidor antes de suponer la causa. Un `Partial publickey` ya demuestra que la clave está bien.
+
+## Moonlight sin imagen por una tele en el HDMI
+
+- **Síntoma:** Moonlight daba `503` con *failed to initialize video capture/encoding*. Sunshine estaba en marcha y la tapa, abierta.
+- **Causa:** había una tele conectada al HDMI. GNOME usaba solo esa pantalla y desactivó la del portátil. Sunshine captura la del portátil, por la AMD, y no tenía nada que capturar. El HDMI va por la NVIDIA, así que no sirve para capturar ([primera lección](#pantalla-negra-en-moonlight-con-nvidia)).
+- **Cómo se vio sin tocar nada:** `cat /sys/class/drm/card*-*/{status,enabled}` dice qué pantallas están conectadas y cuáles activas. Lo puede leer cualquier usuario.
+- **Solución:** quitar el cable y **reiniciar Sunshine**. Con la pantalla ya encendida, Sunshine no la usaba hasta reiniciarse.
+- **Lección:** el servidor no debe tener la tele enchufada. Si hace falta, desenchufarla y reiniciar Sunshine al acabar.

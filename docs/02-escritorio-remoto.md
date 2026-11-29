@@ -121,6 +121,7 @@ Sunshine captura la pantalla interna por KMS: con la tapa cerrada se apaga y no 
 | El panel avisa de `Unable to find display or encoder during startup`, pero Moonlight funciona | Sunshine arrancó con la sesión automática antes de que la pantalla estuviera lista; luego la encuentra al conectar | Es un aviso del arranque. `systemctl --user restart app-dev.lizardbyte.app.Sunshine` lo borra (corta la sesión de Moonlight) |
 | `WARNING … nv_drm_revoke_modeset_permission` en el núcleo al conectar Moonlight | Al empezar una sesión, Sunshine abre todas las pantallas por KMS, también la de la NVIDIA, y el driver 550 se queja al soltarla | Sin efecto visible. No se tocan los drivers; se investiga solo si coincide con cortes o cuelgues |
 | Pantalla negra en Moonlight | Tapa cerrada | Entreabrirla |
+| Moonlight: `failed to initialize video capture/encoding` (503) | La pantalla del portátil está desactivada: había una tele en el HDMI, que va por la NVIDIA, y GNOME solo usaba esa. Se ve en `/sys/class/drm/card0-eDP-1/enabled` | Quitar el HDMI, que la pantalla del portátil vuelva a encenderse (si no, **Windows + P**) y `systemctl --user restart app-dev.lizardbyte.app.Sunshine` |
 | Moonlight satura la red | Velocidad de vídeo al máximo en el cliente (se midieron 450 Mbit/s) | En Moonlight, 50-100 Mbit/s bastan para el escritorio |
 
 ## 7. Cómo revertirlo
