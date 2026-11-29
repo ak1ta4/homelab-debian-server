@@ -300,3 +300,15 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - Sesión en persona:
   - Pruebas físicas del paso 4.
   - Arranque con el disco de datos conectado y desconectado.
+
+## Ideas (sin decidir)
+
+- **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.
+  - **Por qué no en el servidor:** si el servidor fuese la puerta de enlace y se cayera, toda la casa se quedaría sin internet. Hoy, si se cae, solo se pierde el filtro de AdGuard.
+  - **Plan si se cae el equipo que haga de puerta de enlace (o el servidor, si algún día lo es):**
+    1. El router del operador se queda **sin tocar su configuración**, apuntado en una hoja: DHCP, DNS y reservas.
+    2. **Vuelta atrás en un minuto:** conectar los dispositivos (o el wifi) al router del operador y volver a activar su DHCP. Probado antes de dar el cambio por bueno.
+    3. El DNS sigue con su respaldo público en el DHCP, como ahora ([ADR 0010](decisiones/0010-dns-de-casa-con-adguard.md)).
+    4. Aviso por el bot de Telegram si la puerta de enlace deja de responder, mandado desde fuera (Healthchecks.io), porque desde dentro no se podría avisar.
+    5. Copia de la configuración de OPNsense en las copias de la Fase 6.
+  - Antes de decidir: un ADR con el coste, el consumo, qué pasa con la tele y el wifi del router del operador, y la prueba de vuelta atrás.
