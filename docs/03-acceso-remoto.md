@@ -158,6 +158,28 @@ App de Tailscale en el iPhone (y en el PC y el iPad cuando se usen), con la mism
 - **Jellyfin:** `http://<IP_TAILSCALE_SERVIDOR>:8096`. Con datos móviles, la calidad máxima en el cliente a 4-6 Mbps.
 - **Moonlight:** **+** → `<IP_TAILSCALE_SERVIDOR>`, y el PIN en el panel de Sunshine desde casa (`https://<IP_SERVIDOR>:47990`, pestaña **PIN**). Con datos, la velocidad de vídeo a unos 5 Mbps.
 
+### 4.6 Tailnet Lock
+
+Añadido el 2026-11-29. **En sencillo:** ningún dispositivo entra en la tailnet si no lo firma uno de los tuyos. Ni quien entre en la cuenta de Tailscale ni la propia Tailscale pueden colar un dispositivo.
+
+- **Firmantes:** el servidor y el iPhone. Hacen falta al menos dos. Cuando el PC entre en la tailnet, se añade, y se valora quitar el servidor: es el más expuesto.
+- **Códigos de desactivación:** 10, **ninguno enviado al soporte de Tailscale**. Se muestran una sola vez. Están en el gestor de contraseñas y dos en papel. Sin ellos no se puede desactivar.
+- No es compatible con la aprobación de dispositivos (*Device approval*).
+
+1. **Settings → Device management → Enable Tailnet Lock**. Elige los dos firmantes y la opción **Don't send disablement secret to Tailscale support**. La consola da el comando.
+2. Comprueba las claves del comando antes de ejecutarlo. La del servidor, con `tailscale lock status`; la del iPhone, en su app: **Settings → Tailnet Lock**.
+3. En el servidor, con el gestor de contraseñas abierto:
+   ```bash
+   sudo tailscale lock init --gen-disablements 10 --confirm <tlpub:IPHONE> <tlpub:SERVIDOR>
+   ```
+   Guarda los 10 códigos fuera de cualquier carpeta que se sincronice, y después `clear`.
+4. ```bash
+   tailscale lock status
+   ```
+   **Resultado:** `Tailnet Lock is ENABLED`, `This node is accessible under Tailnet Lock` y las dos claves en *Trusted signing keys*.
+
+**Dispositivo nuevo:** aparece como bloqueado en **Machines**. **Sign node** da el comando `tailscale lock sign nodekey:…`, que se ejecuta con `sudo` en el servidor. También se puede firmar escaneando el QR con el iPhone.
+
 ## 5. Verificación
 
 - [x] El DNS del servidor sigue siendo el de NetworkManager, y Tailscale tiene `CorpDNS: false`.
@@ -166,6 +188,7 @@ App de Tailscale en el iPhone (y en el PC y el iPad cuando se usen), con la mism
 - [x] Desde el iPhone con datos y sin Wi-Fi: Jellyfin y Moonlight funcionan.
 - [x] `tailscale netcheck` en el servidor: UDP sí y `MappingVariesByDestIP: false`. Con el iPhone en datos, la conexión va por el repetidor de Madrid (`tailscale ping`: `via DERP(mad)`, 40 ms).
 - [x] SSH por la tailnet: Termius en el iPhone con datos móviles, con clave y TOTP (2026-11-29, [SSH, 4.14](01-base-y-endurecimiento/02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)).
+- [x] Tailnet Lock (4.6): activado, el servidor firmado, las dos claves de confianza y el iPhone sigue conectando (`tailscale ping`) (2026-11-29).
 - [ ] Tras un reinicio: Tailscale conecta solo y Jellyfin arranca. En la sesión en persona.
 
 ## 6. Errores frecuentes
@@ -176,6 +199,7 @@ App de Tailscale en el iPhone (y en el PC y el iPad cuando se usen), con la mism
 | Jellyfin: "servidor no disponible" por Tailscale, aunque `tailscale status` muestra tráfico | Jellyfin no considera local la tailnet | Añadir `100.64.0.0/10` a **Redes locales**, junto a `<RED_LAN>`, y reiniciar Jellyfin |
 | Va lento fuera de casa | Datos móviles por debajo de lo que pide el vídeo, y conexión por repetidor | Bajar la calidad en el cliente |
 | `direct connection not established` | La red móvil no permite conexiones directas | Nada que hacer desde casa; desde otros Wi-Fi suele ir directa |
+| Un dispositivo nuevo no conecta con nadie y sale como bloqueado en **Machines** | Tailnet Lock: falta su firma | **Sign node** y el comando en el servidor (4.6) |
 | `tailscale netcheck` dice `UDP: false` | Se ejecutó como el agente, cuyo filtro bloquea UDP | Ejecutarlo como `<USUARIO_ADMIN>` |
 
 ## 7. Cómo revertirlo
@@ -188,6 +212,8 @@ sudo apt purge tailscale
 ```
 Borra los archivos de 4.2 y quita las reglas de UFW con `sudo ufw status numbered` y `sudo ufw delete <número>`. Restaura `homelab-jellyfin-lan.service` y `compose.yaml` desde sus copias `.bak-AAAAMMDD`. En el panel de Tailscale, borra el servidor de **Machines**.
 
+**Desactivar Tailnet Lock:** `sudo tailscale lock disable <código de desactivación>`, o en **Device management** con el código. Ese código queda gastado, y al volver a activarlo se generan otros.
+
 ## 8. Seguridad
 
 **Mitiga:**
@@ -196,7 +222,7 @@ Borra los archivos de 4.2 y quita las reglas de UFW con `sudo ufw status numbere
 - Defensa en dos capas: la política de Tailscale y el firewall del servidor.
 
 **Queda:**
-- Confianza en Tailscale como coordinador. Tailnet Lock lo cubriría (exige dos nodos firmantes): mejora pendiente.
+- Confianza en Tailscale como coordinador: cubierta desde el 2026-11-29 con Tailnet Lock (4.6). Queda que alguien con acceso al servidor o al iPhone desbloqueado firme un dispositivo suyo.
 - La cuenta de Tailscale es una llave de la casa: con verificación en dos pasos.
 - Jellyfin va por HTTP: en la tailnet el tráfico ya va cifrado por WireGuard, pero en la LAN no, hasta que llegue Caddy (Fase 4).
 - `autogroup:member` da acceso a cualquier usuario que se invite a la tailnet.
