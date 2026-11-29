@@ -303,6 +303,10 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
   - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
   - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
+  - **Condiciones de uso** (leídas el 2026-11-29):
+    - el orquestador con suscripción puede delegar en la IA local, porque es del dueño, pero **no en Antigravity**;
+    - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
+    - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - Sesión en persona:
   - Pruebas físicas del paso 4.

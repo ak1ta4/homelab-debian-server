@@ -104,6 +104,14 @@ El dueño quiere contrastar varias IAs ([ADR 0016](../decisiones/0016-instruccio
 - Lo que un agente sepa y el otro necesite, al repositorio o al archivo privado. **La memoria de cada herramienta no la ven las demás.**
 - Hasta la Fase 7, todos trabajan como `homelab-agent`, con el mismo filtro de salida y sin `sudo`.
 
+**Condiciones de uso de las suscripciones** (leídas el 2026-11-29; se revisan antes de cada cambio, porque cambian):
+- **Cada IA, con su cliente oficial** y con el inicio de sesión hecho por el dueño en el flujo oficial: Claude Code sin modificar y Antigravity con su app o su CLI (`agy`).
+  - Anthropic no permite usar la sesión de una suscripción desde programas de terceros, y su acceso automático queda limitado a la clave de API o a lo que permita expresamente.
+  - Las condiciones de Antigravity (§6) prohíben acceder con software de terceros y ponen de ejemplo reutilizar su OAuth en otra herramienta. Puede acabar en suspensión de la cuenta.
+- **Nunca** reutilizar ni copiar sesiones o tokens entre herramientas, poner proxies ni rotar cuentas.
+- **Una IA no da órdenes a otra con suscripción.** El contraste entre IAs va por el repositorio: una deja el plan o el parche en un archivo y **el dueño** abre la otra y le pide que lo revise. Así cada IA se usa de forma interactiva y por una persona.
+- Lo que tenga que funcionar **solo**, sin nadie delante (avisos, tareas programadas, ejecutores), usa scripts, la IA local o una clave de API de pago por uso, nunca una suscripción personal. Lo de pago, con la confirmación del dueño.
+
 ## 10. Errores que no se repiten
 
 Están en las lecciones, pero estos son de método:
