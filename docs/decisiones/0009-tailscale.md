@@ -5,7 +5,7 @@
 
 ## Contexto
 
-El dueño quiere usar SSH, Moonlight y Jellyfin fuera de casa. Ningún servicio se expone a internet y el router no se toca (CLAUDE.md, [ADR 0004](0004-tapar-ssh-del-router.md)). La conexión no tiene CGNAT.
+El dueño quiere usar SSH, Moonlight y Jellyfin fuera de casa. Ningún servicio se expone a internet y el router no se toca (`AGENTS.md`, antes `CLAUDE.md`; [ADR 0004](0004-tapar-ssh-del-router.md)). La conexión no tiene CGNAT.
 
 ## Opciones
 

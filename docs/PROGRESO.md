@@ -285,6 +285,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **SSH desde el iPhone** por la tailnet, con Termius ([SSH, 4.14](01-base-y-endurecimiento/02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)): clave del chip seguro (SSH ID, ECDSA-SK) en `<USUARIO_ADMIN>` con `from=` la tailnet, y el TOTP de siempre. **Comprobado** con datos móviles.
 - **Panel de AdGuard desde la tailnet:** regla en `homelab-adguard-lan.service` (copia `.bak-20261118`) y `"tcp:3000"` en la política.
 - **Tailnet Lock** ([Fase 3, 4.6](03-acceso-remoto.md#46-tailnet-lock)): firmantes, el servidor y el iPhone. Los 10 códigos de desactivación, sin enviar al soporte, en Bitwarden y en papel. **Comprobado:** `ENABLED`, el servidor firmado y el iPhone conecta.
+- **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
@@ -296,6 +297,12 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 
 ## Próximo
 
+- **Fase 5.2, avisos por Telegram:** parte A, crear el bot. Los avisos, con scripts sencillos y sin IA, para que lleguen aunque falle cualquier IA.
+- **GPU para contenedores (preparado, sin ejecutar):** script con `nvidia-container-toolkit-base` 1.20.2-1 y CDI. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
+- **Fase 7, en el futuro:**
+  - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
+  - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
+  - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - Sesión en persona:
   - Pruebas físicas del paso 4.

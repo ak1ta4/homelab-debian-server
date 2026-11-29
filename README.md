@@ -42,7 +42,7 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Copias | restic hacia el PC, con `rest-server` en modo `append-only` |
 | Panel | Homepage, Beszel y Dozzle |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
-| IA | Claude Code con un usuario sin privilegios y cambios revisados por una persona |
+| IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
 
 ## Cómo leerlo
 
