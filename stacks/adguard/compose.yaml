@@ -1,7 +1,7 @@
 # Homelab: AdGuard Home. Los valores de este equipo están en .env, al lado.
 services:
   adguard:
-    image: adguard/adguardhome:v0.107.80
+    image: adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2
     container_name: adguard
     user: "${ADGUARD_UID}:${ADGUARD_GID}"
     ports:
@@ -9,7 +9,7 @@ services:
       # Dentro escucha en puertos altos (DNS 5353, panel 3000).
       - "0.0.0.0:53:5353/udp"
       - "0.0.0.0:53:5353/tcp"
-      - "0.0.0.0:3000:3000/tcp"  # panel (solo LAN)
+      - "0.0.0.0:3000:3000/tcp"  # panel (LAN y tailnet)
     volumes:
       - ./work:/opt/adguardhome/work
       - ./conf:/opt/adguardhome/conf

@@ -1,6 +1,6 @@
 # AdGuard Home: DNS con bloqueo de anuncios
 
-> **Versión usada:** imagen `adguard/adguardhome:v0.107.80`, Docker Engine 29.9.3, Compose 5.7.1.
+> **Versión usada:** imagen `adguard/adguardhome:v1.0.0`, fijada por digest. Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 4](../../docs/04-dns.md). Aquí, solo los archivos del stack.
 
@@ -28,3 +28,18 @@ sudo docker compose -f /srv/adguard/compose.yaml pull
 ```bash
 sudo docker compose -f /srv/adguard/compose.yaml up -d
 ```
+
+## Actualizar
+
+1. Lee las [notas de la versión](https://github.com/AdguardTeam/AdGuardHome/releases) y comprueba que la API que usa Homepage (`/control/stats`) sigue en ellas.
+2. Saca el digest de la versión nueva y cambia la línea `image:`.
+3. Copia `compose.yaml` y `conf/` con la fecha. Después:
+   ```bash
+   sudo docker compose -f /srv/adguard/compose.yaml pull
+   ```
+   ```bash
+   sudo docker compose -f /srv/adguard/compose.yaml up -d
+   ```
+4. Comprueba que resuelve con `dig @<IP_SERVIDOR> example.com` y que `dns.google` sigue bloqueado. Si no, vuelve a las copias.
+
+Durante el cambio, la casa usa el DNS de respaldo. Windows puede quedarse con él un rato: desactiva y activa la red.

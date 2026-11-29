@@ -5,7 +5,7 @@
 ![Compose 5.8.1](https://img.shields.io/badge/Compose-5.8.1-2496ED?logo=docker&logoColor=white)
 ![Tailscale 1.104.7](https://img.shields.io/badge/Tailscale-1.104.7-242424?logo=tailscale&logoColor=white)
 
-![AdGuard Home v0.107.80](https://img.shields.io/badge/AdGuard%20Home-v0.107.80-68BC71?logo=adguard&logoColor=white)
+![AdGuard Home v1.0.0](https://img.shields.io/badge/AdGuard%20Home-v1.0.0-68BC71?logo=adguard&logoColor=white)
 ![Jellyfin 12.4](https://img.shields.io/badge/Jellyfin-12.4-00A4DC?logo=jellyfin&logoColor=white)
 ![Syncthing 2.1.7](https://img.shields.io/badge/Syncthing-2.1.7-0891D1?logo=syncthing&logoColor=white)
 ![Samba 4.22.11](https://img.shields.io/badge/Samba-4.22.11-555555)
