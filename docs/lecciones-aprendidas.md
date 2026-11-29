@@ -224,3 +224,17 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Causa:** con `live-restore`, los contenedores no se reinician al actualizar Docker. El proxy siguió en marcha, pero montando el socket antiguo, que ya no tenía a nadie detrás.
 - **Solución:** `sudo docker restart dozzle_proxy`.
 - **Lección:** lo que monta el socket de Docker se reinicia después de cada actualización de Docker. Dozzle se había actualizado a la vez y parecía el culpable: leer el registro antes de volver atrás.
+
+## Una lista de AdGuard bloqueaba Tailscale
+
+- **Síntoma:** al arreglar el DNS del router, la web de Tailscale dejó de abrir desde casa: "no se puede conectar con el servidor tailscale.com".
+- **Causa:** la lista *HaGeZi Encrypted DNS/VPN/TOR/Proxy Bypass* incluye `||tailscale.com^`, por ser una VPN. Se añadió con el router repartiendo ya los DNS del operador, así que el bloqueo nunca llegó a verse.
+- **Solución:** la excepción `@@||tailscale.com^`. Se revisaron las tres listas contra los dominios que usa el homelab: el resto de lo que bloquean es telemetría.
+- **Lección:** al añadir una lista de bloqueo, comprobar con **Comprobar el filtrado** los dominios de los servicios propios. Y un cambio de DNS no está probado si los equipos no están usando ese DNS.
+
+## Termius y el código TOTP en 30 segundos
+
+- **Síntoma:** Termius aceptaba la clave, pero la conexión acababa en `end of file` o `Too many authentication failures`. Parecía un código mal escrito.
+- **Causa:** el registro del servidor decía `Timeout before authentication`: el código no llegaba en los 30 segundos de `LoginGraceTime`. Ir a la app del TOTP con la conexión abierta la pausa en iOS. Y el botón **Start over** de Termius reintentaba sin ofrecer la clave.
+- **Solución:** copiar el código antes, conectar y pegarlo.
+- **Lección:** leer el registro del servidor antes de suponer la causa. Un `Partial publickey` ya demuestra que la clave está bien.

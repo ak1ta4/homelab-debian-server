@@ -85,7 +85,7 @@ ssh-audit -l warn localhost
 ```
 **Resultado:** Sin avisos ni fallos; solo una nota informativa sobre Terrapin (`chacha20-poly1305`), que ya protege el intercambio estricto de OpenSSH.
 
-**Termius** (iPhone y iPad) no entra con esta configuración: negocia la clave ECDSA y corta antes de autenticarse, incluso tras borrar su *known host*. El dueño decidió aplicarlo igualmente y revisarlo más adelante. Para devolverle el acceso bastaría con añadir `ecdsa-sha2-nistp256` al final de `HostKeyAlgorithms`.
+**Termius** (iPhone y iPad) no entra con esta configuración: negocia la clave ECDSA y corta antes de autenticarse, incluso tras borrar su *known host*. El dueño decidió aplicarlo igualmente y revisarlo más adelante. **Actualización (2026-11-29):** la versión actual de Termius negocia `ssh-ed25519` y entra sin cambiar nada en el servidor ([SSH, 4.14](02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)).
 
 ### 4.3 `su`, contraseñas, needrestart y protocolos
 
@@ -220,7 +220,7 @@ Resultado: **76** (antes 72), sin avisos, 41 sugerencias (antes 46). La única n
 - [x] chrony: 5 fuentes NTS con 8 cookies, sincronizado.
 - [x] Tras los ajustes del núcleo: SSH nuevo, Moonlight, Jellyfin y la salida del agente funcionan.
 - [x] Lynis: de 72 a 76, sin avisos.
-- [ ] Termius en el iPhone y el iPad.
+- [x] Termius en el iPhone (2026-11-29, ya negocia `ssh-ed25519`). El iPad, sin probar.
 - [ ] Tras un reinicio: los ajustes del núcleo y chrony siguen activos. En la sesión en persona.
 
 ## 6. Errores frecuentes
@@ -257,7 +257,7 @@ Resultado: **76** (antes 72), sin avisos, 41 sugerencias (antes 46). La única n
 - Exploits del núcleo que necesitan sus direcciones, `ptrace` entre procesos o `kexec`.
 
 **Queda:**
-- Termius sin SSH hasta revisarlo.
+- Termius ya entra (2026-11-29) sin rebajar los algoritmos.
 - Las sugerencias de Lynis descartadas: ver la tabla de la [guía de securización](../guia-securizacion.md). Las de correo, AIDE, rkhunter, auditd y registros, en la Fase 5.
 
 ## 9. Para la entrevista

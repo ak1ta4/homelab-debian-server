@@ -28,7 +28,7 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
 | 6. Actualizaciones de seguridad | Hecho (2026-11-14). Falta la prueba de reinicio |
 | 7. Firewall | Hecho (2026-11-14). Falta la prueba de reinicio |
 | 8. Docker | Hecho (2026-11-15). Falta la prueba de reinicio |
-| 9. Resto de la base | Hecho (2026-11-15). Falta la prueba de reinicio y Termius |
+| 9. Resto de la base | Hecho (2026-11-15). Termius, resuelto el 2026-11-29 |
 
 ### Paso 2: SSH de emergencia
 
@@ -150,7 +150,6 @@ Guía: [`03-acceso-remoto.md`](03-acceso-remoto.md). Decisión: [ADR 0009](decis
 - Incidente: al conectar, Tailscale puso su DNS y el agente se quedó sin conexión (su filtro bloquea `100.64.0.0/10`). Lo corrigió el dueño con `tailscale set --accept-dns=false`.
 - **Comprobado** desde el iPhone con datos: Jellyfin y Moonlight (iPhone emparejado en Sunshine). Por el repetidor de Madrid, 40 ms.
 - Pendiente:
-  - SSH por la tailnet (Termius, o el PC con Tailscale).
   - Tailscale en el PC y el iPad.
   - La prueba de reinicio.
   - Tailnet Lock, como mejora.
@@ -277,6 +276,9 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - Pendiente:
   - La red de casa anuncia ahora una ruta IPv6 (`fe80::1`), sin direcciones globales ni DNS por IPv6 en el PC. Vigilar que no aparezca un DNS IPv6 del router.
   - Comprobar desde datos móviles que el SSH del router sigue tapado.
+- **SSH desde el iPhone** por la tailnet, con Termius ([SSH, 4.14](01-base-y-endurecimiento/02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)): clave del chip seguro (SSH ID, ECDSA-SK) en `<USUARIO_ADMIN>` con `from=` la tailnet, y el TOTP de siempre. **Comprobado** con datos móviles.
+- **Panel de AdGuard desde la tailnet:** regla en `homelab-adguard-lan.service` (copia `.bak-20261118`) y `"tcp:3000"` en la política.
+- **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
 ## Pendiente de verificar
 
@@ -289,4 +291,3 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - Sesión en persona:
   - Pruebas físicas del paso 4.
   - Arranque con el disco de datos conectado y desconectado.
-- Termius sin SSH tras el cambio de algoritmos.

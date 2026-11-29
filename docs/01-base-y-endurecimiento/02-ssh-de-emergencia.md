@@ -486,6 +486,31 @@ sudo systemctl stop servercat-rollback.timer
 ```
 El widget, en la pantalla de inicio del iPhone: **Editar → Añadir widget → ServerCat**. iOS lo actualiza cada 20 o 30 minutos.
 
+### 4.14 SSH desde el iPhone con Termius
+
+Añadido el 2026-11-29. **Tu usuario, con clave y TOTP como siempre**, y la clave solo vale desde la tailnet. El SSH no se abre a internet: fuera de casa se entra con Tailscale encendido.
+
+**En el iPhone:** Termius → **Profile → SSH ID**. Crea el SSH ID: Termius genera una clave **ECDSA-SK** en el chip seguro del iPhone, que no se puede sacar de él y pide Face ID. Su parte pública se ve allí y en `https://sshid.io/<usuario de Termius>`. Esa página es pública, como cualquier clave pública.
+
+**En el servidor**, con copia, y con `from=` para que solo valga desde la tailnet:
+```bash
+cp -a ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak-AAAAMMDD
+```
+```bash
+printf 'from="100.64.0.0/10" %s iphone-termius\n' '<CLAVE PÚBLICA, SIN EL COMENTARIO>' >> ~/.ssh/authorized_keys
+```
+```bash
+ssh-keygen -lf ~/.ssh/authorized_keys
+```
+**Resultado:** tu clave de siempre y `iphone-termius (ECDSA)`. Termius la publica como `ecdsa-sha2-nistp256` y la presenta igual al conectar: el servidor la acepta sin tocar su configuración.
+
+**En Termius**, un host nuevo:
+- **Address:** `<IP_TAILSCALE_SERVIDOR>`, puerto 22.
+- **Credentials → Passkeys:** el SSH ID, con usuario `<USUARIO_ADMIN>`, tipo **ECDSA-SK** y sin contraseña.
+- La primera vez enseña la huella ED25519 del servidor. Compárala con `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+
+**Al conectar, el código va con prisa:** el servidor da 30 segundos (`LoginGraceTime`) desde que acepta la clave. Copia antes el código en la app de TOTP, toca el host, Face ID y **pega** el código. Si cambias de app con la conexión abierta, iOS la pausa y se pierde.
+
 ## 5. Verificación
 
 - [x] `sshd -T` muestra `permitrootlogin no`, `passwordauthentication no`, `allowgroups sshusers` y `authenticationmethods publickey,keyboard-interactive`.
@@ -497,6 +522,7 @@ El widget, en la pantalla de inicio del iPhone: **Editar → Añadir widget → 
 - [ ] Limitar el 22 a la LAN con el firewall: paso 7.
 - [x] `servercat` (4.13): `sshd -T` da `authenticationmethods publickey` desde casa y `publickey,keyboard-interactive` desde fuera; la configuración de `<USUARIO_ADMIN>`, idéntica. ServerCat muestra los datos en casa (2026-11-18).
 - [ ] ServerCat fuera de casa, por la tailnet.
+- [x] Termius en el iPhone con datos móviles, por la tailnet (4.14): clave del chip seguro y código (2026-11-29).
 
 ## 6. Errores frecuentes
 
@@ -512,6 +538,8 @@ El widget, en la pantalla de inicio del iPhone: **Editar → Añadir widget → 
 | `sudo sshd -t` da un error | Directiva mal escrita | **No** recargues: corrige y valida otra vez. Mientras no recargues, sigue la configuración anterior |
 | ServerCat: el test conecta, pero *Status* no carga y en sus *Logs* pone "No available authentication methods" | **SSH Key** en *Auto* | Elegir la clave por su nombre; ponérselo en el Keychain si no tiene. Cerrar la app y desbloquear el iPhone |
 | En el registro, conexiones del iPhone cada 5 segundos como `<USUARIO_ADMIN>` | El servidor de ServerCat se quedó con tu usuario | Cambiar **User** a `servercat` en la app; cerrarla del todo antes de desbloquear |
+| Termius: `Partial success` y después `end of file`; en el servidor, `Timeout before authentication` | Pasaron los 30 segundos de `LoginGraceTime` sin que llegara el código | Copiar el código **antes** de conectar y pegarlo (4.14) |
+| Termius: `Too many authentication failures` nada más conectar | El botón **Start over** reintenta sin ofrecer bien la clave | Cerrar la ventana y tocar el host |
 | Tras "Copy SSH key to server", la clave del iPhone sale en tu `authorized_keys` | Ese botón da un comando que autoriza la clave en la cuenta que lo ejecuta | Quitar esa línea de tu `~/.ssh/authorized_keys` (con copia) y comprobar con `ssh-keygen -lf` |
 
 ## 7. Cómo revertirlo
