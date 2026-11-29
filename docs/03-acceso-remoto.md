@@ -47,7 +47,7 @@ En el panel de Tailscale, **Access controls** → **JSON editor**, sustituyendo 
 ```
 Sin la regla por defecto, que lo permite todo, los dispositivos personales no se ven entre ellos; solo llegan al servidor.
 
-En la [Fase 4](04-dns.md#47-tailscale-adguard-también-fuera-de-casa) se añaden `"udp:53", "tcp:53"` a la lista `ip`, para el DNS. En la [Fase 5](05-servicios/03-nube.md#44-samba), `"tcp:445"`, para Samba, `"tcp:2283"`, para [Immich](05-servicios/06-fotos.md), `"tcp:80"`, para el [panel](05-servicios/01-panel.md), `"tcp:8384"`, para el panel de Syncthing, y `"tcp:8090"` y `"tcp:8080"`, para [Beszel y Dozzle](05-servicios/01-monitorizacion.md).
+En la [Fase 4](04-dns.md#47-tailscale-adguard-también-fuera-de-casa) se añaden `"udp:53", "tcp:53"` a la lista `ip`, para el DNS. En la [Fase 5](05-servicios/03-nube.md#44-samba), `"tcp:445"`, para Samba, `"tcp:2283"`, para [Immich](05-servicios/06-fotos.md), `"tcp:80"`, para el [panel](05-servicios/01-panel.md), `"tcp:8384"`, para el panel de Syncthing, `"tcp:8090"` y `"tcp:8080"`, para [Beszel y Dozzle](05-servicios/01-monitorizacion.md), y `"tcp:3000"`, para el [panel de AdGuard](04-dns.md#4-pasos).
 
 ### 4.2 Instalar en el servidor
 
@@ -165,7 +165,7 @@ App de Tailscale en el iPhone (y en el PC y el iPad cuando se usen), con la mism
 - [x] `DOCKER-USER`: `RETURN` de la tailnet y `DROP` del resto; Jellyfin sigue funcionando en casa.
 - [x] Desde el iPhone con datos y sin Wi-Fi: Jellyfin y Moonlight funcionan.
 - [x] `tailscale netcheck` en el servidor: UDP sí y `MappingVariesByDestIP: false`. Con el iPhone en datos, la conexión va por el repetidor de Madrid (`tailscale ping`: `via DERP(mad)`, 40 ms).
-- [ ] SSH por la tailnet: pendiente de Termius o del PC con Tailscale.
+- [x] SSH por la tailnet: Termius en el iPhone con datos móviles, con clave y TOTP (2026-11-29, [SSH, 4.14](01-base-y-endurecimiento/02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)).
 - [ ] Tras un reinicio: Tailscale conecta solo y Jellyfin arranca. En la sesión en persona.
 
 ## 6. Errores frecuentes

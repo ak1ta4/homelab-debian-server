@@ -61,7 +61,7 @@ Dentro, AdGuard escucha en **puertos altos** (DNS en 5353 y panel en 3000), y Do
 Como con Jellyfin, los puertos de Docker no pasan por UFW. `/etc/systemd/system/homelab-adguard-lan.service`:
 ```ini
 [Unit]
-Description=Homelab: AdGuard (DNS LAN y tailnet; panel solo LAN), en DOCKER-USER
+Description=Homelab: AdGuard (DNS y panel, LAN y tailnet), en DOCKER-USER
 After=docker.service
 Requires=docker.service
 PartOf=docker.service
@@ -74,8 +74,11 @@ ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT -
 ExecStart=/usr/sbin/iptables -I DOCKER-USER -p udp -m conntrack --ctstate DNAT --ctorigdstport 53 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
 ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 53 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
 ExecStart=/usr/sbin/iptables -I DOCKER-USER -p udp -m conntrack --ctstate DNAT --ctorigdstport 53 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 3000 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
 ```
-Lleva también un `ExecStop=-… -D DOCKER-USER …` por cada regla y `WantedBy=docker.service` en `[Install]`. Cada `-I` inserta arriba, así que los dos `RETURN` de la tailnet quedan primero.
+Lleva también un `ExecStop=-… -D DOCKER-USER …` por cada regla y `WantedBy=docker.service` en `[Install]`. Cada `-I` inserta arriba, así que los `RETURN` de la tailnet quedan primero.
+
+La última regla, el panel (3000) desde la tailnet, se añadió el 2026-11-29 a petición del dueño, junto con `"tcp:3000"` en la política de Tailscale. Hasta entonces, el panel era solo para la LAN.
 
 **`--ctstate DNAT` es imprescindible.** Sin él, la regla del puerto 53 también caza las consultas que **el propio contenedor** hace a internet (el bootstrap a `9.9.9.9:53`), porque esa salida también pasa por `FORWARD` y su origen no es la LAN. Con `DNAT`, solo se filtra lo que entra por un puerto publicado.
 
@@ -232,6 +235,12 @@ Añadido en la [Fase 5, paso 1](05-servicios/README.md) (2026-11-17), a petició
 - La **Navegación segura** de AdGuard: su documentación no explica qué datos envía a AdGuard.
 - Cortar los puertos 53 y 853 hacia fuera en el router, que haría el bloqueo de DNS cifrados completo: es tocar el router, y no se pidió.
 
+**Excepción obligatoria:** la lista de DNS cifrados bloquea `tailscale.com` entero, por ser una VPN. Sin la excepción, la web de Tailscale no abre en casa y los clientes de Tailscale pueden fallar al volver a conectarse. En **Reglas de filtrado personalizadas**:
+```
+@@||tailscale.com^
+```
+**Resultado:** **Comprobar el filtrado** con `login.tailscale.com` lo da como permitido. Se notó el 2026-11-29: el router había dejado de repartir AdGuard justo después de añadir las listas, y el bloqueo estuvo oculto hasta entonces.
+
 Si algo deja de funcionar: **Registro de consultas** → el dominio bloqueado → **Desbloquear**. Crea una excepción `@@||dominio^`. La lista de DNS cifrados es la que más puede romper: VPN comerciales y alguna app.
 
 ## 5. Verificación
@@ -261,6 +270,7 @@ Si algo deja de funcionar: **Registro de consultas** → el dominio bloqueado �
 | Las consultas de la tailnet salen como `172.19.0.1` | NAT de Tailscale al reenviar al contenedor | `tailscale set --snat-subnet-routes=false` (4.7) |
 | "Comprobar el filtrado" dice que no está en las listas, y sí está | El nombre se escribió con un punto al final (`dns.google.`) | Sin el punto |
 | Una web o app deja de funcionar tras añadir las listas | Falso positivo | **Registro de consultas → Desbloquear** (4.8) |
+| "No se puede conectar con el servidor tailscale.com" | La lista de DNS cifrados bloquea `tailscale.com` | `@@||tailscale.com^` en las reglas personalizadas (4.8) |
 | `homelab.home.arpa` no existe en casa, y `nslookup` responde un DNS del operador que no es el de respaldo | El router ha vuelto a los DNS del operador en el pool de casa. Pasó tras un corte de luz e internet (2026-11-29); seguramente lo reconfiguró el operador | `nslookup homelab.home.arpa <IP_SERVIDOR>` confirma que AdGuard está bien. Repetir 4.6 y revisar la reserva DHCP y la regla del SSH del router ([ADR 0004](decisiones/0004-tapar-ssh-del-router.md)) |
 
 ## 7. Cómo revertirlo
