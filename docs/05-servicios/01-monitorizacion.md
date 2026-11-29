@@ -143,6 +143,7 @@ sudo docker exec dozzle_proxy wget -q -O /dev/null -S --post-data= http://127.0.
 | El script de Dozzle se niega: "Ya existe /srv/dozzle" | Un intento anterior falló al repetir la contraseña y dejó la carpeta (fallo del script, corregido) | Mirar que solo haya `.env` y `datos` vacía, y `sudo rm -r /srv/dozzle` |
 | El agente sale en rojo | Token o KEY mal copiados | `journalctl -u beszel-agent` y revisar `/etc/beszel-agent.conf` |
 | Dozzle no muestra registros | El proxy no deja una lectura que hace falta | Revisar las variables del proxy; nunca `POST=1` |
+| Tras actualizar Docker, Dozzle se reinicia sin parar: `Could not connect to any Docker Engine` y `503 Service Unavailable` | Con `live-restore`, el proxy sigue en marcha, pero enganchado al socket de Docker anterior | `sudo docker restart dozzle_proxy`. Hacerlo siempre después de actualizar Docker |
 
 ## 7. Cómo revertirlo
 

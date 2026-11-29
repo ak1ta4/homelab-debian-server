@@ -209,3 +209,18 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Pista:** en el registro de `ssh` salía `Connection closed by authenticating user … [preauth]` sin ningún `Failed publickey`; y cuando ya estaba bloqueado, no salía nada.
 - **Solución:** ponerle nombre a la clave, elegirla en el servidor, **cerrar la app** y después desbloquear la IP.
 - **Lección:** al depurar una app que se reconecta sola, pararla antes de desbloquear; si no, vuelve a bloquearse antes de poder probar nada.
+
+## El router olvidó el DNS de la casa
+
+- **Síntoma:** tras un corte de luz e internet, `homelab.home.arpa` dejó de existir en casa. Los servicios funcionaban por IP.
+- **Pista:** `nslookup` del PC preguntaba a un DNS del operador que no era el de respaldo. `nslookup homelab.home.arpa <IP_SERVIDOR>` sí respondía bien.
+- **Causa:** el pool DHCP de casa del router había vuelto a los DNS del operador, probablemente porque el operador lo reconfiguró al volver la conexión. Toda la casa iba sin AdGuard sin que nada avisara.
+- **Solución:** volver a poner el servidor y Quad9 en el pool (Fase 4, 4.6) y revisar a la vez la reserva DHCP y la regla que tapa el SSH del router.
+- **Lección:** después de cualquier corte, revisar el router: DNS, reservas y la regla del SSH. Es candidato a aviso automático en la Fase 5.2: comprobar que el DNS que da el DHCP sigue siendo el servidor.
+
+## Actualizar Docker dejó a Dozzle sin Docker
+
+- **Síntoma:** tras pasar Docker de 29.9.3 a 29.10.1, Dozzle se reiniciaba cada minuto con `Could not connect to any Docker Engine`, y el proxy respondía `503`.
+- **Causa:** con `live-restore`, los contenedores no se reinician al actualizar Docker. El proxy siguió en marcha, pero montando el socket antiguo, que ya no tenía a nadie detrás.
+- **Solución:** `sudo docker restart dozzle_proxy`.
+- **Lección:** lo que monta el socket de Docker se reinicia después de cada actualización de Docker. Dozzle se había actualizado a la vez y parecía el culpable: leer el registro antes de volver atrás.

@@ -261,6 +261,7 @@ Si algo deja de funcionar: **Registro de consultas** → el dominio bloqueado �
 | Las consultas de la tailnet salen como `172.19.0.1` | NAT de Tailscale al reenviar al contenedor | `tailscale set --snat-subnet-routes=false` (4.7) |
 | "Comprobar el filtrado" dice que no está en las listas, y sí está | El nombre se escribió con un punto al final (`dns.google.`) | Sin el punto |
 | Una web o app deja de funcionar tras añadir las listas | Falso positivo | **Registro de consultas → Desbloquear** (4.8) |
+| `homelab.home.arpa` no existe en casa, y `nslookup` responde un DNS del operador que no es el de respaldo | El router ha vuelto a los DNS del operador en el pool de casa. Pasó tras un corte de luz e internet (2026-11-29); seguramente lo reconfiguró el operador | `nslookup homelab.home.arpa <IP_SERVIDOR>` confirma que AdGuard está bien. Repetir 4.6 y revisar la reserva DHCP y la regla del SSH del router ([ADR 0004](decisiones/0004-tapar-ssh-del-router.md)) |
 
 ## 7. Cómo revertirlo
 
