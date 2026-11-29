@@ -1,6 +1,6 @@
 # Immich: fotos
 
-> **Versión usada:** Immich `v3.4.1`, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest). Docker Engine 29.9.3, Compose 5.7.1.
+> **Versión usada:** Immich `v3.4.2`, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest). Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 6](../../docs/05-servicios/06-fotos.md). Aquí, solo los archivos del stack.
 

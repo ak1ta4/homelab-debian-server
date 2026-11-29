@@ -1,18 +1,18 @@
 # Homelab en un portátil con Debian
 
 ![Debian 13.7](https://img.shields.io/badge/Debian-13.7-A81D33?logo=debian&logoColor=white)
-![Docker Engine 29.9.3](https://img.shields.io/badge/Docker%20Engine-29.9.3-2496ED?logo=docker&logoColor=white)
-![Compose 5.7.1](https://img.shields.io/badge/Compose-5.7.1-2496ED?logo=docker&logoColor=white)
+![Docker Engine 29.10.1](https://img.shields.io/badge/Docker%20Engine-29.10.1-2496ED?logo=docker&logoColor=white)
+![Compose 5.8.1](https://img.shields.io/badge/Compose-5.8.1-2496ED?logo=docker&logoColor=white)
 ![Tailscale 1.104.7](https://img.shields.io/badge/Tailscale-1.104.7-242424?logo=tailscale&logoColor=white)
 
 ![AdGuard Home v0.107.80](https://img.shields.io/badge/AdGuard%20Home-v0.107.80-68BC71?logo=adguard&logoColor=white)
 ![Jellyfin 12.4](https://img.shields.io/badge/Jellyfin-12.4-00A4DC?logo=jellyfin&logoColor=white)
 ![Syncthing 2.1.7](https://img.shields.io/badge/Syncthing-2.1.7-0891D1?logo=syncthing&logoColor=white)
 ![Samba 4.22.11](https://img.shields.io/badge/Samba-4.22.11-555555)
-![Immich v3.4.1](https://img.shields.io/badge/Immich-v3.4.1-4250AF?logo=immich&logoColor=white)
+![Immich v3.4.2](https://img.shields.io/badge/Immich-v3.4.2-4250AF?logo=immich&logoColor=white)
 ![Homepage v2.8.0](https://img.shields.io/badge/Homepage-v2.8.0-FE8019)
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
-![Dozzle v11.4.3](https://img.shields.io/badge/Dozzle-v11.4.3-F59E0B)
+![Dozzle v11.5.0](https://img.shields.io/badge/Dozzle-v11.5.0-F59E0B)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
