@@ -14,7 +14,7 @@
 
 - **D. Avisos del sistema** que Beszel no ve: Fail2ban, reinicio pendiente, errores de las actualizaciones, disco de datos, contenedores, servicios fallidos, AdGuard caído, el router sin AdGuard y "me he reiniciado".
 
-- **E. Consultas:** `/estado`, `/rendimiento`, `/contenedores`, `/disco`, `/seguridad` y `/red`, con botones. Solo leen y solo contestan al dueño.
+- **E. Consultas:** `/estado` (todo junto), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (la guía, para fijarla). Solo leen y solo contestan al dueño.
 
 Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.
 
@@ -122,15 +122,17 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - **Solo contesta al dueño** (`USUARIO_DUENO` = `<ID_USUARIO_TELEGRAM>`), en su chat privado o en el grupo. A cualquier otro no le responde y lo anota en el registro. Como mucho 20 consultas por minuto, y descarta lo que llegó antes de arrancar.
 - **Lista cerrada de órdenes de solo lectura**, sin parámetros: lo que se escribe nunca llega a un comando. Lo que no es una orden recibe "Todavía no entiendo frases".
 - Los datos de root (contenedores, Fail2ban) salen del recolector, que pasa a cada minuto (`homelab-avisos-recolector.timer`). El resto lo lee el bot: `/proc`, `/sys`, `statvfs`, `apt list --upgradable`, `tailscale status --json`, `nmcli` y `dig`.
-- Registra las órdenes en el menú `/` de Telegram (`setMyCommands`) y pone botones bajo cada respuesta.
-- **En el grupo**, por el modo privacidad, el bot solo recibe las órdenes con su nombre (`/estado@<usuario_del_bot>`) y los botones. Lo cómodo es preguntarle **por privado**.
+- **`/estado` lo junta todo**, por secciones: primero los problemas (o "Todo en orden"), y después sistema, discos, contenedores, seguridad y red. Las demás órdenes dan el detalle de una parte.
+- **`/ayuda` es la guía**: cada orden con lo que da, cómo llegan los avisos y qué puede y qué no. Se fija en el chat (mantener pulsado el mensaje, **Fijar**).
+- Registra las órdenes en el menú `/` de Telegram (`setMyCommands`). Sin botones bajo las respuestas: el dueño prefiere escribir las órdenes o usar el menú.
+- **En el grupo**, por el modo privacidad, el bot solo recibe seguro las órdenes con su nombre (`/estado@<usuario_del_bot>`), que el menú `/` añade solo. Lo cómodo es preguntarle **por privado**.
 
 ```bash
 sudo bash /opt/homelab/stacks/avisos/instalar-consultas.sh
 ```
 Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/contenedores` y `/red` sin Telegram, y pide `si` antes de activar.
 
-**Resultado:** al bot, por privado, `/estado` responde con el resumen y los botones.
+**Resultado:** al bot, por privado, `/estado` responde con el resumen por secciones.
 
 ## 5. Verificación
 
@@ -146,6 +148,8 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 - [ ] D: "me he reiniciado" en el próximo reinicio.
 - [x] E, sin instalar: cada orden con datos falsos y con los del propio servidor. Así se vio que `nmcli -g` junta las opciones DHCP en una sola línea: el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t` y probado con un DNS del operador falso.
 - [x] E, en el servidor (2026-11-30): `homelab-bot.service` activo y sin reinicios, `systemd-analyze security` 1,7, y las órdenes por privado.
+- [x] E: el registro muestra que ignora a quien no es `USUARIO_DUENO` (pasó con el dueño mismo, por un ID mal escrito).
+- [ ] E: `/estado` por secciones y la guía de `/ayuda`, sin botones.
 - [ ] E: nada desde otra cuenta de Telegram.
 
 ## 6. Errores frecuentes
@@ -158,7 +162,9 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 | Healthchecks manda "The check TEST is DOWN" | Es la prueba de **Test!**, con un check inventado | Nada |
 | El check está naranja y no avisa | Está dentro del margen (5 minutos) | Esperar: avisa al pasar a rojo |
 | El check `avisos` pasa a DOWN | El avisador falla (o Telegram, si llega un `/fail`) | `systemctl status homelab-avisos.service` y `journalctl -u homelab-avisos.service` |
-| El bot no contesta en el grupo a `/estado` | Modo privacidad: en grupos solo recibe órdenes con su nombre | `/estado@<usuario_del_bot>`, los botones o el chat privado |
+| El bot no contesta a nada, y en su registro sale `Ignorado: usuario <ID_USUARIO_TELEGRAM>` | `USUARIO_DUENO` mal escrito en `avisos.conf` (pasó al instalar; ahora el instalador lo pide dos veces) | `sudo sed -i 's/^USUARIO_DUENO=.*/USUARIO_DUENO=<ID_USUARIO_TELEGRAM>/' /etc/homelab/avisos/avisos.conf` y `sudo systemctl restart homelab-bot` |
+| El bot no contesta en el grupo a `/estado` | Modo privacidad: en grupos solo recibe seguro las órdenes con su nombre | Elegir la orden en el menú `/`, o el chat privado |
+| Una frase como "dime el estado" no hace nada | Solo entiende órdenes; las frases, con una IA, son de la Fase 7 | `/estado` |
 | `telegram-chat-id.sh` dice `Sin mensajes` o falla con el bot en marcha | Telegram solo deja un lector de mensajes, y el bot ya los está leyendo | `sudo systemctl stop homelab-bot.service`, el script y `start` |
 | La página **Latido** de Beszel no deja escribir | En la 0.21.2 solo se configura con variables | 4.5 |
 

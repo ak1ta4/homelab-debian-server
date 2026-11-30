@@ -24,6 +24,8 @@ if grep -q '^USUARIO_DUENO=' "$conf"; then
 else
   read -r -p "Tu ID de usuario de Telegram (el del chat privado, sin -): " dueno
   [[ "$dueno" =~ ^[0-9]+$ ]] || { echo "No parece un ID de usuario."; exit 1; }
+  read -r -p "Otra vez, para comprobarlo: " otra
+  [ "$dueno" = "$otra" ] || { echo "No coinciden: no toco nada."; exit 1; }
   cp -a "$conf" "$conf.bak-$(date +%Y%m%d)"
   printf 'USUARIO_DUENO=%s\n' "$dueno" >> "$conf"
 fi

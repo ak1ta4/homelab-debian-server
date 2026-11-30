@@ -32,22 +32,14 @@ PREVIO = avisador.PREVIO
 MAX_POR_MINUTO = 20
 
 ORDENES = {
-    "estado": "Resumen del servidor",
-    "rendimiento": "CPU, carga, RAM, temperaturas y red",
-    "contenedores": "Estado, CPU y RAM de cada contenedor",
-    "disco": "Uso de los discos y errores",
-    "seguridad": "Fail2ban, actualizaciones y problemas activos",
-    "red": "Tailscale, AdGuard y el DNS del router",
-    "ayuda": "Esta lista",
+    "estado": "Todo junto: sistema, discos, contenedores, seguridad y red",
+    "rendimiento": "CPU, carga, RAM, swap, temperaturas y red",
+    "contenedores": "Cada contenedor: estado, salud, tiempo en marcha, CPU y RAM",
+    "disco": "Espacio de cada disco y errores de btrfs",
+    "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
+    "red": "Tailscale, AdGuard y el DNS que reparte el router",
+    "ayuda": "Esta guía",
 }
-BOTONES = {"inline_keyboard": [
-    [{"text": "Estado", "callback_data": "estado"},
-     {"text": "Rendimiento", "callback_data": "rendimiento"},
-     {"text": "Contenedores", "callback_data": "contenedores"}],
-    [{"text": "Disco", "callback_data": "disco"},
-     {"text": "Seguridad", "callback_data": "seguridad"},
-     {"text": "Red", "callback_data": "red"}],
-]}
 
 
 # ---------- Datos (solo lectura) ----------
@@ -117,7 +109,7 @@ def memoria():
 
 
 def temperaturas():
-    nombres = {"k10temp": "CPU", "nvme": "NVMe", "amdgpu": "GPU AMD", "acpitz": "placa"}
+    nombres = {"k10temp": "CPU", "amdgpu": "GPU AMD", "nvme": "NVMe", "acpitz": "placa"}
     t = {}
     base = "/sys/class/hwmon"
     for h in sorted(os.listdir(base)):
@@ -131,6 +123,9 @@ def temperaturas():
         if nombre and nombre not in t:
             t[nombre] = valor
     return t
+
+
+nombres_temp = ("CPU", "GPU AMD", "NVMe", "placa")
 
 
 def discos(conf):
@@ -162,40 +157,89 @@ def desde(iso):
     return duracion((datetime.now(timezone.utc) - inicio).total_seconds())
 
 
+def equipos_tailscale():
+    """(estado de Tailscale, [(nombre, situación)]) o (None, [])."""
+    codigo, salida = avisador.ejecutar("tailscale", "status", "--json")
+    try:
+        ts = json.loads(salida)
+    except ValueError:
+        return None, []
+    equipos = []
+    for p in sorted(ts.get("Peer", {}).values(), key=lambda p: p.get("DNSName", "")):
+        # iOS dice "localhost" como HostName; el nombre de la tailnet es mejor.
+        nombre = (p.get("DNSName") or "").split(".")[0] or p.get("HostName", "?")
+        if p.get("Online"):
+            situacion = "conectado"
+        elif desde(p.get("LastSeen", "")):
+            situacion = f"desconectado hace {desde(p['LastSeen'])}"
+        else:
+            situacion = "desconectado"
+        equipos.append((nombre, situacion))
+    return ts.get("BackendState", "?"), equipos
+
+
 # ---------- Respuestas ----------
 
 def r_estado(conf):
+    """Todo junto, por secciones: lo que más se mira, arriba."""
+    activos = {k: v for k, v in avisador.problemas(conf).items() if not k.startswith("evento:")}
     with open("/proc/uptime") as f:
         encendido = float(f.read().split()[0])
     with open("/proc/loadavg") as f:
-        carga = f.read().split()[0]
+        carga = f.read().split()[0].replace(".", ",")
     cpu, _, _ = cpu_y_red(conf.get("INTERFAZ", "eno1"))
     m = memoria()
     usada = m["MemTotal"] - m["MemAvailable"]
-    temp = temperaturas().get("CPU")
+    temp = temperaturas()
     root = datos_root()
     todos = root.get("todos_contenedores", [])
-    mal = len(root.get("contenedores", []))
-    activos = problemas_activos()
-    lineas = [
-        "<b>Estado</b>",
-        f"Encendido desde hace {duracion(encendido)}",
-        f"CPU {num(cpu, 0)} %, carga {carga.replace('.', ',')} ({os.cpu_count()} núcleos)",
-        f"RAM {gb(usada)} de {gb(m['MemTotal'])} GB ({num(100 * usada / m['MemTotal'], 0)} %)",
-    ]
-    if temp is not None:
-        lineas.append(f"Temperatura de la CPU: {num(temp, 0)} °C")
-    lineas.append("Discos: " + ", ".join(f"{cod(p)} {num(pc, 0)} %"
-                                         for p, _, _, _, pc in discos(conf)))
-    if todos:
-        lineas.append(f"Contenedores: {len(todos) - mal} de {len(todos)} bien")
-    if activos is None:
-        lineas.append("Problemas: sin datos del avisador")
-    elif activos:
-        lineas.append("Problemas:\n" + avisador.lista(activos))
+    ips = root.get("fail2ban", [])
+    pendientes = actualizaciones_pendientes()
+
+    if activos:
+        cabecera = (f"<b>{len(activos)} problema{'s' if len(activos) > 1 else ''}</b>\n"
+                    + avisador.lista(a for a, _ in activos.values()))
     else:
-        lineas.append("Problemas: ninguno")
-    return "\n".join(lineas)
+        cabecera = "Todo en orden."
+
+    sistema = [f"Encendido desde hace {duracion(encendido)}",
+               f"CPU {num(cpu, 0)} % · carga {carga} · {os.cpu_count()} núcleos",
+               f"RAM {gb(usada)} de {gb(m['MemTotal'])} GB ({num(100 * usada / m['MemTotal'], 0)} %)"
+               f" · swap {gb(m['SwapTotal'] - m['SwapFree'])} GB"]
+    if temp:
+        sistema.append("Temperaturas: " + " · ".join(f"{k} {num(temp[k], 0)} °C"
+                                                     for k in ("CPU", "GPU AMD", "NVMe") if k in temp))
+
+    discos_ = [f"{cod(p)} {num(pc, 0)} % · {gb(libre)} GB libres"
+               for p, _, _, libre, pc in discos(conf)]
+
+    if todos:
+        mal = root.get("contenedores", [])
+        contenedores = [f"{len(todos) - len(mal)} de {len(todos)} bien"]
+        contenedores += [f"• {cod(c['nombre'])}: {html.escape(c['problema'])}" for c in mal]
+    else:
+        contenedores = ["Sin datos del recolector"]
+
+    seguridad = ["Fail2ban: " + (", ".join(cod(i) for i in ips) if ips
+                                 else "ninguna IP bloqueada"),
+                 f"Actualizaciones pendientes: {len(pendientes)} · reinicio pendiente: "
+                 + ("sí" if os.path.exists("/run/reboot-required") else "no")]
+
+    red = ["AdGuard " + ("NO responde" if "adguard" in activos else "responde")
+           + " · el router " + ("NO reparte AdGuard" if "router-dns" in activos
+                                else "reparte AdGuard")]
+    estado_ts, equipos = equipos_tailscale()
+    if estado_ts is None:
+        red.append("Tailscale: sin respuesta")
+    else:
+        red.append("Tailscale: " + (", ".join(f"{cod(n)} {s}" for n, s in equipos)
+                                    or html.escape(estado_ts)))
+
+    secciones = [("Sistema", sistema), ("Discos", discos_), ("Contenedores", contenedores),
+                 ("Seguridad", seguridad), ("Red", red)]
+    return ("<b>Estado del homelab</b>\n" + cabecera + "\n\n"
+            + "\n\n".join(f"<b>{titulo}</b>\n" + "\n".join(lineas)
+                            for titulo, lineas in secciones))
 
 
 def r_rendimiento(conf):
@@ -214,7 +258,8 @@ def r_rendimiento(conf):
     ]
     temp = temperaturas()
     if temp:
-        lineas.append("Temperaturas: " + ", ".join(f"{k} {num(v, 0)} °C" for k, v in temp.items()))
+        lineas.append("Temperaturas: " + ", ".join(f"{k} {num(temp[k], 0)} °C"
+                                                   for k in nombres_temp if k in temp))
     if red:
         lineas.append(f"Red ({cod(interfaz)}): baja {num(red[0] / 1024)} KB/s, "
                       f"sube {num(red[1] / 1024)} KB/s")
@@ -280,21 +325,12 @@ def r_seguridad(conf):
 
 def r_red(conf):
     lineas = ["<b>Red</b>"]
-    codigo, salida = avisador.ejecutar("tailscale", "status", "--json")
-    try:
-        ts = json.loads(salida)
-        lineas.append(f"Tailscale: {html.escape(ts.get('BackendState', '?'))}")
-        for p in sorted(ts.get("Peer", {}).values(), key=lambda p: p.get("DNSName", "")):
-            if p.get("Online"):
-                estado = "conectado"
-            else:
-                visto = p.get("LastSeen", "")
-                estado = f"desconectado, visto hace {desde(visto)}" if desde(visto) else "desconectado"
-            # iOS dice "localhost" como HostName; el nombre de la tailnet es mejor.
-            nombre = (p.get("DNSName") or "").split(".")[0] or p.get("HostName", "?")
-            lineas.append(f"• {cod(nombre)}: {estado}")
-    except ValueError:
+    estado_ts, equipos = equipos_tailscale()
+    if estado_ts is None:
         lineas.append("Tailscale: sin respuesta")
+    else:
+        lineas.append(f"Tailscale: {html.escape(estado_ts)}")
+        lineas += [f"• {cod(n)}: {s}" for n, s in equipos]
     problemas = avisador.problemas(conf)
     lineas.append("AdGuard: " + ("NO responde" if "adguard" in problemas else "responde"))
     dns = avisador.dns_del_router(conf)
@@ -308,9 +344,14 @@ def r_red(conf):
 
 
 def r_ayuda(conf):
-    return ("<b>Órdenes</b> (solo leen, no cambian nada)\n"
+    return ("<b>Guía del bot del homelab</b>\n"
+            "Escribe una orden, o elígela en el menú <code>/</code>:\n\n"
             + "\n".join(f"/{o}: {d}" for o, d in ORDENES.items())
-            + "\n\nO usa los botones.")
+            + "\n\n<b>Avisos</b>: llegan solos al grupo cuando algo falla y cuando se arregla."
+            "\n<b>En el grupo</b>: si una orden no responde, elígela en el menú <code>/</code>,"
+            " que le añade el nombre del bot."
+            "\n<b>Seguridad</b>: solo leo, no cambio nada del servidor, y solo te contesto a ti."
+            "\n\nFija este mensaje para tenerlo a mano.")
 
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
@@ -321,7 +362,7 @@ RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": 
 def responder(conf, orden):
     funcion = RESPUESTAS.get(orden)
     if not funcion:
-        return "Todavía no entiendo frases ni otras órdenes. Usa /ayuda o los botones."
+        return "Todavía no entiendo frases ni otras órdenes. Escribe /ayuda para ver la guía."
     try:
         return funcion(conf)
     except Exception as e:  # una consulta rota no tumba el bot
@@ -348,7 +389,7 @@ class Telegram:
 
     def enviar(self, chat, texto):
         self.llamar("sendMessage", {"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
-                                    "disable_web_page_preview": True, "reply_markup": BOTONES})
+                                    "disable_web_page_preview": True})
 
 
 def escuchar(conf):
@@ -362,7 +403,7 @@ def escuchar(conf):
                                              for o, d in ORDENES.items()]})
     arranque, offset, recientes = time.time(), None, []
     while True:
-        datos = {"timeout": 50, "allowed_updates": ["message", "callback_query"]}
+        datos = {"timeout": 50, "allowed_updates": ["message"]}
         if offset:
             datos["offset"] = offset
         r = tg.llamar("getUpdates", datos, espera=60)
@@ -371,11 +412,7 @@ def escuchar(conf):
             continue
         for u in r.get("result", []):
             offset = u["update_id"] + 1
-            if "callback_query" in u:
-                q = u["callback_query"]
-                autor, chat = q["from"]["id"], q.get("message", {}).get("chat", {}).get("id")
-                orden, fecha = q.get("data", ""), time.time()
-            elif "message" in u:
+            if "message" in u:
                 m = u["message"]
                 autor, chat = m.get("from", {}).get("id"), m["chat"]["id"]
                 texto, fecha = m.get("text", ""), m.get("date", 0)
@@ -385,7 +422,8 @@ def escuchar(conf):
             else:
                 continue
             if autor != dueno or chat not in chats:
-                print(f"Ignorado: usuario {autor} en el chat {chat}", file=sys.stderr)
+                print(f"Ignorado: usuario {autor} en el chat {chat} (dueño configurado: "
+                      f"{dueno}; chats: {sorted(chats)})", file=sys.stderr)
                 continue
             if fecha < arranque - 60:
                 continue  # pendiente de antes de arrancar
@@ -393,8 +431,6 @@ def escuchar(conf):
             recientes = [t for t in recientes if ahora - t < 60] + [ahora]
             if len(recientes) > MAX_POR_MINUTO:
                 continue
-            if "callback_query" in u:
-                tg.llamar("answerCallbackQuery", {"callback_query_id": u["callback_query"]["id"]})
             tg.enviar(chat, responder(conf, orden))
 
 
