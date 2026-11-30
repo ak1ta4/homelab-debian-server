@@ -28,4 +28,4 @@ El dueño quiere ver el estado del servidor en un widget del iPhone con ServerCa
 - Quien tenga el iPhone desbloqueado y esté en casa o en la tailnet puede leer lo que lee cualquier usuario normal: procesos, uso de recursos y archivos legibles para todos.
 - Fail2ban, en modo *aggressive*, bloquea el iPhone si la app se conecta mal: cuenta como fallo cada conexión que se cierra sin autenticarse, y la app lo hace cada 5 segundos.
 - La regla de `AGENTS.md` (antes `CLAUDE.md`) "clave + TOTP" tiene esta única excepción.
-- Fuera de casa, por la tailnet: falta probarlo.
+- Fuera de casa, por la tailnet: funciona con el host `homelab.home.arpa` (2026-11-30). Con la IP de casa, no.

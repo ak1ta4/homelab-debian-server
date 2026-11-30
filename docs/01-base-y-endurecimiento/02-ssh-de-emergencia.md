@@ -477,7 +477,7 @@ sudo systemd-run --unit=servercat-rollback --on-active=10min /bin/sh -c "rm -f /
 sudo systemctl reload ssh
 ```
 En otra ventana, entra como `<USUARIO_ADMIN>` (clave y código). En ServerCat:
-- **Host:** `<IP_SERVIDOR>`, puerto 22, **User** `servercat`, sin contraseña.
+- **Host:** `homelab.home.arpa`, puerto 22, **User** `servercat`, sin contraseña. AdGuard da la IP de casa en casa y la de la tailnet fuera, así que vale en los dos sitios. Con `<IP_SERVIDOR>`, fuera de casa no conecta.
 - **SSH Key:** la clave por su nombre, **no *Auto***. Con *Auto*, el botón de prueba funciona, pero la pestaña *Status* no ofrece ninguna clave ("No available authentication methods"), y Fail2ban bloquea el iPhone en medio minuto.
 
 Si la pestaña *Status* muestra datos y tu entrada funciona:
@@ -521,7 +521,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys
 - [x] Desde internet no llega: el router no reenvía el 22 al servidor ([auditoría, 4.9](../00-auditoria.md#49-hallazgo-el-router-tenía-su-propio-ssh-abierto-a-internet)).
 - [ ] Limitar el 22 a la LAN con el firewall: paso 7.
 - [x] `servercat` (4.13): `sshd -T` da `authenticationmethods publickey` desde casa y `publickey,keyboard-interactive` desde fuera; la configuración de `<USUARIO_ADMIN>`, idéntica. ServerCat muestra los datos en casa (2026-11-18).
-- [ ] ServerCat fuera de casa, por la tailnet.
+- [x] ServerCat fuera de casa, con datos móviles y Tailscale, con el host `homelab.home.arpa` (2026-11-30).
 - [x] Termius en el iPhone con datos móviles, por la tailnet (4.14): clave del chip seguro y código (2026-11-29).
 
 ## 6. Errores frecuentes
@@ -537,6 +537,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys
 | La app del móvil dice "connection could not be established" | Puede ser un bloqueo de Fail2ban (rechazo con `port-unreachable`) | Mira `fail2ban-client status sshd` antes de suponer otra causa |
 | `sudo sshd -t` da un error | Directiva mal escrita | **No** recargues: corrige y valida otra vez. Mientras no recargues, sigue la configuración anterior |
 | ServerCat: el test conecta, pero *Status* no carga y en sus *Logs* pone "No available authentication methods" | **SSH Key** en *Auto* | Elegir la clave por su nombre; ponérselo en el Keychain si no tiene. Cerrar la app y desbloquear el iPhone |
+| ServerCat funciona en casa, pero no con datos móviles y Tailscale | El host es `<IP_SERVIDOR>`, que solo existe en casa | Host `homelab.home.arpa` |
 | En el registro, conexiones del iPhone cada 5 segundos como `<USUARIO_ADMIN>` | El servidor de ServerCat se quedó con tu usuario | Cambiar **User** a `servercat` en la app; cerrarla del todo antes de desbloquear |
 | Termius: `Partial success` y después `end of file`; en el servidor, `Timeout before authentication` | Pasaron los 30 segundos de `LoginGraceTime` sin que llegara el código | Copiar el código **antes** de conectar y pegarlo (4.14) |
 | Termius: `Too many authentication failures` nada más conectar | El botón **Start over** reintenta sin ofrecer bien la clave | Cerrar la ventana y tocar el host |

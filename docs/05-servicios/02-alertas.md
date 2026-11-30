@@ -145,7 +145,8 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 - [x] D: el formato nuevo, con la misma prueba (2026-11-30).
 - [ ] D: "me he reiniciado" en el próximo reinicio.
 - [x] E, sin instalar: cada orden con datos falsos y con los del propio servidor. Así se vio que `nmcli -g` junta las opciones DHCP en una sola línea: el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t` y probado con un DNS del operador falso.
-- [ ] E, en el servidor: cada orden y los botones por privado, y nada desde otra cuenta.
+- [x] E, en el servidor (2026-11-30): `homelab-bot.service` activo y sin reinicios, `systemd-analyze security` 1,7, y las órdenes por privado.
+- [ ] E: nada desde otra cuenta de Telegram.
 
 ## 6. Errores frecuentes
 

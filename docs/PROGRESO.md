@@ -187,7 +187,7 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
   - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
-### 5.2 Avisos por Telegram (A, B y C hechas, 2026-11-30)
+### 5.2 Avisos y consultas por Telegram (hecho, 2026-11-30)
 
 Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](decisiones/0017-avisos-por-telegram.md).
 - **A. Bot propio** y grupo `homelab` con el dueño, el bot y @HealthchecksBot. El ID, con [`scripts/telegram-chat-id.sh`](../scripts/telegram-chat-id.sh), que pide el token sin mostrarlo y comprueba cada chat.
@@ -195,7 +195,7 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
 - **C. Latido de Beszel a Healthchecks.io** (periodo 1 minuto, margen 5), con `HEAD` para que vaya vacío. La ping URL, en `/srv/beszel/heartbeat.env` (root, `600`). **Comprobado:** Beszel parado, llega "DOWN" al grupo pasado el margen, y "UP" al arrancarlo.
 - **Fallo:** Beszel daba `chat not found`. El ID del grupo estaba mal copiado: le faltaba una cifra. El script ahora comprueba cada chat con `getChat`.
 - **D. Avisos del sistema** (plan aprobado el 2026-11-30): recolector como root y sin red, y avisador sin privilegios con el token por `LoadCredential=`. Avisa solo de cambios, con un check `avisos` en Healthchecks que vigila al avisador. **Comprobado** en el servidor: mensaje de activación y, con una IP bloqueada a propósito (`192.0.2.1`) y Dozzle parado, el aviso y el resuelto. A petición del dueño, mensajes con mejor formato.
-- **E. Consultas** (plan aprobado el 2026-11-30): `/estado`, `/rendimiento`, `/contenedores`, `/disco`, `/seguridad` y `/red`, con botones, solo de lectura y solo para el dueño, sin puertos. El recolector pasa a cada minuto. Probado con datos falsos y los del servidor; falta instalarlo.
+- **E. Consultas** (plan aprobado el 2026-11-30): `/estado`, `/rendimiento`, `/contenedores`, `/disco`, `/seguridad` y `/red`, con botones, solo de lectura y solo para el dueño, sin puertos. El recolector pasa a cada minuto. **Comprobado:** `homelab-bot.service` activo, sin reinicios, `systemd-analyze security` 1,7, y el dueño lo usa por privado.
 - **Fallo encontrado al probar E:** `nmcli -g` junta las opciones DHCP en una línea, así que el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t`.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
@@ -226,7 +226,7 @@ Guías: [`01-panel.md`](05-servicios/01-panel.md), [`01-monitorizacion.md`](05-s
 Pedido por el dueño. Guía: [SSH, 4.13](01-base-y-endurecimiento/02-ssh-de-emergencia.md#413-un-usuario-para-el-widget-de-servercat). Decisión: [ADR 0015](decisiones/0015-usuario-servercat.md).
 
 - Usuario `servercat`, sin `sudo` ni `docker`. Entra solo con la clave de la app (`restrict`), sin TOTP y solo desde `<RED_LAN>` y la tailnet.
-- **Comprobado:** `sshd -T` da solo clave desde casa y clave + TOTP desde fuera; la configuración de `<USUARIO_ADMIN>`, idéntica. ServerCat muestra los datos en casa.
+- **Comprobado:** `sshd -T` da solo clave desde casa y clave + TOTP desde fuera; la configuración de `<USUARIO_ADMIN>`, idéntica. ServerCat muestra los datos en casa y, con el host `homelab.home.arpa`, también fuera con Tailscale (2026-11-30).
 - Por el camino:
   - El botón "Copy SSH key to server" de la app autorizó su clave en la cuenta de administrador. Se quitó, con copia.
   - Con **SSH Key** en *Auto*, la pestaña *Status* no ofrecía clave, y Fail2ban bloqueó el iPhone varias veces.
@@ -308,12 +308,17 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 
 ## Próximo
 
-- **Fase 5.2, parte D:** avisos del sistema por el bot (Fail2ban, reinicio pendiente, errores de actualizaciones, disco de datos, contenedores parados, arranque y si el router deja de repartir AdGuard), con scripts y sin IA. Después, la parte E.
+- **Fase 5.2, lo que queda por probar:** el aviso "Servidor reiniciado" en el próximo reinicio, y que el bot no contesta a otra cuenta de Telegram.
 - **GPU para contenedores (preparado, sin ejecutar):** script con `nvidia-container-toolkit-base` 1.20.2-1 y CDI. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
 - **Fase 7, en el futuro:**
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
   - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
   - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
+  - **"Jarvis" en Telegram** (dueño, 2026-11-30): una IA en el bot que use las consultas de la 5.2 como herramientas y proponga acciones con botón de confirmar y TOTP para lo delicado. Con una clave de API de pago por uso o la IA local, no con una suscripción.
+  - **Llamadas:** el dueño quiere que pueda llamarle. La Bot API de Telegram no tiene llamadas. Opciones a valorar:
+    - notas de voz con el bot, en los dos sentidos (voz a texto y texto a voz);
+    - una cuenta de usuario de Telegram automatizada, que necesita otro número, librerías no oficiales y tiene riesgo de bloqueo;
+    - una llamada telefónica de un servicio de pago, solo para avisos críticos.
   - **Condiciones de uso** (leídas el 2026-11-29):
     - el orquestador con suscripción puede delegar en la IA local, porque es del dueño, pero **no en Antigravity**;
     - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
