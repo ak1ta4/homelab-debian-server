@@ -3,7 +3,8 @@
 
 Corre como homelab-avisos, sin privilegios. Junta lo que deja el recolector
 (root, sin red) con sus propias comprobaciones, lo compara con la pasada
-anterior y manda a Telegram solo los cambios: lo nuevo y lo resuelto.
+anterior y manda a Telegram solo los cambios: lo nuevo y lo resuelto,
+en HTML de Telegram (negrita y <code>).
 Después hace ping a Healthchecks (o /fail si Telegram falló), para que un
 avisador roto también se note.
 
@@ -11,9 +12,9 @@ avisador roto también se note.
   avisador.py --prueba   imprime lo que mandaría, sin enviar ni guardar
   avisador.py --arranque manda "me he reiniciado"
 """
+import html
 import json
 import os
-import socket
 import subprocess
 import sys
 import time
@@ -24,7 +25,6 @@ CONF = "/etc/homelab/avisos/avisos.conf"
 ESTADO_ROOT = "/run/homelab-avisos/estado.json"
 PREVIO = "/var/lib/homelab-avisos/previo.json"
 DATOS_VIEJOS = 15 * 60
-EQUIPO = socket.gethostname()
 
 
 def leer_conf():
@@ -54,8 +54,12 @@ def ejecutar(*orden):
     return r.returncode, r.stdout
 
 
-# Cada problema tiene una clave estable. Las que empiezan por "evento:" se
-# avisan una vez y no tienen "resuelto".
+def cod(x):
+    return f"<code>{html.escape(str(x))}</code>"
+
+
+# Cada problema: clave estable -> [texto del aviso, texto de resuelto], en el
+# HTML de Telegram. Las claves "evento:" se avisan una vez y no se resuelven.
 def problemas(conf):
     p = {}
 
@@ -64,20 +68,27 @@ def problemas(conf):
             root = json.load(f)
         edad = time.time() - root.get("hora", 0)
         if edad > DATOS_VIEJOS:
-            p["recolector"] = f"el recolector no actualiza desde hace {int(edad // 60)} min"
+            p["recolector"] = [f"El recolector no actualiza desde hace {int(edad // 60)} min",
+                               "El recolector vuelve a actualizar"]
     except (OSError, ValueError) as e:
         root = {}
-        p["recolector"] = f"sin datos del recolector ({e.__class__.__name__})"
+        p["recolector"] = [f"Sin datos del recolector ({e.__class__.__name__})",
+                           "El recolector vuelve a dar datos"]
     for clave, texto in (("fail2ban_error", "Fail2ban"), ("contenedores_error", "Docker"),
                          ("actualizaciones_error", "el registro de actualizaciones")):
         if root.get(clave):
-            p[clave] = f"no se puede leer {texto}: {root[clave]}"
+            p[clave] = [f"No se puede leer {texto}: {cod(root[clave])}",
+                        f"Se vuelve a leer {texto}"]
     for ip in root.get("fail2ban", []):
-        p[f"f2b:{ip}"] = f"Fail2ban ha bloqueado {ip} (SSH)"
+        p[f"f2b:{ip}"] = [f"Fail2ban ha bloqueado {cod(ip)} (SSH)",
+                          f"Fail2ban ha desbloqueado {cod(ip)}"]
     for c in root.get("contenedores", []):
-        p[f"docker:{c['nombre']}"] = f"contenedor {c['nombre']}: {c['problema']}"
+        p[f"docker:{c['nombre']}"] = [
+            f"Contenedor {cod(c['nombre'])}: {html.escape(c['problema'])}",
+            f"Contenedor {cod(c['nombre'])}: vuelve a funcionar"]
     for linea in root.get("actualizaciones", []):
-        p[f"evento:apt:{linea}"] = f"error en las actualizaciones: {linea}"
+        p[f"evento:apt:{linea}"] = [
+            f"Error en las actualizaciones automáticas: {html.escape(linea)}", None]
 
     if os.path.exists("/run/reboot-required"):
         try:
@@ -85,14 +96,16 @@ def problemas(conf):
                 paquetes = ", ".join(sorted(set(f.read().split())))
         except OSError:
             paquetes = "?"
-        p["reinicio"] = (f"reinicio pendiente por {paquetes}. "
-                         "Se reinicia solo sobre las 6:00 (ADR 0006)")
+        p["reinicio"] = [f"Reinicio pendiente por {html.escape(paquetes)}. "
+                         "Se reinicia solo sobre las 6:00",
+                         "Ya no hay reinicio pendiente"]
 
     codigo, salida = ejecutar("systemctl", "--failed", "--plain", "--no-legend", "--no-pager")
     for linea in salida.splitlines():
         if linea.split():
             unidad = linea.split()[0]
-            p[f"unidad:{unidad}"] = f"servicio fallido: {unidad}"
+            p[f"unidad:{unidad}"] = [f"Servicio fallido: {cod(unidad)}",
+                                     f"El servicio {cod(unidad)} ya no está fallido"]
 
     for raiz, _, archivos in os.walk("/sys/fs/btrfs"):
         if "error_stats" in archivos:
@@ -100,8 +113,10 @@ def problemas(conf):
                 cuentas = dict(l.split() for l in f if l.strip())
             malos = {k: v for k, v in cuentas.items() if v != "0"}
             if malos:
-                p[f"btrfs:{raiz}"] = "errores en el disco de datos (btrfs): " + ", ".join(
-                    f"{k} {v}" for k, v in sorted(malos.items()))
+                p[f"btrfs:{raiz}"] = [
+                    "Errores en el disco de datos (btrfs): " + ", ".join(
+                        f"{k} {v}" for k, v in sorted(malos.items())),
+                    "Los contadores de errores del disco de datos vuelven a cero"]
 
     ip = conf.get("IP_SERVIDOR", "")
     respuesta = []
@@ -115,7 +130,8 @@ def problemas(conf):
             break
         time.sleep(5)
     if not respuesta:
-        p["adguard"] = f"AdGuard no responde en {ip}: la casa usa el DNS de respaldo"
+        p["adguard"] = ["AdGuard no responde: la casa usa el DNS de respaldo",
+                        "AdGuard vuelve a responder"]
 
     codigo, salida = ejecutar("nmcli", "-g", "DHCP4.OPTION", "device", "show",
                               conf.get("INTERFAZ", "eno1"))
@@ -123,27 +139,33 @@ def problemas(conf):
         if linea.strip().startswith("domain_name_servers"):
             servidores = linea.split("=", 1)[1].split()
             if servidores and servidores[0] != ip:
-                p["router-dns"] = ("el router reparte por DHCP otro DNS: "
-                                   f"{' '.join(servidores)}. Revisar el pool (Fase 4)")
+                p["router-dns"] = [
+                    f"El router reparte otro DNS por DHCP: {cod(' '.join(servidores))}. "
+                    "Revisa el pool (Fase 4)",
+                    "El router vuelve a repartir AdGuard por DHCP"]
     return p
+
+
+def lista(textos):
+    return "\n".join(f"• {t}" for t in textos)
 
 
 def mensaje(actuales, previos):
     if previos is None:
-        cuerpo = "Avisos del sistema activados."
         if actuales:
-            cuerpo += "\nAhora mismo:\n" + "\n".join(f"- {t}" for t in actuales.values())
-        else:
-            cuerpo += " Todo en orden."
-        return cuerpo
-    nuevos = [t for k, t in actuales.items() if k not in previos]
-    resueltos = [t for k, t in previos.items()
-                 if k not in actuales and not k.startswith("evento:")]
+            return ("<b>Avisos del sistema activados</b>\nAhora mismo:\n"
+                    + lista(a for a, _ in actuales.values()))
+        return "<b>Avisos del sistema activados</b>\nTodo en orden."
+    # Estado guardado por la versión anterior: solo el texto del aviso.
+    previos = {k: v if isinstance(v, list) else [html.escape(v), "Resuelto: " + html.escape(v)]
+               for k, v in previos.items()}
+    nuevos = [a for k, (a, _) in actuales.items() if k not in previos]
+    resueltos = [r for k, (_, r) in previos.items() if k not in actuales and r]
     partes = []
     if nuevos:
-        partes.append("AVISO\n" + "\n".join(f"- {t}" for t in nuevos))
+        partes.append("<b>Aviso</b>\n" + lista(nuevos))
     if resueltos:
-        partes.append("RESUELTO\n" + "\n".join(f"- {t}" for t in resueltos))
+        partes.append("<b>Resuelto</b>\n" + lista(resueltos))
     return "\n\n".join(partes)
 
 
@@ -152,7 +174,9 @@ def enviar(conf, texto):
     if not token:
         print("Sin token (LoadCredential=telegram_token).", file=sys.stderr)
         return False
-    datos = json.dumps({"chat_id": conf["CHAT_ID"], "text": f"{EQUIPO}: {texto}"[:4000],
+    if len(texto) > 4000:  # límite de Telegram, cortando por líneas
+        texto = texto[:texto.rfind("\n", 0, 3900)] + "\n…"
+    datos = json.dumps({"chat_id": conf["CHAT_ID"], "text": texto, "parse_mode": "HTML",
                         "disable_web_page_preview": True}).encode()
     peticion = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage", data=datos,
@@ -181,7 +205,8 @@ def latido(bien):
 def arranque(conf):
     with open("/proc/stat") as f:
         inicio = next(int(l.split()[1]) for l in f if l.startswith("btime"))
-    texto = "me he reiniciado. Arranque: " + time.strftime("%Y-%m-%d %H:%M", time.localtime(inicio))
+    texto = ("<b>Servidor reiniciado</b>\nArrancó el "
+             + time.strftime("%d/%m/%Y a las %H:%M", time.localtime(inicio)) + ".")
     for _ in range(6):  # la red puede tardar en estar lista
         if enviar(conf, texto):
             return

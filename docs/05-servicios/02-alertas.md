@@ -100,7 +100,7 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
   - los contadores de errores de btrfs en `/sys/fs/btrfs`;
   - `dig @<IP_SERVIDOR> example.com`;
   - el DNS que reparte el router, en la concesión DHCP del propio servidor (`nmcli`). Se renueva cada unas 6 horas.
-- **Solo avisa de cambios:** lo nuevo (AVISO) y lo resuelto (RESUELTO), en un solo mensaje por pasada. Los errores de las actualizaciones se avisan una vez. Si Telegram falla, no guarda el estado y lo reintenta en la siguiente pasada.
+- **Solo avisa de cambios:** lo nuevo (**Aviso**) y lo resuelto (**Resuelto**, con su propio texto: "Fail2ban ha desbloqueado…", "vuelve a funcionar"), en un solo mensaje por pasada, con negrita y `<code>` (HTML de Telegram). Sin el nombre del equipo delante: solo hay uno. Los errores de las actualizaciones se avisan una vez. Si Telegram falla, no guarda el estado y lo reintenta en la siguiente pasada.
 - **Vigilar al vigilante:** en cada pasada, ping a un segundo check de Healthchecks, `avisos` (periodo 5 minutos, margen 15). Si Telegram falla, manda `/fail`. Si el avisador deja de funcionar, llega "DOWN" por el bot de Healthchecks.
 - El token y la ping URL, en archivos de root `600` que systemd le pasa con `LoadCredential=` solo mientras corre.
 - Docker se lee con la CLI desde el recolector, sin publicar el socket ni el proxy de Dozzle.
@@ -122,9 +122,9 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - [x] Latido: el hub arranca `healthy` con `HEARTBEAT_METHOD=HEAD` y el check se pone en verde.
 - [x] **Caída simulada:** `sudo docker stop beszel`. El check pasa a naranja y, pasado el margen, a rojo, y llega "DOWN" al grupo. Con `sudo docker start beszel`, llega "UP".
 - [x] D, sin instalar: los dos scripts con entradas falsas (contenedores parados, `unhealthy` y en bucle, IPs bloqueadas, errores de actualización, datos viejos), los mensajes de AVISO y RESUELTO, y nada cuando no cambia nada. Así se encontró que `dig +short` escribe sus errores en la salida normal: ahora solo vale una IP.
-- [ ] D, en el servidor: el mensaje de activación y el check `avisos` en verde.
-- [ ] D: `sudo fail2ban-client set sshd banip 192.0.2.1` (IP de documentación) da AVISO, y `unbanip`, RESUELTO.
-- [ ] D: `sudo docker stop dozzle` da AVISO, y `start`, RESUELTO.
+- [x] D, en el servidor (2026-11-30): las dos unidades terminan en `success`, el temporizador cada 5 minutos y `systemd-analyze security` da 1,7 (avisador) y 2,0 (recolector). Llega "Avisos del sistema activados. Todo en orden."
+- [x] D: `sudo fail2ban-client set sshd banip 192.0.2.1` (IP de documentación) y `sudo docker stop dozzle`, con una pasada a mano (`sudo systemctl start homelab-avisos.service`), dan un aviso con las dos cosas. `unbanip` y `docker start`, el resuelto.
+- [ ] D: el formato nuevo (negrita, sin el nombre del equipo y con los textos de resuelto), con la misma prueba.
 - [ ] D: "me he reiniciado" en el próximo reinicio.
 
 ## 6. Errores frecuentes
