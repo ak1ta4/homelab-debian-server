@@ -4,7 +4,7 @@
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** el [panel](01-panel.md) dice cómo está el servidor **ahora**. Beszel guarda **el historial**: gráficas de CPU, RAM, discos, red, temperatura, batería y la gráfica AMD, y más adelante avisará por Telegram (paso 5.2). Dozzle enseña en la web **los registros de los contenedores**, en directo y con buscador, en vez de `sudo docker logs`.
+**En sencillo:** el [panel](01-panel.md) dice cómo está el servidor **ahora**. Beszel guarda **el historial**: gráficas de CPU, RAM, discos, red, temperatura, batería y la gráfica AMD, y avisa por Telegram ([paso 5.2](02-alertas.md)). Dozzle enseña en la web **los registros de los contenedores**, en directo y con buscador, en vez de `sudo docker logs`.
 
 **Técnicamente:**
 - **Beszel:** la web ("hub") en Docker, sin root. El agente que mide es un **servicio del sistema** con su propio usuario, **sin acceso a Docker**.

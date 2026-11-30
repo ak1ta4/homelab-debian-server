@@ -20,6 +20,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0014](0014-beszel-y-dozzle.md) | Beszel con el agente fuera de Docker y Dozzle tras un proxy de solo lectura | Aceptada |
 | [0015](0015-usuario-servercat.md) | Usuario `servercat` sin TOTP, solo desde casa y la tailnet, para el widget del iPhone | Aceptada |
 | [0016](0016-instrucciones-comunes-agents-md.md) | Instrucciones comunes para varios agentes en `AGENTS.md`, importado por `CLAUDE.md` | Aceptada |
+| [0017](0017-avisos-por-telegram.md) | Avisos por Telegram con un bot propio, sin IA, y latido vacío de Beszel a Healthchecks.io | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

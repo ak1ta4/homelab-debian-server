@@ -8,7 +8,8 @@ La guía completa, con el porqué, está en la [Fase 5, paso 1](../../docs/05-se
 
 - [`compose.yaml`](compose.yaml): el **hub** (la web), en `/srv/beszel/`. Usuario `beszel-hub`, sin capacidades, con `no-new-privileges`, imagen fijada por digest y sin socket de Docker. Va en las redes `default` y `panel`.
 - [`.env.example`](.env.example): cópialo como `.env` con los UID y GID de `beszel-hub`.
-- `datos/` (de `beszel-hub`, `700`): la base de datos del hub. **No va al repositorio.**
+- [`heartbeat.env.example`](heartbeat.env.example): cópialo como `heartbeat.env` (de root, `600`) con la ping URL de Healthchecks.io. Es secreta. Ver [Fase 5, paso 2](../../docs/05-servicios/02-alertas.md#45-el-latido-en-beszel-c).
+- `datos/` (de `beszel-hub`, `700`): la base de datos del hub, con el token del bot de Telegram. **No va al repositorio.**
 - [`beszel-agent.service`](beszel-agent.service): el **agente**, como servicio del sistema en `/etc/systemd/system/`. Es el del `.deb` oficial con `User=beszel` y más endurecimiento.
 - [`beszel-agent.conf.example`](beszel-agent.conf.example): cópialo como `/etc/beszel-agent.conf` (de `beszel`, `600`) con la KEY y el TOKEN del hub.
 

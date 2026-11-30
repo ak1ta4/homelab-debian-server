@@ -4,6 +4,14 @@ services:
     image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
     container_name: beszel
     user: "${BESZEL_UID}:${BESZEL_GID}"
+    environment:
+      # Latido a Healthchecks.io. HEAD va vacío: sin nombres, IPs ni estados.
+      HEARTBEAT_INTERVAL: "60"
+      HEARTBEAT_METHOD: HEAD
+    env_file:
+      # HEARTBEAT_URL, secreta: solo root (600) y fuera del repositorio.
+      - path: ./heartbeat.env
+        required: false
     ports:
       # Todas las IPv4; el origen se limita en DOCKER-USER.
       - "0.0.0.0:8090:8090/tcp"

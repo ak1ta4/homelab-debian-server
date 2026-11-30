@@ -246,3 +246,10 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Cómo se vio sin tocar nada:** `cat /sys/class/drm/card*-*/{status,enabled}` dice qué pantallas están conectadas y cuáles activas. Lo puede leer cualquier usuario.
 - **Solución:** quitar el cable y **reiniciar Sunshine**. Con la pantalla ya encendida, Sunshine no la usaba hasta reiniciarse.
 - **Lección:** el servidor no debe tener la tele enchufada. Si hace falta, desenchufarla y reiniciar Sunshine al acabar.
+
+## Un ID de chat con una cifra de menos
+
+- **Síntoma:** la prueba de Beszel a un grupo de Telegram daba `400 Bad Request: chat not found`. Al chat privado sí llegaba.
+- **Causa:** el ID del grupo se copió a mano con una cifra de menos. El script que sacaba los IDs solo los listaba, sin comprobarlos.
+- **Solución:** el script pregunta a Telegram por cada chat (`getChat`) y dice si el bot puede escribir. También detecta si un grupo pasó a supergrupo, que cambia su ID a `-100…`.
+- **Lección:** un dato que se copia a mano se comprueba con la misma herramienta que lo va a usar. Mejor aún, la comprobación va dentro del script.

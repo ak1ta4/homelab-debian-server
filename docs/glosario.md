@@ -20,6 +20,9 @@ Las guías nunca muestran valores reales. Usan estos marcadores; los valores de 
 | `<ID_DISCO_DATOS>` | Nombre del disco de datos en `/dev/disk/by-id/`. Incluye el número de serie |
 | `<RANGO_PRIVADO_16>` | El rango privado `/16` de la RFC 1918 (el de los routers domésticos), entero. No identifica la casa, pero la regla de gitleaks que protege la IP de la LAN bloquea cualquier dirección de ese rango |
 | `<UUID_DATOS>` | UUID del sistema de archivos btrfs del disco de datos (`lsblk -o NAME,UUID`) |
+| `<CHAT_ID_TELEGRAM>` | ID del grupo de Telegram `homelab`, donde llegan los avisos (empieza por `-`) |
+| `<ID_USUARIO_TELEGRAM>` | ID del chat privado del dueño con el bot. La parte E solo obedecerá a este usuario |
+| `<TOKEN_TELEGRAM>` | Token del bot. **Secreto:** solo en el gestor de contraseñas y en la base de datos de Beszel |
 | `<IP_TAILSCALE_SERVIDOR>` | IP del servidor en la tailnet (`100.x.y.z`) |
 | `<DOMINIO>` | Dominio propio (aplazado) |
 | `<CIUDAD>`, `<LATITUD>`, `<LONGITUD>` | Pueblo del servidor y sus coordenadas con dos decimales (las del pueblo, no las de la casa), para el tiempo del panel |
