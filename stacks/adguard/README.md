@@ -21,6 +21,8 @@ El filtro está en `DOCKER-USER`, con `homelab-adguard-lan.service` ([Fase 4, ap
 
 ## Actualizar
 
+Desde la Fase 5.2 G, **se actualiza solo** cada noche si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](../../docs/05-servicios/02-actualizador.md)). A mano, solo las versiones grandes o con cambios que rompen.
+
 La imagen está fijada. Para cambiar de versión, consulta las [notas de la versión](https://github.com/AdGuardTeam/AdGuardHome/releases) y cambia la etiqueta en `compose.yaml`. Después:
 ```bash
 sudo docker compose -f /srv/adguard/compose.yaml pull

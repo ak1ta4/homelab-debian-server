@@ -21,6 +21,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0015](0015-usuario-servercat.md) | Usuario `servercat` sin TOTP, solo desde casa y la tailnet, para el widget del iPhone | Aceptada |
 | [0016](0016-instrucciones-comunes-agents-md.md) | Instrucciones comunes para varios agentes en `AGENTS.md`, importado por `CLAUDE.md` | Aceptada |
 | [0017](0017-avisos-por-telegram.md) | Avisos por Telegram con un bot propio, sin IA, y latido vacío de Beszel a Healthchecks.io | Aceptada |
+| [0018](0018-contenedores-que-se-actualizan-solos.md) | Contenedores que se actualizan solos con un script propio, con copia, comprobación y vuelta atrás (no Dockhand) | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

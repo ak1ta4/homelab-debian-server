@@ -1,0 +1,13 @@
+# Homelab: los contenedores se actualizan a las 4:00, antes de apt (6:00-7:00)
+# y del informe (8:00). Si el servidor estaba apagado, espera a la noche
+# siguiente: actualizar de día cortaría los servicios mientras se usan.
+[Unit]
+Description=Homelab: actualizar contenedores a las 4:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

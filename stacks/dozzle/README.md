@@ -27,6 +27,8 @@ El filtro está en `DOCKER-USER`, con `homelab-dozzle-lan.service`.
 
 ## Actualizar
 
+Desde la Fase 5.2 G, **se actualiza solo** cada noche si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](../../docs/05-servicios/02-actualizador.md)). A mano, solo las versiones grandes o con cambios que rompen.
+
 Lee las [notas de la versión](https://github.com/amir20/dozzle/releases) y los [avisos de seguridad](https://github.com/amir20/dozzle/security/advisories): en 2026 tuvo varios graves. Cambia los digest en `compose.yaml` y:
 ```bash
 sudo docker compose -f /srv/dozzle/compose.yaml pull

@@ -28,7 +28,9 @@ El filtro está en `DOCKER-USER`, con `homelab-immich-lan.service` ([guía, apar
 
 ## Actualizar
 
-La versión está fijada en `.env` y las imágenes de Valkey y Postgres, por digest. **Antes de actualizar**, lee las [notas de la versión](https://github.com/immich-app/immich/releases) y compara el `docker-compose.yml` nuevo con este: a veces cambian las imágenes de la base de datos. No se puede volver a una versión anterior. Después:
+Desde la Fase 5.2 G, **se actualiza solo** cada noche si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](../../docs/05-servicios/02-actualizador.md)). A mano, solo las versiones grandes o con cambios que rompen.
+
+La versión está fijada en `.env` y las imágenes de Valkey y Postgres, por digest. **Antes de actualizar**, lee las [notas de la versión](https://github.com/immich-app/immich/releases) y compara el `docker-compose.yml` nuevo con este: a veces cambian las imágenes de la base de datos. A mano no se puede volver a una versión anterior; el actualizador sí, porque copia la base de datos en frío antes. Después:
 ```bash
 sudo docker compose -f /srv/immich/compose.yaml pull
 ```

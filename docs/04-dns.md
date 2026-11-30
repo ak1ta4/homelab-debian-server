@@ -309,7 +309,7 @@ Por orden, de fuera hacia dentro:
 - Con el DNS de respaldo, parte de las consultas pueden saltarse el filtro. Lo eligió el dueño para no quedarse sin internet si el servidor falla ([ADR 0010](decisiones/0010-dns-de-casa-con-adguard.md)).
 - Fuera de casa no hay respaldo: si el servidor se cae, un dispositivo con Tailscale conectado se queda sin DNS hasta desconectar Tailscale.
 - El bloqueo por DNS no es un control de seguridad fuerte: un dispositivo puede usar su propio DNS (DoH en el navegador, Relay privado).
-- La imagen está fijada: las actualizaciones son manuales.
+- La imagen está fijada. Desde la Fase 5.2 G se actualiza sola si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](05-servicios/02-actualizador.md)). Mientras se actualiza, la casa usa el DNS de respaldo unos segundos.
 
 ## 9. Para la entrevista
 

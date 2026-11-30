@@ -183,7 +183,7 @@ sudo rm /etc/systemd/system/homelab-jellyfin-lan.service
 
 **Queda:**
 - HTTP sin cifrar dentro de casa: las contraseñas viajan en claro por la LAN hasta que llegue Caddy (Fase 4).
-- La imagen está fijada en `12.4`: las actualizaciones son manuales hasta definir cómo se actualizan los contenedores.
+- La imagen está fijada en `12.4`. Desde la Fase 5.2 G, el [actualizador](../../docs/05-servicios/02-actualizador.md) pasa sola a `12.5` y siguientes, con copia de `config/`, comprobación y vuelta atrás. Las versiones grandes, a mano.
 - Sin autodescubrimiento (UDP 7359) ni DLNA: los dispositivos se conectan con la dirección a mano.
 - Cuando llegue Tailscale (Fase 3) habrá que decidir si Jellyfin se ve también desde la tailnet.
 

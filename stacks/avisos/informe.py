@@ -42,6 +42,7 @@ PENDIENTES = f"{ESTADO}/pendientes.json"
 INFORME = f"{ESTADO}/informe.json"
 DIARIO = "/run/homelab-avisos/diario.json"
 HISTORIAL_APT = "/var/log/apt/history.log"
+ACTUALIZADOR = avisador.ACTUALIZADOR
 DIA = 86400
 DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 # Imagen -> (servicio, repositorio de GitHub), para avisar de versiones nuevas.
@@ -295,7 +296,7 @@ def informe(conf, guardar):
     for clave, (texto, _) in avisador.problemas(conf).items():
         if clave.startswith(("docker:", "unidad:", "btrfs:")) or clave in ("adguard", "recolector"):
             graves.append(texto)
-        elif not clave.startswith(("f2b:", "reinicio")):
+        elif not clave.startswith(("f2b:", "reinicio", "evento:actualizador:")):
             importantes.append(texto)
     for punto, _, total, libre, pc in bot.discos(conf):
         if pc >= 80:
@@ -370,6 +371,30 @@ def informe(conf, guardar):
         dias = (ahora - os.path.getmtime("/run/reboot-required")) / DIA
         (importantes if dias >= 1 else leves).append(
             f"Reinicio pendiente desde hace {hace(dias * DIA)}")
+    # Lo que hizo el actualizador esta noche (G).
+    noche = leer(ACTUALIZADOR, {})
+    motivos = {}
+    if ahora - noche.get("hora", 0) < DIA:
+        prueba = " (prueba)" if noche.get("prueba") else " (a mano)" if noche.get("forzado") else ""
+        for s in noche.get("servicios", []):
+            nombre, res = cod(s["servicio"]), s.get("resultado")
+            de, a = html.escape(str(s.get("de"))), html.escape(str(s.get("a")))
+            if res == "sin cambios":
+                motivos[s["servicio"]] = s.get("motivo", "")
+            elif res != "actualizado":
+                motivos[s["servicio"]] = "no se actualizó: ver arriba"
+            if res == "actualizado":
+                act.append(f"{nombre}: actualizado de {de} a {a} y comprobado{prueba}")
+                leves.append(f"{nombre} actualizado a {a}{prueba}")
+            elif res == "vuelta-atras":
+                (leves if noche.get("prueba") else graves).append(
+                    f"{nombre} no funcionó con {a} y volvió a {de}{prueba}. Lo que falló está "
+                    f"en {cod(s.get('aparte', '?'))}")
+            elif res in ("vuelta-atras-fallida", "error"):
+                graves.append(f"{nombre}: la actualización falló y puede estar caído{prueba}: "
+                              f"{html.escape(s.get('motivo', '?'))}")
+            elif res == "omitido":
+                importantes.append(f"{nombre} no se actualizó: {html.escape(s.get('motivo', '?'))}")
     try:
         nuevas = versiones_nuevas(root.get("todos_contenedores", []))
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
@@ -377,7 +402,12 @@ def informe(conf, guardar):
         leves.append(f"No se pudo consultar GitHub ({e.__class__.__name__})")
     if nuevas:
         for n in nuevas:
-            aviso = ". Versión grande: lee las notas antes" if n["grande"] else ""
+            # Lo que dijo el actualizador ("tiene 1 días: espera a 3"…), o el aviso de siempre.
+            motivo = motivos.get(n["servicio"].lower(), "")
+            if motivo and motivo != "al día":
+                aviso = f". {html.escape(motivo[0].upper() + motivo[1:])}"
+            else:
+                aviso = ". Versión grande: lee las notas antes" if n["grande"] else ""
             act.append(f"{n['servicio']}: {html.escape(n['nueva'])} (tienes "
                        f"{html.escape(n['actual'])}, salió hace {hace(n['hace'])}). "
                        f"<a href=\"{html.escape(n['enlace'])}\">Notas</a>{aviso}")

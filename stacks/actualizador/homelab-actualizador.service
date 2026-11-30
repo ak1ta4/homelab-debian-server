@@ -1,0 +1,28 @@
+# Homelab: contenedores que se actualizan solos, con vuelta atrás (Fase 5.2, G).
+# Root, porque maneja Docker (que ya equivale a root). Sin token ni secretos:
+# el resultado, en /var/lib/homelab-actualizador, lo leen el avisador y el
+# informe.
+[Unit]
+Description=Homelab: actualizar contenedores con vuelta atrás
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-actualizador/actualizador.py
+TimeoutStartSec=3h
+Environment=DOCKER_CONFIG=/var/lib/homelab-actualizador/docker
+StateDirectory=homelab-actualizador
+StateDirectoryMode=0755
+UMask=0022
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+LockPersonality=yes

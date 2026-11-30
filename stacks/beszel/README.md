@@ -25,6 +25,8 @@ El filtro está en `DOCKER-USER`, con `homelab-beszel-lan.service`. El agente no
 
 ## Actualizar
 
+Desde la Fase 5.2 G, **se actualiza solo** cada noche si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](../../docs/05-servicios/02-actualizador.md)). A mano, solo las versiones grandes o con cambios que rompen.
+
 Lee las [notas de la versión](https://github.com/henrygd/beszel/releases) y los [avisos de seguridad](https://github.com/henrygd/beszel/security/advisories). Cambia el digest del hub en `compose.yaml` y:
 ```bash
 sudo docker compose -f /srv/beszel/compose.yaml pull

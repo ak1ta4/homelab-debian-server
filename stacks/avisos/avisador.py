@@ -25,6 +25,7 @@ CONF = "/etc/homelab/avisos/avisos.conf"
 ESTADO_ROOT = "/run/homelab-avisos/estado.json"
 PREVIO = "/var/lib/homelab-avisos/previo.json"
 DATOS_VIEJOS = 15 * 60
+ACTUALIZADOR = "/var/lib/homelab-actualizador/resultado.json"
 
 
 def leer_conf():
@@ -89,6 +90,24 @@ def problemas(conf):
     for linea in root.get("actualizaciones", []):
         p[f"evento:apt:{linea}"] = [
             f"Error en las actualizaciones automáticas: {html.escape(linea)}", None]
+
+    # Contenedores que volvieron atrás esta noche (G): se avisa una vez.
+    try:
+        with open(ACTUALIZADOR) as f:
+            act = json.load(f)
+    except (OSError, ValueError):
+        act = {}
+    prueba = " (era una prueba)" if act.get("prueba") else ""
+    for s in act.get("servicios", []) if time.time() - act.get("hora", 0) < 86400 else []:
+        clave = f"evento:actualizador:{s['servicio']}:{s.get('hora')}"
+        if s.get("resultado") == "vuelta-atras":
+            p[clave] = [f"{html.escape(s['servicio'])} no funcionó con {cod(s.get('a'))} y ha vuelto "
+                        f"a {cod(s.get('de'))}, que sí funciona{prueba}. Falló: "
+                        f"{html.escape(s.get('motivo', '?'))}", None]
+        elif s.get("resultado") in ("vuelta-atras-fallida", "error"):
+            p[clave] = [f"{html.escape(s['servicio'])}: la actualización falló y el servicio "
+                        f"puede estar caído{prueba}: {html.escape(s.get('motivo', '?'))}. "
+                        f"{html.escape(s.get('error_vuelta', ''))}", None]
 
     if os.path.exists("/run/reboot-required"):
         try:

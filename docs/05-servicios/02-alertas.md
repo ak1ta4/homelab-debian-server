@@ -16,6 +16,7 @@
 
 - **E. Consultas:** `/estado` (todo junto), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (la guía, para fijarla). Solo leen y solo contestan al dueño.
 
+- **G. Contenedores que se actualizan solos**, con copia, comprobación y vuelta atrás: guía aparte, [`02-actualizador.md`](02-actualizador.md).
 - **F. Informe diario** a las 8:00 en el grupo: problemas por gravedad (grave, importante, leve), actualizaciones, red, recursos y errores del sistema de las últimas 24 h. También con `/informe`.
 
 Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.

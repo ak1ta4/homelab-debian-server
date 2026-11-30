@@ -204,7 +204,13 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
   - recursos y errores del sistema.
   
   Sin software nuevo. AdGuard, con un usuario propio. También se actualizan solos `trixie-updates` y Claude Code. Probado con datos falsos; falta instalarlo.
-- **G. Contenedores que se actualizan solos, con vuelta atrás** (aprobado el 2026-11-30, después de F). Script propio, sin panel. Comprueba que el servicio funciona de verdad y, si falla, vuelve a la versión y los datos anteriores. Immich, solo versiones pequeñas y con `pg_dump` antes. Dockhand, descartado: no aplica versiones nuevas fijadas ni vuelve atrás, y tiene el socket de Docker.
+- **G. Contenedores que se actualizan solos, con vuelta atrás** (aprobado el 2026-11-30). Guía: [`02-actualizador.md`](05-servicios/02-actualizador.md). [ADR 0018](decisiones/0018-contenedores-que-se-actualizan-solos.md).
+  - Script propio a las 4:00, sin panel. Solo versiones compatibles, con 3 días y sin "breaking" en las notas.
+  - Para el servicio y copia sus datos en frío. En Immich, la carpeta de Postgres, en lugar del `pg_dump` del plan: con el servidor parado, la copia de archivos es coherente y se restaura sola.
+  - Comprueba dos veces, a los 5 minutos, que los contenedores están sanos y que una prueba propia pasa. Si falla, vuelve atrás y lo avisa.
+  - Dockhand, descartado: no aplica versiones nuevas fijadas ni vuelve atrás, y tiene el socket de Docker.
+  - Probado con un Docker falso; falta instalarlo.
+- **Al revisar (2026-11-30):** el parche de F estaba subido, pero su instalador no se había ejecutado. Ver qué está en el servidor, no solo en el repositorio.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 

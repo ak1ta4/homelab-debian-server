@@ -40,6 +40,8 @@ Red de Docker creada a mano (`docker network create panel`) y marcada `external`
 
 ## Actualizar
 
+Desde la Fase 5.2 G, **se actualiza solo** cada noche si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](../../docs/05-servicios/02-actualizador.md)). A mano, solo las versiones grandes o con cambios que rompen.
+
 La versión está fijada en `compose.yaml`. Antes, lee las [notas de la versión](https://github.com/gethomepage/homepage/releases): a veces cambian los widgets. Si cambian los nombres de las variables de color (`src/styles/theme.css`), hay que revisar `custom.css`. Después:
 ```bash
 sudo docker compose -f /srv/homepage/compose.yaml pull
