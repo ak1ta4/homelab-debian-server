@@ -1,0 +1,11 @@
+# Homelab: una pasada de avisos cada 5 minutos (Fase 5.2, D).
+[Unit]
+Description=Homelab: avisos del sistema cada 5 minutos
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

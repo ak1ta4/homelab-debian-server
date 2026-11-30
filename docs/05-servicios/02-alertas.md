@@ -12,7 +12,9 @@
 - **C. "El servidor no responde":** Beszel no puede avisar si el servidor entero se cae. Manda un **latido** cada minuto a Healthchecks.io, que avisa por su propio bot si deja de llegar.
 - Los avisos van con **scripts y servicios sencillos, sin IA**, para que lleguen aunque falle cualquier IA.
 
-Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Lo que falta: **D**, avisos del sistema que Beszel no ve (Fail2ban, actualizaciones, contenedores), y **E**, consultas desde Telegram.
+- **D. Avisos del sistema** que Beszel no ve: Fail2ban, reinicio pendiente, errores de las actualizaciones, disco de datos, contenedores, servicios fallidos, AdGuard caído, el router sin AdGuard y "me he reiniciado".
+
+Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Lo que falta: **E**, consultas desde Telegram.
 
 ## 2. Conceptos previos
 
@@ -88,6 +90,30 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 ```
 **Resultado:** en Healthchecks, el check en verde y con un **Last Ping** de hace menos de un minuto.
 
+### 4.6 Avisos del sistema (D)
+
+**Dos piezas separadas**, para que quien tiene el token no tenga root y quien tiene root no salga a internet ([archivos](../../stacks/avisos/README.md)):
+- **Recolector**, como root, **sin red** (`PrivateNetwork=yes`), sin capacidades y con el sistema en solo lectura. Lee lo que solo root puede leer: `fail2ban-client status sshd`, `docker inspect` (solo nombre, estado, salud y política de reinicio) y las líneas `ERROR` del registro de `unattended-upgrades`. Lo deja en `/run/homelab-avisos/estado.json`, legible para el grupo `homelab-avisos`.
+- **Avisador**, como `homelab-avisos`, sin privilegios ni grupos extra. Añade lo que puede ver sin root:
+  - `/run/reboot-required`;
+  - `systemctl --failed`;
+  - los contadores de errores de btrfs en `/sys/fs/btrfs`;
+  - `dig @<IP_SERVIDOR> example.com`;
+  - el DNS que reparte el router, en la concesión DHCP del propio servidor (`nmcli`). Se renueva cada unas 6 horas.
+- **Solo avisa de cambios:** lo nuevo (AVISO) y lo resuelto (RESUELTO), en un solo mensaje por pasada. Los errores de las actualizaciones se avisan una vez. Si Telegram falla, no guarda el estado y lo reintenta en la siguiente pasada.
+- **Vigilar al vigilante:** en cada pasada, ping a un segundo check de Healthchecks, `avisos` (periodo 5 minutos, margen 15). Si Telegram falla, manda `/fail`. Si el avisador deja de funcionar, llega "DOWN" por el bot de Healthchecks.
+- El token y la ping URL, en archivos de root `600` que systemd le pasa con `LoadCredential=` solo mientras corre.
+- Docker se lee con la CLI desde el recolector, sin publicar el socket ni el proxy de Dozzle.
+
+1. En Healthchecks, crea el check `avisos`: **Period** 5 minutos, **Grace** 15, con la integración del grupo. Guarda su ping URL.
+2. Aplica el parche en `/opt/homelab` y ejecuta el instalador desde allí, el código revisado:
+   ```bash
+   sudo bash /opt/homelab/stacks/avisos/instalar.sh
+   ```
+   Pide el ID del grupo, la IP (la propone), el token y la ping URL, estos dos sin mostrarlos. Hace una pasada de prueba que **solo imprime** y pide `si` antes de activar.
+
+   **Resultado:** en el grupo, "Avisos del sistema activados", con lo que haya ahora mismo.
+
 ## 5. Verificación
 
 - [x] El script del ID: chat privado y grupo con `el bot puede escribir` (2026-11-30).
@@ -95,6 +121,11 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - [x] Prueba de Healthchecks en el grupo.
 - [x] Latido: el hub arranca `healthy` con `HEARTBEAT_METHOD=HEAD` y el check se pone en verde.
 - [x] **Caída simulada:** `sudo docker stop beszel`. El check pasa a naranja y, pasado el margen, a rojo, y llega "DOWN" al grupo. Con `sudo docker start beszel`, llega "UP".
+- [x] D, sin instalar: los dos scripts con entradas falsas (contenedores parados, `unhealthy` y en bucle, IPs bloqueadas, errores de actualización, datos viejos), los mensajes de AVISO y RESUELTO, y nada cuando no cambia nada. Así se encontró que `dig +short` escribe sus errores en la salida normal: ahora solo vale una IP.
+- [ ] D, en el servidor: el mensaje de activación y el check `avisos` en verde.
+- [ ] D: `sudo fail2ban-client set sshd banip 192.0.2.1` (IP de documentación) da AVISO, y `unbanip`, RESUELTO.
+- [ ] D: `sudo docker stop dozzle` da AVISO, y `start`, RESUELTO.
+- [ ] D: "me he reiniciado" en el próximo reinicio.
 
 ## 6. Errores frecuentes
 
@@ -105,12 +136,14 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 | Beszel: `400 Bad Request: chat not found` | ID mal copiado (pasó con una cifra de menos), o el grupo pasó a supergrupo y tiene un ID nuevo (`-100…`) | Volver a ejecutar el script: comprueba cada chat y da el ID nuevo si cambió |
 | Healthchecks manda "The check TEST is DOWN" | Es la prueba de **Test!**, con un check inventado | Nada |
 | El check está naranja y no avisa | Está dentro del margen (5 minutos) | Esperar: avisa al pasar a rojo |
+| El check `avisos` pasa a DOWN | El avisador falla (o Telegram, si llega un `/fail`) | `systemctl status homelab-avisos.service` y `journalctl -u homelab-avisos.service` |
 | La página **Latido** de Beszel no deja escribir | En la 0.21.2 solo se configura con variables | 4.5 |
 
 ## 7. Cómo revertirlo
 
 - Latido: `sudo cp -a /srv/beszel/compose.yaml.bak-<FECHA> /srv/beszel/compose.yaml`, `sudo rm /srv/beszel/heartbeat.env` y `sudo docker compose -f /srv/beszel/compose.yaml up -d`. Después, borra el check en Healthchecks.
 - Alertas de Beszel: desactívalas en la campana y borra la URL en **Notificaciones**.
+- Avisos del sistema: `sudo bash /opt/homelab/stacks/avisos/desinstalar.sh`.
 - El bot: en BotFather, `/revoke` invalida el token, y `/deletebot` lo borra.
 
 ## 8. Seguridad
@@ -120,8 +153,10 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - El token y la ping URL nunca pasan por el chat ni por la línea de comandos: se escriben en la web o se leen sin mostrarlos. `heartbeat.env` es de root y `600`.
 - El latido va vacío (`HEAD`): Healthchecks no ve nombres, IPs internas ni estados.
 - Avisos sin IA: llegan aunque falle cualquier IA.
+- Separación de privilegios en D: el recolector tiene root pero no red; el avisador tiene red y el token, pero no privilegios. Docker no se expone a nadie más.
 
 **Queda:**
+- **El token también está en `/etc/homelab/avisos/telegram_token`** (root, `600`).
 - **El token está en la base de datos de Beszel** (`/srv/beszel/datos`, de `beszel-hub` y `700`). Las copias de la Fase 6 lo incluirán, así que deben ir cifradas.
 - **Telegram ve los avisos:** los chats de bots no tienen cifrado de extremo a extremo. Los avisos no llevan secretos.
 - **Healthchecks.io ve la IP pública de casa** cada minuto, y guarda los últimos 100 latidos. Servidores en Alemania (RGPD).

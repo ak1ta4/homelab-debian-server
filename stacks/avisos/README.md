@@ -1,0 +1,29 @@
+# Avisos del sistema por Telegram
+
+La guía completa, con el porqué, está en la [Fase 5, paso 2](../../docs/05-servicios/02-alertas.md#46-avisos-del-sistema-d). Aquí, solo los archivos.
+
+## Archivos
+
+| Archivo | En el servidor | Qué hace |
+|---|---|---|
+| [`recolector.py`](recolector.py) | `/usr/local/lib/homelab-avisos/` | Como root y **sin red**: IPs bloqueadas por Fail2ban, contenedores con problemas y errores de las actualizaciones. Lo escribe en `/run/homelab-avisos/estado.json` |
+| [`avisador.py`](avisador.py) | `/usr/local/lib/homelab-avisos/` | Como `homelab-avisos`, **sin privilegios**: lo junta con sus propias comprobaciones y manda a Telegram solo lo que cambia. Después, ping a Healthchecks |
+| [`homelab-avisos-recolector.service`](homelab-avisos-recolector.service) | `/etc/systemd/system/` | El recolector: `PrivateNetwork=yes`, sin capacidades y el sistema en solo lectura |
+| [`homelab-avisos.service`](homelab-avisos.service) | `/etc/systemd/system/` | El avisador, con el token y la ping URL por `LoadCredential=` |
+| [`homelab-avisos.timer`](homelab-avisos.timer) | `/etc/systemd/system/` | Una pasada cada 5 minutos |
+| [`homelab-avisos-arranque.service`](homelab-avisos-arranque.service) | `/etc/systemd/system/` | "Me he reiniciado", al arrancar |
+| [`homelab-avisos.tmpfiles`](homelab-avisos.tmpfiles) | `/etc/tmpfiles.d/homelab-avisos.conf` | `/run/homelab-avisos`, de root con el grupo `homelab-avisos` y `setgid` |
+| [`avisos.conf.example`](avisos.conf.example) | `/etc/homelab/avisos/avisos.conf` (`640`) | ID del grupo, IP del servidor e interfaz. Sin secretos |
+| — | `/etc/homelab/avisos/telegram_token` y `hc_ping_url` (root, `600`) | Los secretos. **No van al repositorio** |
+| [`instalar.sh`](instalar.sh) y [`desinstalar.sh`](desinstalar.sh) | — | Instalar con una prueba previa que solo imprime, y quitarlo todo |
+
+## Probar a mano
+
+```bash
+sudo runuser -u homelab-avisos -- /usr/local/lib/homelab-avisos/avisador.py --prueba
+```
+Imprime lo que mandaría, sin enviar ni guardar.
+
+## Actualizar
+
+Cambia los archivos en el repositorio, revisa el parche y cópialos a su sitio con `install -m 755` (scripts) o `install -m 644` (unidades). Con unidades nuevas, `sudo systemctl daemon-reload`.

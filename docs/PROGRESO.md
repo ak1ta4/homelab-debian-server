@@ -194,7 +194,8 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
 - **B. Alertas de Beszel:** estado, disco > 85 %, temperatura > 85 °C, memoria > 90 % y CPU > 90 %, cada una con su duración. **Comprobado:** prueba en el grupo y una alerta real de CPU forzada con umbral 1 %.
 - **C. Latido de Beszel a Healthchecks.io** (periodo 1 minuto, margen 5), con `HEAD` para que vaya vacío. La ping URL, en `/srv/beszel/heartbeat.env` (root, `600`). **Comprobado:** Beszel parado, llega "DOWN" al grupo pasado el margen, y "UP" al arrancarlo.
 - **Fallo:** Beszel daba `chat not found`. El ID del grupo estaba mal copiado: le faltaba una cifra. El script ahora comprueba cada chat con `getChat`.
-- Falta **D** (avisos del sistema, incluido el DNS del router) y **E** (consultas).
+- **D. Avisos del sistema** (plan aprobado el 2026-11-30): recolector como root y sin red, y avisador sin privilegios con el token por `LoadCredential=`. Avisa solo de cambios, con un check `avisos` en Healthchecks que vigila al avisador. Probado con entradas falsas; falta instalarlo y probarlo en el servidor.
+- Falta **E** (consultas).
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 

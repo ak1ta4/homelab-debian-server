@@ -1,0 +1,32 @@
+# Homelab: recoge lo que solo root puede leer para los avisos (Fase 5.2, D).
+# Root, pero sin red, sin capacidades y con el sistema en solo lectura.
+[Unit]
+Description=Homelab: estado para los avisos (root, sin red)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-avisos/recolector.py
+Environment=DOCKER_CONFIG=/nonexistent
+UMask=0027
+ReadWritePaths=/run/homelab-avisos
+PrivateNetwork=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

@@ -1,0 +1,3 @@
+# Homelab: carpeta del recolector. setgid: lo que escribe root queda en el
+# grupo homelab-avisos, y el avisador lo puede leer.
+d /run/homelab-avisos 2750 root homelab-avisos -
