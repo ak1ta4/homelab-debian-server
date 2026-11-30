@@ -14,7 +14,9 @@
 
 - **D. Avisos del sistema** que Beszel no ve: Fail2ban, reinicio pendiente, errores de las actualizaciones, disco de datos, contenedores, servicios fallidos, AdGuard caído, el router sin AdGuard y "me he reiniciado".
 
-Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Lo que falta: **E**, consultas desde Telegram.
+- **E. Consultas:** `/estado`, `/rendimiento`, `/contenedores`, `/disco`, `/seguridad` y `/red`, con botones. Solo leen y solo contestan al dueño.
+
+Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.
 
 ## 2. Conceptos previos
 
@@ -114,6 +116,22 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 
    **Resultado:** en el grupo, "Avisos del sistema activados", con lo que haya ahora mismo.
 
+### 4.7 Consultas al bot (E)
+
+- **El bot escucha preguntando a Telegram** (`getUpdates`, *long polling*): no abre ningún puerto. Corre como `homelab-avisos`, con el mismo aislamiento que el avisador (`homelab-bot.service`).
+- **Solo contesta al dueño** (`USUARIO_DUENO` = `<ID_USUARIO_TELEGRAM>`), en su chat privado o en el grupo. A cualquier otro no le responde y lo anota en el registro. Como mucho 20 consultas por minuto, y descarta lo que llegó antes de arrancar.
+- **Lista cerrada de órdenes de solo lectura**, sin parámetros: lo que se escribe nunca llega a un comando. Lo que no es una orden recibe "Todavía no entiendo frases".
+- Los datos de root (contenedores, Fail2ban) salen del recolector, que pasa a cada minuto (`homelab-avisos-recolector.timer`). El resto lo lee el bot: `/proc`, `/sys`, `statvfs`, `apt list --upgradable`, `tailscale status --json`, `nmcli` y `dig`.
+- Registra las órdenes en el menú `/` de Telegram (`setMyCommands`) y pone botones bajo cada respuesta.
+- **En el grupo**, por el modo privacidad, el bot solo recibe las órdenes con su nombre (`/estado@<usuario_del_bot>`) y los botones. Lo cómodo es preguntarle **por privado**.
+
+```bash
+sudo bash /opt/homelab/stacks/avisos/instalar-consultas.sh
+```
+Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/contenedores` y `/red` sin Telegram, y pide `si` antes de activar.
+
+**Resultado:** al bot, por privado, `/estado` responde con el resumen y los botones.
+
 ## 5. Verificación
 
 - [x] El script del ID: chat privado y grupo con `el bot puede escribir` (2026-11-30).
@@ -124,8 +142,10 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - [x] D, sin instalar: los dos scripts con entradas falsas (contenedores parados, `unhealthy` y en bucle, IPs bloqueadas, errores de actualización, datos viejos), los mensajes de AVISO y RESUELTO, y nada cuando no cambia nada. Así se encontró que `dig +short` escribe sus errores en la salida normal: ahora solo vale una IP.
 - [x] D, en el servidor (2026-11-30): las dos unidades terminan en `success`, el temporizador cada 5 minutos y `systemd-analyze security` da 1,7 (avisador) y 2,0 (recolector). Llega "Avisos del sistema activados. Todo en orden."
 - [x] D: `sudo fail2ban-client set sshd banip 192.0.2.1` (IP de documentación) y `sudo docker stop dozzle`, con una pasada a mano (`sudo systemctl start homelab-avisos.service`), dan un aviso con las dos cosas. `unbanip` y `docker start`, el resuelto.
-- [ ] D: el formato nuevo (negrita, sin el nombre del equipo y con los textos de resuelto), con la misma prueba.
+- [x] D: el formato nuevo, con la misma prueba (2026-11-30).
 - [ ] D: "me he reiniciado" en el próximo reinicio.
+- [x] E, sin instalar: cada orden con datos falsos y con los del propio servidor. Así se vio que `nmcli -g` junta las opciones DHCP en una sola línea: el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t` y probado con un DNS del operador falso.
+- [ ] E, en el servidor: cada orden y los botones por privado, y nada desde otra cuenta.
 
 ## 6. Errores frecuentes
 
@@ -137,6 +157,8 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 | Healthchecks manda "The check TEST is DOWN" | Es la prueba de **Test!**, con un check inventado | Nada |
 | El check está naranja y no avisa | Está dentro del margen (5 minutos) | Esperar: avisa al pasar a rojo |
 | El check `avisos` pasa a DOWN | El avisador falla (o Telegram, si llega un `/fail`) | `systemctl status homelab-avisos.service` y `journalctl -u homelab-avisos.service` |
+| El bot no contesta en el grupo a `/estado` | Modo privacidad: en grupos solo recibe órdenes con su nombre | `/estado@<usuario_del_bot>`, los botones o el chat privado |
+| `telegram-chat-id.sh` dice `Sin mensajes` o falla con el bot en marcha | Telegram solo deja un lector de mensajes, y el bot ya los está leyendo | `sudo systemctl stop homelab-bot.service`, el script y `start` |
 | La página **Latido** de Beszel no deja escribir | En la 0.21.2 solo se configura con variables | 4.5 |
 
 ## 7. Cómo revertirlo
@@ -153,6 +175,7 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - El token y la ping URL nunca pasan por el chat ni por la línea de comandos: se escriben en la web o se leen sin mostrarlos. `heartbeat.env` es de root y `600`.
 - El latido va vacío (`HEAD`): Healthchecks no ve nombres, IPs internas ni estados.
 - Avisos sin IA: llegan aunque falle cualquier IA.
+- El bot solo obedece al usuario del dueño y solo a órdenes de una lista cerrada, sin parámetros: aunque alguien le escriba, no puede hacer que ejecute nada.
 - Separación de privilegios en D: el recolector tiene root pero no red; el avisador tiene red y el token, pero no privilegios. Docker no se expone a nadie más.
 
 **Queda:**
@@ -161,7 +184,8 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - **Telegram ve los avisos:** los chats de bots no tienen cifrado de extremo a extremo. Los avisos no llevan secretos.
 - **Healthchecks.io ve la IP pública de casa** cada minuto, y guarda los últimos 100 latidos. Servidores en Alemania (RGPD).
 - Si se cae internet en casa, también llega "DOWN": es lo esperado, porque desde fuera no se distingue.
-- Quien entre en el Telegram del dueño ve los avisos. Telegram, con verificación en dos pasos.
+- Quien entre en el Telegram del dueño ve los avisos y puede hacer las consultas (solo lectura). Telegram, con verificación en dos pasos.
+- Las respuestas llevan datos de la casa (IPs bloqueadas, nombres de la tailnet, el DNS del router) y pasan por Telegram.
 
 ## 9. Para la entrevista
 

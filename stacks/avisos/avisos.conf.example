@@ -3,3 +3,5 @@
 CHAT_ID=<CHAT_ID_TELEGRAM>
 IP_SERVIDOR=<IP_SERVIDOR>
 INTERFAZ=eno1
+# Para el bot de consultas (E): el único usuario al que contesta.
+USUARIO_DUENO=<ID_USUARIO_TELEGRAM>

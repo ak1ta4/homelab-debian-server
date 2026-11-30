@@ -11,18 +11,24 @@ La guía completa, con el porqué, está en la [Fase 5, paso 2](../../docs/05-se
 | [`homelab-avisos-recolector.service`](homelab-avisos-recolector.service) | `/etc/systemd/system/` | El recolector: `PrivateNetwork=yes`, sin capacidades y el sistema en solo lectura |
 | [`homelab-avisos.service`](homelab-avisos.service) | `/etc/systemd/system/` | El avisador, con el token y la ping URL por `LoadCredential=` |
 | [`homelab-avisos.timer`](homelab-avisos.timer) | `/etc/systemd/system/` | Una pasada cada 5 minutos |
+| [`bot.py`](bot.py) | `/usr/local/lib/homelab-avisos/` | Las consultas (E): escucha a Telegram y contesta solo al dueño, con órdenes de solo lectura |
+| [`homelab-bot.service`](homelab-bot.service) | `/etc/systemd/system/` | El bot, siempre en marcha, con el mismo aislamiento que el avisador |
+| [`homelab-avisos-recolector.timer`](homelab-avisos-recolector.timer) | `/etc/systemd/system/` | El recolector cada minuto, para las consultas |
 | [`homelab-avisos-arranque.service`](homelab-avisos-arranque.service) | `/etc/systemd/system/` | "Me he reiniciado", al arrancar |
 | [`homelab-avisos.tmpfiles`](homelab-avisos.tmpfiles) | `/etc/tmpfiles.d/homelab-avisos.conf` | `/run/homelab-avisos`, de root con el grupo `homelab-avisos` y `setgid` |
-| [`avisos.conf.example`](avisos.conf.example) | `/etc/homelab/avisos/avisos.conf` (`640`) | ID del grupo, IP del servidor e interfaz. Sin secretos |
+| [`avisos.conf.example`](avisos.conf.example) | `/etc/homelab/avisos/avisos.conf` (`640`) | ID del grupo, IP del servidor, interfaz y el usuario de Telegram del dueño. Sin secretos |
 | — | `/etc/homelab/avisos/telegram_token` y `hc_ping_url` (root, `600`) | Los secretos. **No van al repositorio** |
-| [`instalar.sh`](instalar.sh) y [`desinstalar.sh`](desinstalar.sh) | — | Instalar con una prueba previa que solo imprime, y quitarlo todo |
+| [`instalar.sh`](instalar.sh), [`instalar-consultas.sh`](instalar-consultas.sh) y [`desinstalar.sh`](desinstalar.sh) | — | Instalar los avisos (D) y después las consultas (E), con pruebas previas que solo imprimen, y quitarlo todo |
 
 ## Probar a mano
 
 ```bash
 sudo runuser -u homelab-avisos -- /usr/local/lib/homelab-avisos/avisador.py --prueba
 ```
-Imprime lo que mandaría, sin enviar ni guardar.
+Imprime lo que mandaría, sin enviar ni guardar. Y la respuesta a una orden del bot:
+```bash
+sudo runuser -u homelab-avisos -- /usr/local/lib/homelab-avisos/bot.py --prueba contenedores
+```
 
 ## Actualizar
 

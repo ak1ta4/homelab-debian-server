@@ -253,3 +253,10 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Causa:** el ID del grupo se copió a mano con una cifra de menos. El script que sacaba los IDs solo los listaba, sin comprobarlos.
 - **Solución:** el script pregunta a Telegram por cada chat (`getChat`) y dice si el bot puede escribir. También detecta si un grupo pasó a supergrupo, que cambia su ID a `-100…`.
 - **Lección:** un dato que se copia a mano se comprueba con la misma herramienta que lo va a usar. Mejor aún, la comprobación va dentro del script.
+
+## Un aviso que nunca habría saltado
+
+- **Síntoma:** ninguno. Lo encontró la prueba de la orden `/red` del bot: la línea del DNS del router no salía.
+- **Causa:** `nmcli -g DHCP4.OPTION` junta todas las opciones en **una sola línea**, separadas por `|`. El avisador buscaba una línea que empezara por `domain_name_servers` y no la encontraba nunca, así que el aviso de "el router no reparte AdGuard" no podía saltar. Fallaba en silencio, sin falsas alarmas.
+- **Solución:** `nmcli -t -f DHCP4.OPTION`, que da una opción por línea (`DHCP4.OPTION[5]:domain_name_servers = …`). Probado con un DNS del operador falso.
+- **Lección:** un aviso hay que probarlo **haciéndolo saltar**. Comprobar que no da falsas alarmas no basta. Si no se puede provocar de verdad (aquí rompería el DNS de la casa), se simula la entrada.

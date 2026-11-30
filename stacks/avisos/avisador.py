@@ -133,17 +133,28 @@ def problemas(conf):
         p["adguard"] = ["AdGuard no responde: la casa usa el DNS de respaldo",
                         "AdGuard vuelve a responder"]
 
-    codigo, salida = ejecutar("nmcli", "-g", "DHCP4.OPTION", "device", "show",
+    servidores = dns_del_router(conf)
+    if servidores and servidores[0] != ip:
+        p["router-dns"] = [
+            f"El router reparte otro DNS por DHCP: {cod(' '.join(servidores))}. "
+            "Revisa el pool (Fase 4)",
+            "El router vuelve a repartir AdGuard por DHCP"]
+    return p
+
+
+def dns_del_router(conf):
+    """DNS que da el router en la concesión DHCP del servidor ([] si no se sabe).
+
+    Con -g, nmcli junta todas las opciones en una línea; con -t, una por línea:
+    DHCP4.OPTION[5]:domain_name_servers = a b
+    """
+    codigo, salida = ejecutar("nmcli", "-t", "-f", "DHCP4.OPTION", "device", "show",
                               conf.get("INTERFAZ", "eno1"))
     for linea in salida.splitlines():
-        if linea.strip().startswith("domain_name_servers"):
-            servidores = linea.split("=", 1)[1].split()
-            if servidores and servidores[0] != ip:
-                p["router-dns"] = [
-                    f"El router reparte otro DNS por DHCP: {cod(' '.join(servidores))}. "
-                    "Revisa el pool (Fase 4)",
-                    "El router vuelve a repartir AdGuard por DHCP"]
-    return p
+        opcion = linea.split(":", 1)[-1].strip()
+        if opcion.startswith("domain_name_servers "):
+            return opcion.split("=", 1)[1].split()
+    return []
 
 
 def lista(textos):

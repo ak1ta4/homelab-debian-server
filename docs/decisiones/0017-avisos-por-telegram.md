@@ -32,4 +32,5 @@ Para la caída total: un VPS propio (coste y otro equipo que mantener) o **Healt
 - El token del bot queda en la base de datos de Beszel: las copias de la Fase 6, cifradas.
 - Healthchecks ve la IP pública de casa cada minuto. Un corte de internet también da "DOWN".
 - Si Telegram cae, no hay avisos. El check de Healthchecks avisa también por correo, como segundo canal.
-- Pendiente: la parte D (Fail2ban, actualizaciones, contenedores, reinicios y el DNS del router) y la parte E (consultas, solo desde el usuario del dueño).
+- **D** (2026-11-30): un recolector como root y sin red, y un avisador sin privilegios con el token. Avisa solo de cambios. Un check de Healthchecks vigila al avisador.
+- **E** (2026-11-30): consultas de solo lectura, con una lista cerrada, solo para el usuario del dueño y sin puertos (long polling). Preguntar con frases y las acciones quedan para la Fase 7, con una IA que no use una suscripción personal ([ADR 0016](0016-instrucciones-comunes-agents-md.md)) y confirmación para lo que cambie algo.

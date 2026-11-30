@@ -3,9 +3,9 @@
 
 Corre como root, sin red (PrivateNetwork=yes) y sin el token de Telegram.
 Escribe en /run/homelab-avisos/estado.json solo hechos sin secretos: IPs
-bloqueadas por Fail2ban, contenedores con problemas (nombre y estado) y
-líneas de error de las actualizaciones automáticas. El avisador, sin
-privilegios, lo lee y decide qué mandar.
+bloqueadas por Fail2ban, contenedores (nombre, estado, salud, CPU y RAM) y
+líneas de error de las actualizaciones automáticas. El avisador y el bot,
+sin privilegios, lo leen.
 """
 import datetime
 import json
@@ -35,16 +35,25 @@ def fail2ban():
 
 
 def contenedores():
+    """Devuelve (problemas, todos). "todos" es para las consultas del bot."""
     ids = ejecutar("docker", "ps", "-aq").split()
     if not ids:
-        return []
+        return [], []
     formato = ("{{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|"
                "{{if .State.Health}}{{.State.Health.Status}}{{end}}|"
-               "{{.HostConfig.RestartPolicy.Name}}")
-    problemas = []
+               "{{.HostConfig.RestartPolicy.Name}}|{{.State.StartedAt}}")
+    uso = {}
+    for linea in ejecutar("docker", "stats", "--no-stream", "--format",
+                          "{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}").splitlines():
+        nombre, cpu, memoria = linea.split("|")
+        uso[nombre] = (cpu.strip(), memoria.split("/")[0].strip())
+    problemas, todos = [], []
     for linea in ejecutar("docker", "inspect", "--format", formato, *ids).splitlines():
-        nombre, estado, codigo, salud, politica = linea.split("|")
+        nombre, estado, codigo, salud, politica, inicio = linea.split("|")
         nombre = nombre.lstrip("/")
+        cpu, memoria = uso.get(nombre, ("", ""))
+        todos.append({"nombre": nombre, "estado": estado, "salud": salud,
+                      "desde": inicio, "cpu": cpu, "memoria": memoria})
         if estado == "restarting":
             problema = "se reinicia sin parar"
         elif estado == "running" and salud == "unhealthy":
@@ -55,7 +64,7 @@ def contenedores():
         else:
             continue
         problemas.append({"nombre": nombre, "problema": problema})
-    return problemas
+    return problemas, todos
 
 
 def actualizaciones():
@@ -81,6 +90,8 @@ def main():
             estado[clave] = funcion()
         except Exception as e:  # cada comprobación falla por separado
             estado[clave + "_error"] = f"{e.__class__.__name__}: {e}"[:200]
+    if "contenedores" in estado:
+        estado["contenedores"], estado["todos_contenedores"] = estado["contenedores"]
     temporal = SALIDA + ".tmp"
     with open(temporal, "w") as f:
         json.dump(estado, f, ensure_ascii=False, indent=1)

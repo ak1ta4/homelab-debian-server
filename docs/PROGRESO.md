@@ -195,7 +195,8 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
 - **C. Latido de Beszel a Healthchecks.io** (periodo 1 minuto, margen 5), con `HEAD` para que vaya vacío. La ping URL, en `/srv/beszel/heartbeat.env` (root, `600`). **Comprobado:** Beszel parado, llega "DOWN" al grupo pasado el margen, y "UP" al arrancarlo.
 - **Fallo:** Beszel daba `chat not found`. El ID del grupo estaba mal copiado: le faltaba una cifra. El script ahora comprueba cada chat con `getChat`.
 - **D. Avisos del sistema** (plan aprobado el 2026-11-30): recolector como root y sin red, y avisador sin privilegios con el token por `LoadCredential=`. Avisa solo de cambios, con un check `avisos` en Healthchecks que vigila al avisador. **Comprobado** en el servidor: mensaje de activación y, con una IP bloqueada a propósito (`192.0.2.1`) y Dozzle parado, el aviso y el resuelto. A petición del dueño, mensajes con mejor formato.
-- Falta **E** (consultas).
+- **E. Consultas** (plan aprobado el 2026-11-30): `/estado`, `/rendimiento`, `/contenedores`, `/disco`, `/seguridad` y `/red`, con botones, solo de lectura y solo para el dueño, sin puertos. El recolector pasa a cada minuto. Probado con datos falsos y los del servidor; falta instalarlo.
+- **Fallo encontrado al probar E:** `nmcli -g` junta las opciones DHCP en una línea, así que el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t`.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 
