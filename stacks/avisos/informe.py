@@ -186,9 +186,11 @@ def apt_instaladas(ahora):
             inicio = datetime.strptime(campos.get("Start-Date", ""), "%Y-%m-%d %H:%M:%S")
         except ValueError:
             continue
-        if ahora - inicio.timestamp() > DIA:
+        orden = campos.get("Commandline", "")
+        # "unattended-upgrade --dry-run" también deja su bloque, sin instalar nada.
+        if ahora - inicio.timestamp() > DIA or re.search(r"--dry-run|--simulate|\s-s\b", orden):
             continue
-        if "unattended-upgrade" in campos.get("Commandline", ""):
+        if "unattended-upgrade" in orden:
             quien = "solas"
         else:
             quien = campos.get("Requested-By", "?").split(" (")[0]
@@ -347,7 +349,8 @@ def informe(conf, guardar):
             act.append(f"Instaladas {'solas' if q == 'solas' else 'por ' + cod(q)} "
                        f"({len(paquetes)}): {html.escape(texto)}")
             if q == "solas":
-                leves.append(f"{len(paquetes)} actualizaciones instaladas solas")
+                leves.append("1 actualización instalada sola" if len(paquetes) == 1
+                             else f"{len(paquetes)} actualizaciones instaladas solas")
     else:
         act.append("Instaladas en 24 h: ninguna")
     pendientes = apt_pendientes()
@@ -450,14 +453,17 @@ def informe(conf, guardar):
                    + f" · Fail2ban bloqueó {len(bloqueos)}")
         if sum(fallidas.values()) >= 50:
             importantes.append(f"{miles(sum(fallidas.values()))} conexiones SSH fallidas en 24 h")
-        for ip in bloqueos:
-            leves.append(f"Fail2ban bloqueó {quien(ip)}")
+        for ip in dict.fromkeys(bloqueos):
+            veces = bloqueos.count(ip)
+            leves.append(f"Fail2ban bloqueó {quien(ip)}" + (f" ({veces} veces)" if veces > 1 else ""))
     cf = diario.get("cortafuegos")
     if cf:
         origenes = ", ".join(f"{quien(o.split('|')[0])} ({n})" for o, n in cf["origenes"][:3])
         puertos = ", ".join(f"{html.escape(p)} ({n})" for p, n in cf["puertos"][:3])
         red.append(f"Firewall: {miles(cf['total'])} paquetes bloqueados"
-                   + (f". Más desde: {origenes}. A los puertos: {puertos}" if cf["total"] else ""))
+                   + (f". Más desde: {origenes}. A los puertos: {puertos}" if cf["total"] else "")
+                   + (f". Aparte, {miles(cf['ruido'])} de difusión de la red de casa (normal)"
+                      if cf.get("ruido") else ""))
     estado_ts, equipos_ts = bot.equipos_tailscale()
     if equipos_ts:
         red.append("Tailscale: " + ", ".join(f"{cod(n)} {s_}" for n, s_ in equipos_ts))

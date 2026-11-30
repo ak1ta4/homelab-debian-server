@@ -1,7 +1,8 @@
 #!/bin/bash
 # Homelab: contenedores que se actualizan solos, con vuelta atrás (Fase 5.2, G).
-# - Instala el actualizador y actualiza el avisador y el informe para que
-#   lean su resultado. Requiere el informe (F) instalado.
+# - Instala el actualizador y pone al día el avisador, el informe y el
+#   recolector (leen su resultado y traen arreglos del informe). Requiere el
+#   informe (F) instalado.
 # - Primero una prueba que no cambia nada: qué haría y si las comprobaciones
 #   de cada servicio pasan ahora.
 # - Después, con confirmación, una vuelta atrás de verdad con Dozzle: lo
@@ -24,7 +25,7 @@ echo "== Archivos =="
 install -d -m 755 "$lib"
 install -m 755 "$origen/actualizador.py" "$lib/"
 install -m 755 "$origen/../avisos/avisador.py" "$origen/../avisos/informe.py" \
-  /usr/local/lib/homelab-avisos/
+  "$origen/../avisos/recolector.py" /usr/local/lib/homelab-avisos/
 install -m 644 "$origen/homelab-actualizador.service" "$origen/homelab-actualizador.timer" \
   /etc/systemd/system/
 install -d -m 755 "$estado"

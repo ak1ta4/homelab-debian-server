@@ -13,6 +13,7 @@ El avisador y el bot, sin privilegios, lo leen.
                           errores y arranques
 """
 import datetime
+import ipaddress
 import json
 import os
 import re
@@ -105,7 +106,7 @@ def registro(*filtro):
             e = json.loads(linea)
         except ValueError:
             continue
-        if isinstance(e.get("MESSAGE"), str):  # los binarios llegan como listas
+        if isinstance(e.get("MESSAGE", ""), str):  # los binarios llegan como listas
             entradas.append(e)
     return entradas
 
@@ -150,19 +151,31 @@ def fail2ban_dia():
 
 
 def cortafuegos():
-    """Paquetes que bloqueó UFW (LOGLEVEL=low), agrupados. Solo el arranque actual."""
-    total, origenes, puertos = 0, {}, {}
+    """Paquetes que bloqueó UFW (LOGLEVEL=low), agrupados. Solo el arranque actual.
+
+    Los de difusión (multicast y broadcast, como las consultas IGMP del router)
+    son ruido normal de la red de casa: se cuentan aparte.
+    """
+    total, ruido, origenes, puertos = 0, 0, {}, {}
     for e in registro("-k", "--output-fields=MESSAGE"):
         if "UFW BLOCK" not in e["MESSAGE"]:
             continue
         campos = dict(c.split("=", 1) for c in e["MESSAGE"].split() if "=" in c)
+        destino = campos.get("DST", "")
+        try:
+            difusion = ipaddress.ip_address(destino).is_multicast or destino.endswith(".255")
+        except ValueError:
+            difusion = False
+        if difusion or campos.get("PROTO") == "2":  # 2 = IGMP
+            ruido += 1
+            continue
         total += 1
         origen = f"{campos.get('SRC', '?')}|{campos.get('IN', '?')}"
         origenes[origen] = origenes.get(origen, 0) + 1
         puerto = f"{campos.get('DPT', '-')}/{campos.get('PROTO', '?').lower()}"
         puertos[puerto] = puertos.get(puerto, 0) + 1
     mas = lambda d: sorted(d.items(), key=lambda x: -x[1])[:5]
-    return {"total": total, "origenes": mas(origenes), "puertos": mas(puertos)}
+    return {"total": total, "ruido": ruido, "origenes": mas(origenes), "puertos": mas(puertos)}
 
 
 def errores():
