@@ -1,0 +1,34 @@
+# Homelab: las últimas 24 h del registro para el informe diario (Fase 5.2, F):
+# SSH, Fail2ban, firewall, errores y arranques.
+# Root, pero sin red, sin capacidades y con el sistema en solo lectura.
+[Unit]
+Description=Homelab: registro del día para el informe (root, sin red)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-avisos/recolector.py --diario
+TimeoutStartSec=5min
+Environment=DOCKER_CONFIG=/nonexistent
+UMask=0027
+ReadWritePaths=/run/homelab-avisos
+PrivateNetwork=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

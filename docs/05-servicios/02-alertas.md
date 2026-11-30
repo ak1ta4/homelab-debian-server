@@ -16,6 +16,8 @@
 
 - **E. Consultas:** `/estado` (todo junto), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (la guía, para fijarla). Solo leen y solo contestan al dueño.
 
+- **F. Informe diario** a las 8:00 en el grupo: problemas por gravedad (grave, importante, leve), actualizaciones, red, recursos y errores del sistema de las últimas 24 h. También con `/informe`.
+
 Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.
 
 ## 2. Conceptos previos
@@ -134,6 +136,34 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 
 **Resultado:** al bot, por privado, `/estado` responde con el resumen por secciones.
 
+### 4.8 Informe diario (F)
+
+A las 8:00, después de las actualizaciones (6:00-7:00) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
+
+| Parte | Qué lleva | De dónde |
+|---|---|---|
+| Cabecera | "Todo bien" o cuántos problemas hay de cada gravedad | — |
+| **Grave** | Contenedor o servicio caído, AdGuard sin responder, errores de btrfs, disco por encima del 90 %, CPU por encima de 90 °C, reinicio inesperado, error crítico en el registro, entrada por SSH desde fuera de casa y de la tailnet | Avisador, muestras y recolector |
+| **Importante** | Disco por encima del 80 %, error en las actualizaciones, paquete que lleva 2 días sin instalarse, reinicio pendiente de más de un día, contenedor que se reinicia solo, 50 o más conexiones SSH fallidas, equipo nuevo en casa o en la tailnet, el router sin AdGuard, sin copias de seguridad | Igual |
+| **Leve** | Actualizaciones instaladas, reinicios ordenados, contenedores reiniciados, IPs bloqueadas, versiones nuevas de contenedores | Igual |
+| Actualizaciones | Instaladas (solas o por quién), pendientes, versiones nuevas de Immich, AdGuard, Beszel, Dozzle, Homepage, Syncthing y Jellyfin con enlace a sus notas | `/var/log/apt/history.log`, `apt list --upgradable`, API de GitHub |
+| Red | Tráfico de casa y de la tailnet, entradas por SSH (quién y desde dónde), conexiones fallidas, lo que bloqueó el firewall, Tailscale, equipos de casa y estadísticas de AdGuard | Muestras, registro, `tailscale status`, API de AdGuard |
+| Recursos | CPU media y máxima, carga, RAM y temperatura máximas, cuánto ha crecido cada disco | Muestras |
+| Registro | Errores (prioridad 0 a 3) por servicio | Registro |
+
+**Cómo, sin software nuevo** y con la separación de D:
+- **Muestras:** cada pasada del avisador (5 minutos) guarda antes una muestra en `/var/lib/homelab-avisos/muestras.json` (25 h). Lleva los contadores de CPU y de red, la RAM, la temperatura y el disco usado. También apunta los equipos de la tabla ARP y de la tailnet en `conocidos.json`, con la primera vez que se vio cada uno. Como AdGuard es el DNS de la casa, casi todo equipo le habla y aparece. El primer día solo aprende y no avisa.
+- **Registro del día:** `recolector.py --diario`, como root y sin red. Lee del registro SSH, Fail2ban, los bloqueos de UFW (`LOGLEVEL=low`), los errores y los arranques, y lo deja en `/run/homelab-avisos/diario.json`. Un arranque es "inesperado" si el anterior no terminó con las líneas de apagado de systemd. Es "por actualizaciones" si unattended-upgrades pidió el reinicio.
+- **El informe:** `informe.py`, sin privilegios. Pregunta a GitHub por la última versión publicada de cada contenedor (sin token: 60 consultas por hora, usa 7). Lee las estadísticas de AdGuard con un usuario propio, `informe`. La contraseña la genera el instalador, va a `/etc/homelab/avisos/adguard` (root, `600`) y llega por `LoadCredential=`, como el token.
+- **Actualizaciones:** pasan a instalarse solas también `trixie-updates` (los arreglos urgentes de Debian entre versiones) y **Claude Code**. Lo pidió el dueño. Ver la [Fase 1, paso 6](../01-base-y-endurecimiento/06-actualizaciones-de-seguridad.md).
+
+```bash
+sudo bash /opt/homelab/stacks/avisos/instalar-informe.sh
+```
+Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el usuario de AdGuard: lo para unos segundos y pide `si` antes. Instala, imprime un informe de prueba sin enviarlo y pide `si` antes de activarlo y mandar el primero.
+
+**Resultado:** llega al grupo "Informe diario" y `/informe` lo repite. El primer día dice que faltan muestras y que aún aprende los equipos.
+
 ## 5. Verificación
 
 - [x] El script del ID: chat privado y grupo con `el bot puede escribir` (2026-11-30).
@@ -151,6 +181,8 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 - [x] E: el registro muestra que ignora a quien no es `USUARIO_DUENO` (pasó con el dueño mismo, por un ID mal escrito).
 - [ ] E: `/estado` por secciones y la guía de `/ayuda`, sin botones.
 - [ ] E: nada desde otra cuenta de Telegram.
+- [x] F, sin instalar: el informe con un día de muestras falsas (con un reinicio a mitad), cada gravedad, versiones reales de GitHub y una muestra real del servidor. Y el registro del día con líneas de SSH, UFW, errores y arranques falsas. Así se vio que las IPs de documentación cuentan como privadas en Python: la entrada desde fuera se comprueba con `is_global`.
+- [ ] F, en el servidor: el primer informe, `/informe`, la prueba en seco de las actualizaciones con `Anthropic` y `trixie-updates`, y el informe de las 8:00 del día siguiente.
 
 ## 6. Errores frecuentes
 
@@ -165,6 +197,9 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 | El bot no contesta a nada, y en su registro sale `Ignorado: usuario <ID_USUARIO_TELEGRAM>` | `USUARIO_DUENO` mal escrito en `avisos.conf` (pasó al instalar; ahora el instalador lo pide dos veces) | `sudo sed -i 's/^USUARIO_DUENO=.*/USUARIO_DUENO=<ID_USUARIO_TELEGRAM>/' /etc/homelab/avisos/avisos.conf` y `sudo systemctl restart homelab-bot` |
 | El bot no contesta en el grupo a `/estado` | Modo privacidad: en grupos solo recibe seguro las órdenes con su nombre | Elegir la orden en el menú `/`, o el chat privado |
 | Una frase como "dime el estado" no hace nada | Solo entiende órdenes; las frases, con una IA, son de la Fase 7 | `/estado` |
+| El informe dice "Los datos del registro son de hace…" | `homelab-informe-recolector.service` falló | `systemctl status homelab-informe-recolector.service` y su registro |
+| El informe no trae AdGuard, o dice "No se pudieron leer las estadísticas" | Falta `/etc/homelab/avisos/adguard`, o el usuario `informe` ya no está en AdGuard | Volver a crearlo con el instalador (borrando antes el archivo) |
+| Avisa de un "equipo nuevo" que es tuyo | Es la primera vez que se ve: un móvil con MAC privada nueva, o un equipo que no se encendía | Nada. Ya queda como conocido |
 | `telegram-chat-id.sh` dice `Sin mensajes` o falla con el bot en marcha | Telegram solo deja un lector de mensajes, y el bot ya los está leyendo | `sudo systemctl stop homelab-bot.service`, el script y `start` |
 | La página **Latido** de Beszel no deja escribir | En la 0.21.2 solo se configura con variables | 4.5 |
 
@@ -172,7 +207,9 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 
 - Latido: `sudo cp -a /srv/beszel/compose.yaml.bak-<FECHA> /srv/beszel/compose.yaml`, `sudo rm /srv/beszel/heartbeat.env` y `sudo docker compose -f /srv/beszel/compose.yaml up -d`. Después, borra el check en Healthchecks.
 - Alertas de Beszel: desactívalas en la campana y borra la URL en **Notificaciones**.
-- Avisos del sistema: `sudo bash /opt/homelab/stacks/avisos/desinstalar.sh`.
+- Avisos del sistema, consultas e informe: `sudo bash /opt/homelab/stacks/avisos/desinstalar.sh`.
+- El usuario `informe` de AdGuard: con AdGuard parado, quitar sus dos líneas de `users:` en `/srv/adguard/conf/AdGuardHome.yaml` (hay copia `AdGuardHome.yaml.bak-<FECHA>`).
+- Actualizaciones de F: `sudo rm /etc/apt/apt.conf.d/56homelab-unattended-upgrades-updates /etc/apt/apt.conf.d/57homelab-unattended-upgrades-claude-code`.
 - El bot: en BotFather, `/revoke` invalida el token, y `/deletebot` lo borra.
 
 ## 8. Seguridad
@@ -183,6 +220,7 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 - El latido va vacío (`HEAD`): Healthchecks no ve nombres, IPs internas ni estados.
 - Avisos sin IA: llegan aunque falle cualquier IA.
 - El bot solo obedece al usuario del dueño y solo a órdenes de una lista cerrada, sin parámetros: aunque alguien le escriba, no puede hacer que ejecute nada.
+- El informe sale solo hacia Telegram, GitHub (sin token, solo lectura de versiones publicadas) y la API de AdGuard en el propio servidor.
 - Separación de privilegios en D: el recolector tiene root pero no red; el avisador tiene red y el token, pero no privilegios. Docker no se expone a nadie más.
 
 **Queda:**
@@ -192,7 +230,9 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 - **Healthchecks.io ve la IP pública de casa** cada minuto, y guarda los últimos 100 latidos. Servidores en Alemania (RGPD).
 - Si se cae internet en casa, también llega "DOWN": es lo esperado, porque desde fuera no se distingue.
 - Quien entre en el Telegram del dueño ve los avisos y puede hacer las consultas (solo lectura). Telegram, con verificación en dos pasos.
-- Las respuestas llevan datos de la casa (IPs bloqueadas, nombres de la tailnet, el DNS del router) y pasan por Telegram.
+- Las respuestas llevan datos de la casa (IPs bloqueadas, nombres de la tailnet, el DNS del router) y pasan por Telegram. El informe añade quién entra por SSH, MACs de equipos nuevos y los dominios más bloqueados.
+- **AdGuard no tiene usuarios de solo lectura:** con la contraseña de `informe` se podría cambiar su configuración. Está en un archivo de root `600` y solo la recibe `homelab-informe.service`, no el bot.
+- Claude Code se actualiza solo: el agente puede cambiar de comportamiento sin revisión. El informe dice qué versión se instaló.
 
 ## 9. Para la entrevista
 

@@ -40,7 +40,7 @@ Configuración por defecto del paquete en `/etc/apt/apt.conf.d/50unattended-upgr
 - `origin=Debian,codename=trixie,label=Debian`: las versiones de la estable (13.x).
 - `origin=Debian,codename=trixie,label=Debian-Security` y `origin=Debian,codename=trixie-security,label=Debian-Security`: seguridad.
 
-Los repositorios externos, como el de Claude Code, **no** se actualizan solos: el agente no cambia sin revisión. Por defecto también elimina los núcleos viejos y las dependencias que quedan sin uso tras actualizar.
+Los repositorios externos, como el de Claude Code, **no** se actualizaban solos: el agente no cambiaba sin revisión. **Desde la Fase 5.2 F (2026-11-30)**, a petición del dueño, se actualizan solos también Claude Code y `trixie-updates`. Son `56homelab-unattended-upgrades-updates` y `57homelab-unattended-upgrades-claude-code`, del [instalador del informe](../../stacks/avisos/instalar-informe.sh). El informe diario dice qué se instaló. Por defecto también elimina los núcleos viejos y las dependencias que quedan sin uso tras actualizar.
 
 ### 4.2 Activar y configurar el reinicio
 
@@ -170,9 +170,9 @@ gsettings reset org.gnome.software download-updates
 
 **Queda:**
 - Unos segundos de escritorio sin bloquear en cada arranque, con el portátil delante ([ADR 0006](../decisiones/0006-reinicio-e-inicio-de-sesion-automaticos.md)).
-- Una actualización puede romper algo y nadie se entera hasta mirar el registro: los avisos por correo llegan en la Fase 5.
+- Una actualización puede romper algo: los avisos de la Fase 5.2 (D) dicen si cae un servicio, y el informe diario (F), qué se instaló.
 - Cada reinicio cierra la sesión de tmux del agente.
-- Los repositorios externos (Claude Code) y el firmware (`fwupd`) se actualizan a mano.
+- El firmware (`fwupd`) se actualiza a mano. Claude Code se actualiza solo desde la Fase 5.2 F.
 
 ## 9. Para la entrevista
 

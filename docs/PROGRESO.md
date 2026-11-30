@@ -187,7 +187,7 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
   - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
-### 5.2 Avisos y consultas por Telegram (hecho, 2026-11-30)
+### 5.2 Avisos, consultas e informe por Telegram (A-E hechas; F y G en curso, 2026-11-30)
 
 Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](decisiones/0017-avisos-por-telegram.md).
 - **A. Bot propio** y grupo `homelab` con el dueño, el bot y @HealthchecksBot. El ID, con [`scripts/telegram-chat-id.sh`](../scripts/telegram-chat-id.sh), que pide el token sin mostrarlo y comprueba cada chat.
@@ -197,6 +197,14 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
 - **D. Avisos del sistema** (plan aprobado el 2026-11-30): recolector como root y sin red, y avisador sin privilegios con el token por `LoadCredential=`. Avisa solo de cambios, con un check `avisos` en Healthchecks que vigila al avisador. **Comprobado** en el servidor: mensaje de activación y, con una IP bloqueada a propósito (`192.0.2.1`) y Dozzle parado, el aviso y el resuelto. A petición del dueño, mensajes con mejor formato.
 - **E. Consultas** (plan aprobado el 2026-11-30): `/estado` (todo junto, por secciones), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (guía para fijar), sin botones (el dueño prefirió quitarlos), solo de lectura y solo para el dueño, sin puertos. El recolector pasa a cada minuto. **Comprobado:** `homelab-bot.service` activo, sin reinicios, `systemd-analyze security` 1,7, y el dueño lo usa por privado.
 - **Fallo encontrado al probar E:** `nmcli -g` junta las opciones DHCP en una línea, así que el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t`.
+- **F. Informe diario** (plan aprobado el 2026-11-30): a las 8:00 en el grupo y con `/informe`. Lleva:
+  - problemas por gravedad;
+  - actualizaciones, también las versiones nuevas de los contenedores;
+  - red: tráfico, SSH, firewall, equipos nuevos y AdGuard;
+  - recursos y errores del sistema.
+  
+  Sin software nuevo. AdGuard, con un usuario propio. También se actualizan solos `trixie-updates` y Claude Code. Probado con datos falsos; falta instalarlo.
+- **G. Contenedores que se actualizan solos, con vuelta atrás** (aprobado el 2026-11-30, después de F). Script propio, sin panel. Comprueba que el servicio funciona de verdad y, si falla, vuelve a la versión y los datos anteriores. Immich, solo versiones pequeñas y con `pg_dump` antes. Dockhand, descartado: no aplica versiones nuevas fijadas ni vuelve atrás, y tiene el socket de Docker.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 

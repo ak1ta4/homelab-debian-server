@@ -29,6 +29,7 @@ cod = avisador.cod
 
 ESTADO_ROOT = avisador.ESTADO_ROOT
 PREVIO = avisador.PREVIO
+INFORME = os.path.join(os.path.dirname(PREVIO), "informe.json")
 MAX_POR_MINUTO = 20
 
 ORDENES = {
@@ -38,6 +39,7 @@ ORDENES = {
     "disco": "Espacio de cada disco y errores de btrfs",
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
+    "informe": "El informe diario de las 8:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
 }
 
@@ -343,11 +345,22 @@ def r_red(conf):
     return "\n".join(lineas)
 
 
+def r_informe(conf):
+    try:
+        with open(INFORME) as f:
+            guardado = json.load(f)
+    except (OSError, ValueError):
+        return "Todavía no hay informe: llega cada día a las 8:00."
+    hora = time.strftime("%d/%m a las %H:%M", time.localtime(guardado["hora"]))
+    return f"<i>Informe del {hora}. Lo de ahora mismo, con /estado.</i>\n\n" + guardado["texto"]
+
+
 def r_ayuda(conf):
     return ("<b>Guía del bot del homelab</b>\n"
             "Escribe una orden, o elígela en el menú <code>/</code>:\n\n"
             + "\n".join(f"/{o}: {d}" for o, d in ORDENES.items())
             + "\n\n<b>Avisos</b>: llegan solos al grupo cuando algo falla y cuando se arregla."
+            "\n<b>Informe</b>: cada día a las 8:00 en el grupo, con los problemas por gravedad."
             "\n<b>En el grupo</b>: si una orden no responde, elígela en el menú <code>/</code>,"
             " que le añade el nombre del bot."
             "\n<b>Seguridad</b>: solo leo, no cambio nada del servidor, y solo te contesto a ti."
@@ -355,7 +368,8 @@ def r_ayuda(conf):
 
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
-              "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "ayuda": r_ayuda,
+              "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "informe": r_informe,
+              "ayuda": r_ayuda,
               "start": r_ayuda}
 
 

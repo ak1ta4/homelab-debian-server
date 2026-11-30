@@ -14,11 +14,14 @@ La guía completa, con el porqué, está en la [Fase 5, paso 2](../../docs/05-se
 | [`bot.py`](bot.py) | `/usr/local/lib/homelab-avisos/` | Las consultas (E): escucha a Telegram y contesta solo al dueño, con órdenes de solo lectura |
 | [`homelab-bot.service`](homelab-bot.service) | `/etc/systemd/system/` | El bot, siempre en marcha, con el mismo aislamiento que el avisador |
 | [`homelab-avisos-recolector.timer`](homelab-avisos-recolector.timer) | `/etc/systemd/system/` | El recolector cada minuto, para las consultas |
+| [`informe.py`](informe.py) | `/usr/local/lib/homelab-avisos/` | El informe diario (F) y, con `--muestra`, las muestras de cada 5 minutos |
+| [`homelab-informe.service`](homelab-informe.service) y [`.timer`](homelab-informe.timer) | `/etc/systemd/system/` | El informe a las 8:00, con el token y el usuario de AdGuard por `LoadCredential=` |
+| [`homelab-informe-recolector.service`](homelab-informe-recolector.service) | `/etc/systemd/system/` | `recolector.py --diario`: las últimas 24 h del registro, como root y sin red |
 | [`homelab-avisos-arranque.service`](homelab-avisos-arranque.service) | `/etc/systemd/system/` | "Me he reiniciado", al arrancar |
 | [`homelab-avisos.tmpfiles`](homelab-avisos.tmpfiles) | `/etc/tmpfiles.d/homelab-avisos.conf` | `/run/homelab-avisos`, de root con el grupo `homelab-avisos` y `setgid` |
 | [`avisos.conf.example`](avisos.conf.example) | `/etc/homelab/avisos/avisos.conf` (`640`) | ID del grupo, IP del servidor, interfaz y el usuario de Telegram del dueño. Sin secretos |
-| — | `/etc/homelab/avisos/telegram_token` y `hc_ping_url` (root, `600`) | Los secretos. **No van al repositorio** |
-| [`instalar.sh`](instalar.sh), [`instalar-consultas.sh`](instalar-consultas.sh) y [`desinstalar.sh`](desinstalar.sh) | — | Instalar los avisos (D) y después las consultas (E), con pruebas previas que solo imprimen, y quitarlo todo |
+| — | `/etc/homelab/avisos/telegram_token`, `hc_ping_url` y `adguard` (root, `600`) | Los secretos. **No van al repositorio** |
+| [`instalar.sh`](instalar.sh), [`instalar-consultas.sh`](instalar-consultas.sh), [`instalar-informe.sh`](instalar-informe.sh) y [`desinstalar.sh`](desinstalar.sh) | — | Instalar los avisos (D), las consultas (E) y el informe (F), con pruebas previas que solo imprimen, y quitarlo todo |
 
 ## Probar a mano
 
@@ -28,6 +31,10 @@ sudo runuser -u homelab-avisos -- /usr/local/lib/homelab-avisos/avisador.py --pr
 Imprime lo que mandaría, sin enviar ni guardar. Y la respuesta a una orden del bot:
 ```bash
 sudo runuser -u homelab-avisos -- /usr/local/lib/homelab-avisos/bot.py --prueba contenedores
+```
+Y el informe, con las estadísticas de AdGuard:
+```bash
+sudo systemd-run --quiet --wait --pipe --collect -p User=homelab-avisos -p Group=homelab-avisos -p LoadCredential=adguard:/etc/homelab/avisos/adguard /usr/local/lib/homelab-avisos/informe.py --prueba
 ```
 
 ## Actualizar

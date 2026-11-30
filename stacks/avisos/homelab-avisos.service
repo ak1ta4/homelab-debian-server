@@ -1,6 +1,6 @@
-# Homelab: avisos del sistema por Telegram (Fase 5.2, D). Lo lanza
-# homelab-avisos.timer. Sin privilegios; el token y la ping URL llegan con
-# LoadCredential y solo existen mientras corre.
+# Homelab: avisos del sistema por Telegram (Fase 5.2, D) y muestras para el
+# informe diario (F). Lo lanza homelab-avisos.timer. Sin privilegios; el token
+# y la ping URL llegan con LoadCredential y solo existen mientras corre.
 [Unit]
 Description=Homelab: avisos del sistema por Telegram
 Wants=homelab-avisos-recolector.service network-online.target
@@ -10,6 +10,8 @@ After=homelab-avisos-recolector.service network-online.target
 Type=oneshot
 User=homelab-avisos
 Group=homelab-avisos
+# Primero, una muestra para el informe diario (F). El "-": si falla, los avisos siguen.
+ExecStart=-/usr/local/lib/homelab-avisos/informe.py --muestra
 ExecStart=/usr/local/lib/homelab-avisos/avisador.py
 LoadCredential=telegram_token:/etc/homelab/avisos/telegram_token
 LoadCredential=hc_ping:/etc/homelab/avisos/hc_ping_url
