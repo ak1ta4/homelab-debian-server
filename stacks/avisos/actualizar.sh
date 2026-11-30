@@ -18,6 +18,10 @@ install -m 755 "$ac/actualizador.py" /usr/local/lib/homelab-actualizador/
 for u in "$av"/*.service "$av"/*.timer "$ac"/*.service "$ac"/*.timer; do
   install -m 644 "$u" /etc/systemd/system/
 done
+# El horario de apt, solo si cambia: con Persistent=true, mover la hora más
+# tarde hace que apt se ponga al día en ese momento (y reinicie si hace falta).
+apt_cambia=no
+cmp -s "$ac/apt-daily-upgrade.timer.conf" /etc/systemd/system/apt-daily-upgrade.timer.d/homelab.conf || apt_cambia=si
 install -d -m 755 /etc/systemd/system/apt-daily-upgrade.timer.d \
   /etc/systemd/system/apt-daily-upgrade.service.d
 install -m 644 "$ac/apt-daily-upgrade.timer.conf" \
@@ -25,7 +29,11 @@ install -m 644 "$ac/apt-daily-upgrade.timer.conf" \
 install -m 644 "$ac/apt-daily-upgrade.service.conf" \
   /etc/systemd/system/apt-daily-upgrade.service.d/homelab.conf
 systemctl daemon-reload
-systemctl restart homelab-actualizador.timer homelab-informe.timer apt-daily-upgrade.timer
+systemctl restart homelab-actualizador.timer homelab-informe.timer
+if [ "$apt_cambia" = si ]; then
+  echo "Cambia el horario de apt: puede actualizar ahora una vez y reiniciar si hace falta."
+  systemctl restart apt-daily-upgrade.timer
+fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
 systemctl list-timers --no-pager | grep -E 'actualizador|apt-daily-upgrade|informe'

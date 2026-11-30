@@ -85,7 +85,8 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - [ ] En el servidor: `--prueba` con todo `funciona` y el aviso de la vuelta atrás en el grupo (sin ver todavía).
 - [x] En el servidor (2026-11-30): la vuelta atrás con Dozzle. `resultado.json` dice `vuelta-atras`, sin error al volver, y lo que falló queda en `copias/dozzle-fallida-<FECHA>`.
 - [x] Los horarios: `systemd-analyze calendar` da las 6:30, las 7:00 y las 9:00. El manual de systemd confirma que `After=` hace esperar a apt mientras el actualizador (`oneshot`) no haya terminado.
-- [ ] En el servidor: `list-timers` con los horarios nuevos.
+- [x] En el servidor (2026-11-30): `list-timers` da las 6:30, las 7:00 (más el retraso aleatorio) y las 9:00, y `apt-daily-upgrade.service` va `After=homelab-actualizador.service`.
+- **Efecto que no esperaba:** al reiniciar el temporizador de apt, se ejecutó en ese momento (4:49). Con `Persistent=true`, su última ejecución era la del domingo a las 6:04. La siguiente con la hora nueva (domingo a las 7:00) ya había pasado, así que se puso al día. Solo instaló Claude Code y no hizo falta reiniciar. Pasa una vez, al mover la hora más tarde: `actualizar.sh` ya solo reinicia ese temporizador si cambia el horario, y lo avisa.
 - [ ] Una actualización real de madrugada, en el informe de las 9:00.
 
 ## 6. Errores frecuentes
@@ -97,6 +98,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 | "versión grande: a mano" | Cambia la primera cifra | Leer las notas y usar `--forzar` |
 | "no hay espacio para la copia" | Faltan los datos más 5 GB libres en `/` | Liberar espacio |
 | Vuelve atrás cada noche | La versión nueva falla de verdad, o la prueba es demasiado estricta | Mirar `journalctl -u homelab-actualizador` y la carpeta `…-fallida-<FECHA>` |
+| apt se ejecuta justo al instalar o cambiar el horario | `Persistent=true`: la ejecución de la hora nueva ya había pasado y se pone al día | Nada; pasa una vez. Si hay núcleo nuevo, reinicia |
 | El repositorio no coincide con `/srv` | El actualizador cambió la versión | El agente prepara el parche con el resultado |
 
 ## 7. Cómo revertirlo
