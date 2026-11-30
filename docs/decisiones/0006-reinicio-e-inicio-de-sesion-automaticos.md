@@ -31,3 +31,4 @@ Las actualizaciones de seguridad se aplican solas con `unattended-upgrades` (pas
 - Cada reinicio automático cierra la sesión de tmux del agente: hay que relanzarla a mano hasta que arranque sola (Fase 7).
 - Si el driver de NVIDIA no se recompila con un núcleo nuevo, la salida HDMI deja de funcionar. Sunshine captura y codifica en la AMD, así que Moonlight no depende de ello.
 - Sin correo, nadie se entera de un reinicio ni de un fallo hasta mirar el registro (`/var/log/unattended-upgrades/`). Los avisos llegan en la Fase 5.
+- **Cambio (2026-11-30):** a petición del dueño, todo una hora más tarde. Las actualizaciones y el reinicio pasan a las 7:00-8:00, después de las de los contenedores (6:30). Ver la [Fase 5.2 G](../05-servicios/02-actualizador.md).

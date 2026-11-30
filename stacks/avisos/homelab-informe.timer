@@ -1,11 +1,11 @@
-# Homelab: informe diario a las 8:00, después de las actualizaciones (6:00-7:00)
-# y de un posible reinicio (Fase 5.2, F). Si el servidor estaba apagado a esa
+# Homelab: informe diario a las 9:00, después de las actualizaciones (6:30 los
+# contenedores, 7:00-8:00 el sistema) y de un posible reinicio (Fase 5.2, F). Si el servidor estaba apagado a esa
 # hora, lo manda al arrancar.
 [Unit]
-Description=Homelab: informe diario a las 8:00
+Description=Homelab: informe diario a las 9:00
 
 [Timer]
-OnCalendar=*-*-* 08:00:00
+OnCalendar=*-*-* 09:00:00
 Persistent=true
 AccuracySec=1min
 

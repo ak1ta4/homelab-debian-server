@@ -1,0 +1,32 @@
+#!/bin/bash
+# Homelab: pone al día en el servidor los scripts y las unidades de los avisos
+# (D, E y F) y del actualizador (G), y el horario de apt, desde el repositorio
+# revisado. Para después de cada parche que los cambie. No crea usuarios ni
+# toca secretos ni AdGuard.
+# Ejecutar con: sudo bash /opt/homelab/stacks/avisos/actualizar.sh
+set -eu
+
+raiz=$(cd "$(dirname "$0")/.." && pwd)
+av=$raiz/avisos
+ac=$raiz/actualizador
+[ -d /usr/local/lib/homelab-avisos ] && [ -d /usr/local/lib/homelab-actualizador ] || {
+  echo "Falta algo por instalar: usa antes los instaladores."; exit 1; }
+
+install -m 755 "$av"/recolector.py "$av"/avisador.py "$av"/bot.py "$av"/informe.py \
+  /usr/local/lib/homelab-avisos/
+install -m 755 "$ac/actualizador.py" /usr/local/lib/homelab-actualizador/
+for u in "$av"/*.service "$av"/*.timer "$ac"/*.service "$ac"/*.timer; do
+  install -m 644 "$u" /etc/systemd/system/
+done
+install -d -m 755 /etc/systemd/system/apt-daily-upgrade.timer.d \
+  /etc/systemd/system/apt-daily-upgrade.service.d
+install -m 644 "$ac/apt-daily-upgrade.timer.conf" \
+  /etc/systemd/system/apt-daily-upgrade.timer.d/homelab.conf
+install -m 644 "$ac/apt-daily-upgrade.service.conf" \
+  /etc/systemd/system/apt-daily-upgrade.service.d/homelab.conf
+systemctl daemon-reload
+systemctl restart homelab-actualizador.timer homelab-informe.timer apt-daily-upgrade.timer
+systemctl restart homelab-bot.service
+echo "Próximas ejecuciones:"
+systemctl list-timers --no-pager | grep -E 'actualizador|apt-daily-upgrade|informe'
+echo "HECHO: scripts y unidades al día."

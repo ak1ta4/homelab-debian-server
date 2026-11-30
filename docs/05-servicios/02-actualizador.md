@@ -4,10 +4,10 @@
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** cada noche a las 4:00, el servidor mira si hay versiones nuevas de sus servicios. Si una lleva unos días publicada y no avisa de que rompe nada, la instala. Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó.
+**En sencillo:** cada día a las 6:30, el servidor mira si hay versiones nuevas de sus servicios. Si una lleva unos días publicada y no avisa de que rompe nada, la instala. Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó.
 
 **Técnicamente:**
-- `actualizador.py`, como root, con `homelab-actualizador.timer` a las 4:00. Va antes de apt (6:00-7:00) y del informe (8:00).
+- `actualizador.py`, como root, con `homelab-actualizador.timer` a las 6:30. Va antes de apt y del informe (9:00). Apt pasa a las 7:00-8:00 y, si el actualizador no ha terminado, espera (`After=` en `apt-daily-upgrade.service`). Una actualización de Docker o un reinicio a mitad le impedirían volver atrás. Antes era a las 4:00; el dueño lo prefirió lo más tarde posible (2026-11-30).
 - Por cada servicio: la última versión de GitHub, las reglas para seguir, la descarga sin parar nada, la copia de los datos con el servicio parado, el cambio de versión y la comprobación doble. Si falla, vuelve atrás.
 - El resultado, sin secretos, en `/var/lib/homelab-actualizador/resultado.json`. Lo leen el avisador (aviso a los 5 minutos si algo volvió atrás) y el informe.
 - Decisión, y por qué no Dockhand: [ADR 0018](../decisiones/0018-contenedores-que-se-actualizan-solos.md).
@@ -59,7 +59,7 @@ sudo bash /opt/homelab/stacks/actualizador/instalar.sh
 3. Con `si`, **una vuelta atrás de verdad con Dozzle**. Lo "actualiza" a su misma versión, simula que la comprobación falla y vuelve atrás. Tarda unos 12 minutos.
 
    **Resultado:** `"resultado": "vuelta-atras"` y Dozzle en marcha. A los 5 minutos llega al grupo el aviso, marcado como prueba.
-4. Con `si`, activa el temporizador de las 4:00.
+4. Con `si`, activa el temporizador de las 6:30 y pasa apt a las 7:00-8:00.
 
 ### 4.3 A mano
 
@@ -82,8 +82,11 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
   - una pasada entera con una vuelta atrás: los demás esperan.
 
   La prueba encontró un fallo (el tiempo de espera de `docker compose`), ya corregido. El aviso y el informe, con un resultado falso.
-- [ ] En el servidor: `--prueba` con todo `funciona`, la vuelta atrás con Dozzle y su aviso en el grupo.
-- [ ] Una actualización real de noche, en el informe de las 8:00.
+- [ ] En el servidor: `--prueba` con todo `funciona` y el aviso de la vuelta atrás en el grupo (sin ver todavía).
+- [x] En el servidor (2026-11-30): la vuelta atrás con Dozzle. `resultado.json` dice `vuelta-atras`, sin error al volver, y lo que falló queda en `copias/dozzle-fallida-<FECHA>`.
+- [x] Los horarios: `systemd-analyze calendar` da las 6:30, las 7:00 y las 9:00. El manual de systemd confirma que `After=` hace esperar a apt mientras el actualizador (`oneshot`) no haya terminado.
+- [ ] En el servidor: `list-timers` con los horarios nuevos.
+- [ ] Una actualización real de madrugada, en el informe de las 9:00.
 
 ## 6. Errores frecuentes
 
@@ -99,7 +102,8 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 ## 7. Cómo revertirlo
 
 - Una versión: `--forzar <servicio> <versión anterior>`. O a mano, con la copia de `/var/lib/homelab-actualizador/copias/<servicio>/`: `compose.yaml` y `.env`, y los datos en `datos/`.
-- Todo: `sudo systemctl disable --now homelab-actualizador.timer`, `sudo rm /etc/systemd/system/homelab-actualizador.*`, `sudo systemctl daemon-reload` y `sudo rm -r /usr/local/lib/homelab-actualizador`. Las copias de `/var/lib/homelab-actualizador`, solo después de mirarlas.
+- El horario de apt: `sudo rm -r /etc/systemd/system/apt-daily-upgrade.timer.d /etc/systemd/system/apt-daily-upgrade.service.d`, `sudo systemctl daemon-reload` y `sudo systemctl restart apt-daily-upgrade.timer`. Vuelve a las 6:00-7:00 de Debian.
+- Todo: `sudo systemctl disable --now homelab-actualizador.timer`, `sudo rm /etc/systemd/system/homelab-actualizador.*`, el horario de apt como arriba, `sudo systemctl daemon-reload` y `sudo rm -r /usr/local/lib/homelab-actualizador`. Las copias de `/var/lib/homelab-actualizador`, solo después de mirarlas.
 
 ## 8. Seguridad
 
@@ -124,6 +128,8 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - *¿Y si la versión nueva migra la base de datos?* Se restaura la carpeta de antes de la migración. Lo nuevo queda aparte para revisarlo.
 
 ## Fuentes
+
+- systemd: [`After=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#Before=) (una unidad `oneshot` termina de arrancar cuando acaba su orden) y [`OnCalendar=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html#OnCalendar=) (vacío borra el de Debian).
 
 - GitHub: [última versión publicada](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) (sin borradores ni prereleases).
 - PostgreSQL: [copia a nivel de archivos](https://www.postgresql.org/docs/current/backup-file.html), solo con el servidor parado.

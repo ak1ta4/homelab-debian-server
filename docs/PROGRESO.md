@@ -74,7 +74,7 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
 
 ### Paso 6: actualizaciones de seguridad
 
-- `unattended-upgrades` 2.12 con los orígenes por defecto de Debian. Reinicio automático entre las 6:00 y las 7:00, solo si hace falta ([ADR 0006](decisiones/0006-reinicio-e-inicio-de-sesion-automaticos.md)).
+- `unattended-upgrades` 2.12 con los orígenes por defecto de Debian. Reinicio automático entre las 6:00 y las 7:00 (desde el 2026-11-30, entre las 7:00 y las 8:00), solo si hace falta ([ADR 0006](decisiones/0006-reinicio-e-inicio-de-sesion-automaticos.md)).
 - GNOME Software sin descargas automáticas.
 - Inicio de sesión automático en GDM con bloqueo de pantalla a los 3 segundos. Copia en `/etc/gdm3/daemon.conf.bak-20261114`.
 - **Comprobado:**
@@ -197,7 +197,7 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
 - **D. Avisos del sistema** (plan aprobado el 2026-11-30): recolector como root y sin red, y avisador sin privilegios con el token por `LoadCredential=`. Avisa solo de cambios, con un check `avisos` en Healthchecks que vigila al avisador. **Comprobado** en el servidor: mensaje de activación y, con una IP bloqueada a propósito (`192.0.2.1`) y Dozzle parado, el aviso y el resuelto. A petición del dueño, mensajes con mejor formato.
 - **E. Consultas** (plan aprobado el 2026-11-30): `/estado` (todo junto, por secciones), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (guía para fijar), sin botones (el dueño prefirió quitarlos), solo de lectura y solo para el dueño, sin puertos. El recolector pasa a cada minuto. **Comprobado:** `homelab-bot.service` activo, sin reinicios, `systemd-analyze security` 1,7, y el dueño lo usa por privado.
 - **Fallo encontrado al probar E:** `nmcli -g` junta las opciones DHCP en una línea, así que el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t`.
-- **F. Informe diario** (plan aprobado el 2026-11-30): a las 8:00 en el grupo y con `/informe`. Lleva:
+- **F. Informe diario** (plan aprobado el 2026-11-30): a las 9:00 en el grupo y con `/informe`. Lleva:
   - problemas por gravedad;
   - actualizaciones, también las versiones nuevas de los contenedores;
   - red: tráfico, SSH, firewall, equipos nuevos y AdGuard;
@@ -205,12 +205,13 @@ Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](de
   
   Sin software nuevo. AdGuard, con un usuario propio. También se actualizan solos `trixie-updates` y Claude Code. Probado con datos falsos; falta instalarlo.
 - **G. Contenedores que se actualizan solos, con vuelta atrás** (aprobado el 2026-11-30). Guía: [`02-actualizador.md`](05-servicios/02-actualizador.md). [ADR 0018](decisiones/0018-contenedores-que-se-actualizan-solos.md).
-  - Script propio a las 4:00, sin panel. Solo versiones compatibles, con 3 días y sin "breaking" en las notas.
+  - Script propio a las 6:30, sin panel. Apt pasa a las 7:00-8:00 y espera si no ha terminado; el informe, a las 9:00. El dueño lo quiso lo más tarde posible. Solo versiones compatibles, con 3 días y sin "breaking" en las notas.
   - Para el servicio y copia sus datos en frío. En Immich, la carpeta de Postgres, en lugar del `pg_dump` del plan: con el servidor parado, la copia de archivos es coherente y se restaura sola.
   - Comprueba dos veces, a los 5 minutos, que los contenedores están sanos y que una prueba propia pasa. Si falla, vuelve atrás y lo avisa.
   - Dockhand, descartado: no aplica versiones nuevas fijadas ni vuelve atrás, y tiene el socket de Docker.
-  - Probado con un Docker falso; falta instalarlo.
+  - Probado con un Docker falso. **En el servidor (2026-11-30):** instalado, y la vuelta atrás de verdad con Dozzle funcionó.
 - **Al revisar (2026-11-30):** el parche de F estaba subido, pero su instalador no se había ejecutado. Ver qué está en el servidor, no solo en el repositorio.
+- **F en el servidor (2026-11-30):** instalado. La primera prueba real encontró cuatro fallos del informe, ya corregidos: la prueba en seco de apt contaba como instalada, los errores del registro salían a 0, la difusión del router inflaba el firewall y las IPs repetidas.
 
 ### 5.1 Monitorización y panel (hecho, 2026-11-17)
 

@@ -39,7 +39,7 @@ ORDENES = {
     "disco": "Espacio de cada disco y errores de btrfs",
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
-    "informe": "El informe diario de las 8:00: problemas por gravedad, actualizaciones, red y recursos",
+    "informe": "El informe diario de las 9:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
 }
 
@@ -315,7 +315,7 @@ def r_seguridad(conf):
         lineas.append(f"Actualizaciones pendientes: {len(pendientes)} ({muestra}{resto})")
     else:
         lineas.append("Actualizaciones pendientes: ninguna")
-    lineas.append("Reinicio pendiente: " + ("sí, se hará sobre las 6:00"
+    lineas.append("Reinicio pendiente: " + ("sí, se hará entre las 7:00 y las 8:00"
                                            if os.path.exists("/run/reboot-required") else "no"))
     activos = problemas_activos()
     if activos:
@@ -350,7 +350,7 @@ def r_informe(conf):
         with open(INFORME) as f:
             guardado = json.load(f)
     except (OSError, ValueError):
-        return "Todavía no hay informe: llega cada día a las 8:00."
+        return "Todavía no hay informe: llega cada día a las 9:00."
     hora = time.strftime("%d/%m a las %H:%M", time.localtime(guardado["hora"]))
     return f"<i>Informe del {hora}. Lo de ahora mismo, con /estado.</i>\n\n" + guardado["texto"]
 
@@ -360,7 +360,7 @@ def r_ayuda(conf):
             "Escribe una orden, o elígela en el menú <code>/</code>:\n\n"
             + "\n".join(f"/{o}: {d}" for o, d in ORDENES.items())
             + "\n\n<b>Avisos</b>: llegan solos al grupo cuando algo falla y cuando se arregla."
-            "\n<b>Informe</b>: cada día a las 8:00 en el grupo, con los problemas por gravedad."
+            "\n<b>Informe</b>: cada día a las 9:00 en el grupo, con los problemas por gravedad."
             "\n<b>En el grupo</b>: si una orden no responde, elígela en el menú <code>/</code>,"
             " que le añade el nombre del bot."
             "\n<b>Seguridad</b>: solo leo, no cambio nada del servidor, y solo te contesto a ti."

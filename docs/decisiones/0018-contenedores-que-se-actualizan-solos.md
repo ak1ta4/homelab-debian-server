@@ -18,7 +18,7 @@ Los contenedores iban fijados por versión, y algunos también por digest, y se 
 
 ## Decisión
 
-- Script propio (`stacks/actualizador`), como root, a las 4:00, un servicio cada vez.
+- Script propio (`stacks/actualizador`), como root, a las 6:30 (al principio, a las 4:00), un servicio cada vez. Apt pasa a las 7:00-8:00 y espera si el actualizador no ha terminado.
 - Solo versiones compatibles: la misma versión grande, o la misma `0.x`. Además, que tengan **3 días** y que sus notas no hablen de cambios que rompen. Lo demás, a mano y con aviso.
 - Antes de cambiar nada, **copia de los datos con el servicio parado**. Para Immich, la carpeta de Postgres en frío: con el servidor parado, la copia de los archivos es coherente. Con el servicio en marcha, no lo sería.
 - **Comprobación real:** contenedores en marcha y sanos, más una prueba propia de cada servicio (DNS en AdGuard, `/api/server/ping` en Immich, `/health` en Jellyfin…). Se repite a los 5 minutos.
@@ -30,5 +30,5 @@ Los contenedores iban fijados por versión, y algunos también por digest, y se 
 - Cada servicio se corta unos minutos de madrugada cuando se actualiza. AdGuard, unos segundos: la casa usa el DNS de respaldo.
 - `/srv/<servicio>/compose.yaml` (o `.env` en Immich) cambia en el servidor y deja de coincidir con el repositorio. El agente lee el resultado y prepara el parche.
 - Solo se guarda la copia de la última actualización de cada servicio. No sustituye a las copias de la Fase 6.
-- El avisador manda un aviso a los 5 minutos si algo volvió atrás. El informe de las 8:00 dice qué se actualizó.
+- El avisador manda un aviso a los 5 minutos si algo volvió atrás. El informe de las 9:00 dice qué se actualizó.
 - Una versión que rompe algo sin que lo detecten las pruebas (una función concreta, no el arranque) se queda puesta.

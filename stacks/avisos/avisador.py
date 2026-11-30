@@ -116,7 +116,7 @@ def problemas(conf):
         except OSError:
             paquetes = "?"
         p["reinicio"] = [f"Reinicio pendiente por {html.escape(paquetes)}. "
-                         "Se reinicia solo sobre las 6:00",
+                         "Se reinicia solo entre las 7:00 y las 8:00",
                          "Ya no hay reinicio pendiente"]
 
     codigo, salida = ejecutar("systemctl", "--failed", "--plain", "--no-legend", "--no-pager")

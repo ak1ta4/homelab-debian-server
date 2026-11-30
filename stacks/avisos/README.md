@@ -15,7 +15,7 @@ La guía completa, con el porqué, está en la [Fase 5, paso 2](../../docs/05-se
 | [`homelab-bot.service`](homelab-bot.service) | `/etc/systemd/system/` | El bot, siempre en marcha, con el mismo aislamiento que el avisador |
 | [`homelab-avisos-recolector.timer`](homelab-avisos-recolector.timer) | `/etc/systemd/system/` | El recolector cada minuto, para las consultas |
 | [`informe.py`](informe.py) | `/usr/local/lib/homelab-avisos/` | El informe diario (F) y, con `--muestra`, las muestras de cada 5 minutos |
-| [`homelab-informe.service`](homelab-informe.service) y [`.timer`](homelab-informe.timer) | `/etc/systemd/system/` | El informe a las 8:00, con el token y el usuario de AdGuard por `LoadCredential=` |
+| [`homelab-informe.service`](homelab-informe.service) y [`.timer`](homelab-informe.timer) | `/etc/systemd/system/` | El informe a las 9:00, con el token y el usuario de AdGuard por `LoadCredential=` |
 | [`homelab-informe-recolector.service`](homelab-informe-recolector.service) | `/etc/systemd/system/` | `recolector.py --diario`: las últimas 24 h del registro, como root y sin red |
 | [`homelab-avisos-arranque.service`](homelab-avisos-arranque.service) | `/etc/systemd/system/` | "Me he reiniciado", al arrancar |
 | [`homelab-avisos.tmpfiles`](homelab-avisos.tmpfiles) | `/etc/tmpfiles.d/homelab-avisos.conf` | `/run/homelab-avisos`, de root con el grupo `homelab-avisos` y `setgid` |
@@ -39,4 +39,8 @@ sudo systemd-run --quiet --wait --pipe --collect -p User=homelab-avisos -p Group
 
 ## Actualizar
 
-Cambia los archivos en el repositorio, revisa el parche y cópialos a su sitio con `install -m 755` (scripts) o `install -m 644` (unidades). Con unidades nuevas, `sudo systemctl daemon-reload`.
+Después de aplicar un parche que cambie estos scripts, sus unidades o las del actualizador:
+```bash
+sudo bash /opt/homelab/stacks/avisos/actualizar.sh
+```
+Los copia a su sitio, recarga systemd, reinicia el bot y enseña las próximas ejecuciones. No toca usuarios, secretos ni AdGuard.

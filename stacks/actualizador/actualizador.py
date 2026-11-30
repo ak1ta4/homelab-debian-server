@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """Homelab: contenedores que se actualizan solos, con vuelta atrás (Fase 5.2, G).
 
-Corre como root (necesita Docker) a las 4:00, antes de apt. Por cada servicio,
+Corre como root (necesita Docker) a las 6:30, antes de apt. Por cada servicio,
 de uno en uno:
   1. Busca la última versión publicada en GitHub. Solo sigue si tiene 3 días
      o más, si es compatible (misma versión grande) y si sus notas no hablan
@@ -15,7 +15,7 @@ de uno en uno:
      guarda aparte para revisarlo; no se borra.
 Si un servicio vuelve atrás, los demás esperan al día siguiente. El resultado
 queda en /var/lib/homelab-actualizador/resultado.json, sin secretos: lo leen
-el avisador (avisa en 5 minutos si algo volvió atrás) y el informe de las 8:00.
+el avisador (avisa en 5 minutos si algo volvió atrás) y el informe de las 9:00.
 
   actualizador.py                         una pasada (la lanza el temporizador)
   actualizador.py --prueba                qué haría y si las comprobaciones

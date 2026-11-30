@@ -17,7 +17,7 @@
 - **E. Consultas:** `/estado` (todo junto), `/rendimiento`, `/contenedores`, `/disco`, `/seguridad`, `/red` y `/ayuda` (la guía, para fijarla). Solo leen y solo contestan al dueño.
 
 - **G. Contenedores que se actualizan solos**, con copia, comprobación y vuelta atrás: guía aparte, [`02-actualizador.md`](02-actualizador.md).
-- **F. Informe diario** a las 8:00 en el grupo: problemas por gravedad (grave, importante, leve), actualizaciones, red, recursos y errores del sistema de las últimas 24 h. También con `/informe`.
+- **F. Informe diario** a las 9:00 en el grupo: problemas por gravedad (grave, importante, leve), actualizaciones, red, recursos y errores del sistema de las últimas 24 h. También con `/informe`.
 
 Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.
 
@@ -139,7 +139,7 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 
 ### 4.8 Informe diario (F)
 
-A las 8:00, después de las actualizaciones (6:00-7:00) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
+A las 9:00 (antes, a las 8:00), después de las actualizaciones (6:30 los contenedores, 7:00-8:00 el sistema) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
 
 | Parte | Qué lleva | De dónde |
 |---|---|---|
@@ -189,7 +189,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
   - los errores del registro salían a 0: se descartaban las entradas sin `MESSAGE`, que no se pedía;
   - 4.272 de los 4.320 paquetes "bloqueados" eran consultas IGMP del router: la difusión se cuenta aparte, como ruido normal;
   - una IP bloqueada dos veces salía repetida.
-- [ ] F: `/informe` y el informe de las 8:00 del día siguiente.
+- [ ] F: `/informe` y el informe de las 9:00 del día siguiente.
 
 ## 6. Errores frecuentes
 

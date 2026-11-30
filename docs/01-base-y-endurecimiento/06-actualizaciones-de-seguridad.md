@@ -8,7 +8,7 @@
 
 **Técnicamente:**
 - `unattended-upgrades` activado con `20auto-upgrades`, con los orígenes por defecto de Debian.
-- Reinicio automático justo después de actualizar, solo si existe `/run/reboot-required`. El temporizador `apt-daily-upgrade` lo lanza entre las 6:00 y las 7:00.
+- Reinicio automático justo después de actualizar, solo si existe `/run/reboot-required`. El temporizador `apt-daily-upgrade` lo lanza entre las 6:00 y las 7:00. **Desde el 2026-11-30, entre las 7:00 y las 8:00** ([Fase 5.2 G](../05-servicios/02-actualizador.md)).
 - GNOME Software deja de descargar e instalar por su cuenta.
 - Inicio de sesión automático en GDM, más un programa de inicio que bloquea la pantalla.
 - Decisión y riesgos: [ADR 0006](../decisiones/0006-reinicio-e-inicio-de-sesion-automaticos.md).
@@ -17,7 +17,7 @@
 
 - **`unattended-upgrades`:** programa de Debian que instala actualizaciones sin preguntar, solo de los orígenes permitidos.
 - **`/run/reboot-required`:** archivo que crea, por ejemplo, la instalación de un núcleo nuevo (`/etc/kernel/postinst.d/unattended-upgrades`). Indica que hace falta reiniciar.
-- **Temporizadores de apt:** `apt-daily.timer` actualiza la lista de paquetes; `apt-daily-upgrade.timer` instala, a las 6:00 con hasta 60 minutos de retraso aleatorio.
+- **Temporizadores de apt:** `apt-daily.timer` actualiza la lista de paquetes; `apt-daily-upgrade.timer` instala, a las 6:00 con hasta 60 minutos de retraso aleatorio. Aquí, a las 7:00, con un archivo propio en `apt-daily-upgrade.timer.d`.
 - **GDM:** la pantalla de inicio de sesión de GNOME.
 
 ## 3. Requisitos y estado inicial
@@ -61,7 +61,7 @@ Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
 Unattended-Upgrade::Automatic-Reboot-Time "now";
 ```
 - `WithUsers "true"`: hace falta porque, con el inicio automático, siempre hay una sesión abierta.
-- `Time "now"`: reinicia al terminar, es decir, entre las 6:00 y las 7:00. Una hora fija, como `"06:00"`, puede pasar al día siguiente si la actualización termina después.
+- `Time "now"`: reinicia al terminar, es decir, entre las 6:00 y las 7:00 (ahora, entre las 7:00 y las 8:00). Una hora fija, como `"06:00"`, puede pasar al día siguiente si la actualización termina después.
 
 **Prueba en seco:**
 ```bash

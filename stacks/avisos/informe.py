@@ -367,7 +367,7 @@ def informe(conf, guardar):
                 importantes.append(f"{cod(p['paquete'])} lleva {dias} días sin instalarse sola")
         act.append(f"Pendientes ({len(pendientes)}): " + ", ".join(textos[:8])
                    + (f" y {len(textos) - 8} más" if len(textos) > 8 else "")
-                   + ". Se instalan solas entre las 6:00 y las 7:00")
+                   + ". Se instalan solas entre las 7:00 y las 8:00")
     else:
         act.append("Pendientes: ninguna")
     if os.path.exists("/run/reboot-required"):
