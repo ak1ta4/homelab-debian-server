@@ -9,7 +9,8 @@ cada cambio y la base va en las copias de restic).
 Cada archivo cambiado se clasifica:
 - "actualizaciones": es de un paquete que dpkg tocó en las últimas 26 h, o lo
   generan los disparadores de apt (initramfs, cachés…) ese mismo día;
-- "repositorio": un script o unidad del homelab idéntico a su original en
+- "repositorio": un archivo de /opt/homelab igual que en su último commit, o
+  un script, unidad o configuración del homelab idéntico a su original en
   /opt/homelab (lo instaló un instalador revisado);
 - "criticos": claves SSH, TOTP, sudo, cuentas, SSH o PAM. Aviso grave;
 - "otros": lo demás. Importante en el informe.
@@ -46,7 +47,8 @@ DISPARADORES = ("/boot/", "/etc/ld.so.cache", "/etc/alternatives/", "/usr/lib/mo
                 "/etc/apparmor.d/cache", "/usr/share/man/", "/var/spool/cron/crontabs")
 # Lo que instalan los instaladores del repositorio.
 DEL_HOMELAB = ("/usr/local/lib/homelab-", "/etc/systemd/system/homelab-",
-               "/etc/systemd/system/apt-daily-upgrade.")
+               "/etc/systemd/system/apt-daily-upgrade.", "/etc/homelab/")
+REPO = "/opt/homelab"
 MAX_RUTAS = 50
 
 
@@ -94,6 +96,18 @@ def del_homelab(ruta):
         os.path.islink(ruta) and real.startswith(DEL_HOMELAB)))
 
 
+def sin_confirmar():
+    """Archivos de /opt/homelab que no coinciden con su último commit (cambiados
+    a mano o sin commit). Lo que llega con git am coincide y no sale aquí.
+    None si git falla: entonces todo cuenta como "otros"."""
+    r = subprocess.run(["git", "--no-optional-locks", "-c", f"safe.directory={REPO}",
+                        "-C", REPO, "status", "--porcelain", "-z", "--untracked-files=all"],
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode != 0:
+        return None
+    return {f"{REPO}/{linea[3:]}" for linea in r.stdout.split("\0") if len(linea) > 3}
+
+
 def solo_fechas(detalles):
     """Una carpeta que solo cambió de fecha (porque cambió algo dentro)."""
     return set(detalles) <= {"modify_time", "change_time"}
@@ -103,6 +117,7 @@ def clasificar(informe):
     paquetes = de_paquetes()
     hubo_apt = bool(paquetes)
     repositorio = None
+    sucios = False  # sin calcular todavía
     cambios = {"actualizaciones": 0, "repositorio": 0, "criticos": [], "otros": []}
     for tipo in ("added", "removed", "changed"):
         for ruta, atributos in informe.get(tipo, {}).items():
@@ -114,6 +129,13 @@ def clasificar(informe):
                 cambios["criticos"].append(f"{ruta} ({etiqueta})")
             elif ruta in paquetes or (hubo_apt and ruta.startswith(DISPARADORES)):
                 cambios["actualizaciones"] += 1
+            elif ruta.startswith(REPO + "/"):
+                if sucios is False:
+                    sucios = sin_confirmar()
+                if sucios is not None and ruta not in sucios:
+                    cambios["repositorio"] += 1
+                else:
+                    cambios["otros"].append(f"{ruta} ({etiqueta})")
             elif del_homelab(ruta):
                 if repositorio is None:
                     repositorio = del_repositorio()
