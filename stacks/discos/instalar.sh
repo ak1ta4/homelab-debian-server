@@ -13,8 +13,10 @@ echo "== 1. smartmontools =="
 command -v /usr/sbin/smartctl >/dev/null || DEBIAN_FRONTEND=noninteractive \
   apt-get install -y --no-install-recommends smartmontools >/dev/null
 /usr/sbin/smartctl --version | head -1
-systemctl disable --now smartd.service 2>/dev/null || true
-echo "smartd: $(systemctl is-enabled smartd.service 2>/dev/null || echo no instalado)"
+# El servicio real es smartmontools.service (smartd.service es un alias, y
+# "disable --now" por el alias no lo para).
+systemctl disable --now smartmontools.service 2>/dev/null || true
+echo "smartd: $(systemctl is-enabled smartmontools.service 2>/dev/null), $(systemctl is-active smartmontools.service 2>/dev/null)"
 
 echo; echo "== 2. Script y temporizador =="
 install -d -m 755 "$lib"
