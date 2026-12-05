@@ -354,3 +354,9 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
     4. Aviso por el bot de Telegram si la puerta de enlace deja de responder, mandado desde fuera (Healthchecks.io), porque desde dentro no se podría avisar.
     5. Copia de la configuración de OPNsense en las copias de la Fase 6.
   - Antes de decidir: un ADR con el coste, el consumo, qué pasa con la tele y el wifi del router del operador, y la prueba de vuelta atrás.
+- **IA local y Kali en el PC** (planteado por el dueño, 2026-12-05). Detalle en [`ideas/ia-local-y-kali-en-el-pc.md`](ideas/ia-local-y-kali-en-el-pc.md).
+  - IA local en la RTX 4070 del PC (Qwen4-35B-A3B en Q4 con llama.cpp), usable desde Windows (con un "modo IA" que libera RAM) y desde Kali.
+  - Kali nativo en un SSD aparte (dual boot, sin VM) y el mismo Kali desde Windows con WSL2, compartiendo el `/home`.
+  - Almacén de modelos y adaptadores LoRA en casa (el servidor o el PC secundario), copiados al PC para usarlos.
+  - Harness de agentes para CTF y laboratorios propios, con lista de objetivos y aprobación humana.
+  - Por decidir: si la IA del PC sirve también a la Fase 7, que choca con el filtro de salida del agente ([ADR 0007](decisiones/0007-filtro-de-salida-del-agente.md)).
