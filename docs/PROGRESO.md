@@ -313,7 +313,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Tailnet Lock** ([Fase 3, 4.6](03-acceso-remoto.md#46-tailnet-lock)): firmantes, el servidor y el iPhone. Los 10 códigos de desactivación, sin enviar al soporte, en Bitwarden y en papel. **Comprobado:** `ENABLED`, el servidor firmado y el iPhone conecta.
 - **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
-- **Coordinación entre agentes** (2026-12-05, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. Pendiente: comprobar los mensajes directos entre sesiones de Claude Code.
+- **Coordinación entre agentes** (2026-12-05, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
 ## Pendiente de verificar
@@ -340,6 +340,11 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
     - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
+- **PC: IA local y Kali** (agente del PC, 2026-12-05). Sin prisa: después de lo que esté en curso en el servidor. En orden:
+  1. Revisar y fusionar el PR #1 en GitHub; después, `git pull` en `/opt/homelab`.
+  2. Contraseña única y segunda verificación en la cuenta de Claude (por Remote Control en el servidor, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)).
+  3. Decidir los puntos abiertos de la [idea](ideas/ia-local-y-kali-en-el-pc.md#8-pendiente-de-decidir): modo IA en Windows, dónde va el almacén de modelos, si la IA del PC sirve a la Fase 7, qué hacer con el PC secundario y el primer harness.
+  4. Montarlo en el orden de la [idea](ideas/ia-local-y-kali-en-el-pc.md#9-orden-propuesto): Kali en el SSD, llama.cpp, WSL2, modo IA, almacén y harness.
 - Sesión en persona:
   - Pruebas físicas del paso 4.
   - Arranque con el disco de datos conectado y desconectado.

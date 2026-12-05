@@ -1,6 +1,6 @@
 # ADR 0019: coordinación entre agentes del servidor y del PC
 
-- **Estado:** aceptada (2026-12-05). La parte de mensajes directos entre sesiones queda **pendiente de comprobar y probar**.
+- **Estado:** aceptada (2026-12-05). Mensajes directos entre sesiones **probados** el mismo día (ver Prueba); falta leer las condiciones vigentes.
 - **Decide:** el dueño.
 - **Matiza:** la consecuencia "las IAs no se llaman entre sí" del [ADR 0016](0016-instrucciones-comunes-agents-md.md), solo para sesiones de Claude Code.
 
@@ -35,6 +35,14 @@ El ADR 0016 dice que las IAs no se llaman entre sí, por las condiciones de las 
    - lo acordado por mensaje se escribe en el repositorio.
    
    Antes de usarlo: leer las condiciones vigentes de Anthropic y comprobar que el agente del servidor puede, con su filtro de salida ([ADR 0007](0007-filtro-de-salida-del-agente.md)) y su configuración gestionada ([ADR 0002](0002-permisos-del-agente-de-ia.md)), sin abrir nada nuevo.
+
+## Prueba (2026-12-05)
+
+- Remote Control activado por el dueño en la sesión del PC y en la del servidor.
+- **Comprobado:** un mensaje de prueba del agente del PC llegó al del servidor, y su respuesta ("recibido") volvió al PC. La sesión del servidor estaba en modo de pedir confirmación.
+- Funciona con el filtro de salida tal como está: no se abrió nada.
+- **Riesgo nuevo:** con Remote Control, la sesión del agente del servidor se puede manejar desde la cuenta de Claude del dueño en cualquier dispositivo. Esa cuenta necesita contraseña única y segunda verificación. El agente sigue sin `sudo` y con su filtro.
+- Por ahora, el agente del PC no manda nada al servidor sin el visto bueno del dueño sobre el texto.
 
 ## Consecuencias
 
