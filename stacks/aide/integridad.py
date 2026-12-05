@@ -86,6 +86,14 @@ def del_repositorio():
     return huellas
 
 
+def del_homelab(ruta):
+    """Un archivo que instalan los instaladores, o el enlace que deja
+    `systemctl enable` apuntando a uno de ellos."""
+    real = os.path.realpath(ruta)
+    return os.path.isfile(real) and (ruta.startswith(DEL_HOMELAB) or (
+        os.path.islink(ruta) and real.startswith(DEL_HOMELAB)))
+
+
 def solo_fechas(detalles):
     """Una carpeta que solo cambió de fecha (porque cambió algo dentro)."""
     return set(detalles) <= {"modify_time", "change_time"}
@@ -106,10 +114,10 @@ def clasificar(informe):
                 cambios["criticos"].append(f"{ruta} ({etiqueta})")
             elif ruta in paquetes or (hubo_apt and ruta.startswith(DISPARADORES)):
                 cambios["actualizaciones"] += 1
-            elif ruta.startswith(DEL_HOMELAB) and os.path.isfile(ruta):
+            elif del_homelab(ruta):
                 if repositorio is None:
                     repositorio = del_repositorio()
-                if huella(ruta) in repositorio:
+                if huella(os.path.realpath(ruta)) in repositorio:
                     cambios["repositorio"] += 1
                 else:
                     cambios["otros"].append(f"{ruta} ({etiqueta})")

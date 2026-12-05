@@ -38,7 +38,8 @@ assert any('/root/.ssh/prueba-aide' in r for r in c['criticos']), 'falta el crí
 assert any('/etc/homelab/aide/prueba-aide' in r for r in c['otros']), 'falta el normal'; \
 print('PRUEBA BIEN')"
 rm -f /etc/homelab/aide/prueba-aide /root/.ssh/prueba-aide
-systemctl start homelab-aide.service  # la base vuelve a estar limpia
+systemctl start homelab-aide.service  # anota el borrado de la prueba
+systemctl start homelab-aide.service  # y deja el resultado limpio, sin aviso falso
 python3 -I -c "import json; d=json.load(open('/var/lib/homelab-aide/resultado.json')); \
 print('después de deshacer: críticos', d['cambios']['criticos'], '· duración', d['duracion'], 's')"
 
