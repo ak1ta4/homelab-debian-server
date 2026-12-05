@@ -1,6 +1,6 @@
 # Homepage: panel de inicio
 
-> **Versión usada:** Homepage `v2.8.0`. Docker Engine 29.9.3, Compose 5.7.1.
+> **Versión usada:** Homepage `v2.8.0`. Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 1](../../docs/05-servicios/01-panel.md). Aquí, solo los archivos del stack.
 

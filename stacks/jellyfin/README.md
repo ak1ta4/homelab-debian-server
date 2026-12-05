@@ -1,6 +1,6 @@
 # Jellyfin: películas y series en casa
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, imagen `jellyfin/jellyfin:12.4` (ffmpeg 8.1.3), Mesa 26.0.8 dentro de la imagen.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, imagen `jellyfin/jellyfin:12.4` (ffmpeg 8.1.3), Mesa 26.0.8 dentro de la imagen.
 >
 > **Fuera de orden:** pedido por el dueño durante la Fase 1 (2026-11-15), antes que el resto de servicios.
 

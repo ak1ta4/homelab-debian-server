@@ -195,7 +195,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
 - [x] E, sin instalar: cada orden con datos falsos y con los del propio servidor. Así se vio que `nmcli -g` junta las opciones DHCP en una sola línea: el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t` y probado con un DNS del operador falso.
 - [x] E, en el servidor (2026-11-30): `homelab-bot.service` activo y sin reinicios, `systemd-analyze security` 1,7, y las órdenes por privado.
 - [x] E: el registro muestra que ignora a quien no es `USUARIO_DUENO` (pasó con el dueño mismo, por un ID mal escrito).
-- [ ] E: `/estado` por secciones y la guía de `/ayuda`, sin botones.
+- [ ] E: `/estado` por secciones y el teclado de órdenes (4.7), vistos por el dueño en el móvil.
 - [ ] E: nada desde otra cuenta de Telegram.
 - [x] F, sin instalar: el informe con un día de muestras falsas (con un reinicio a mitad), cada gravedad, versiones reales de GitHub y una muestra real del servidor. Y el registro del día con líneas de SSH, UFW, errores y arranques falsas. Así se vio que las IPs de documentación cuentan como privadas en Python: la entrada desde fuera se comprueba con `is_global`.
 - [x] F, en el servidor (2026-11-30): la prueba en seco permite `Anthropic` y `trixie-updates`. El usuario `informe` está en AdGuard y sus estadísticas salen en el informe. El arranque anterior termina en `Journal stopped`, así que la detección de apagados funciona. `systemd-analyze security` da 1,7 y 2,0.

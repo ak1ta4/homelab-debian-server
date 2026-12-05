@@ -1,6 +1,6 @@
 # Fase 5, paso 1: panel de inicio con Homepage
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, Homepage `v2.8.0`, AdGuard Home v0.107.80.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, Homepage `v2.8.0`, AdGuard Home v1.0.0.
 
 ## 1. Qué vamos a hacer y por qué
 

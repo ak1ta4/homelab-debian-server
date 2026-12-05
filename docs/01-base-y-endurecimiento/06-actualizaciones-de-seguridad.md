@@ -4,7 +4,7 @@
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** cada día, el servidor mira si Debian ha publicado arreglos de seguridad y los instala solo. Si alguno necesita reiniciar, se reinicia sobre las 6 de la mañana. Al volver, entra solo en la sesión, para que el escritorio remoto funcione, y bloquea la pantalla al instante.
+**En sencillo:** cada día, el servidor mira si Debian ha publicado arreglos de seguridad y los instala solo. Si alguno necesita reiniciar, se reinicia entre las 7 y las 8 de la mañana. Al volver, entra solo en la sesión, para que el escritorio remoto funcione, y bloquea la pantalla al instante.
 
 **Técnicamente:**
 - `unattended-upgrades` activado con `20auto-upgrades`, con los orígenes por defecto de Debian.

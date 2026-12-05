@@ -181,13 +181,13 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
 - **5.2** Alertas por correo dedicado y bot de Telegram (avisos y consultas de una lista cerrada). La parte de hablar con una IA va a la Fase 7.
 - **5.3** Nube, **adelantada por el dueño**: Syncthing del PC al servidor, y Samba para el iPhone y el iPad. File Browser se descarta: está archivado desde el 2026-09-01.
 - **5.4** Traer archivos del PC (Wake-on-LAN). **5.5** Obsidian (necesita HTTPS). **5.6** Immich, después de la nube. **5.7** Descargas con ClamAV. **5.8** Auditoría: logwatch, rkhunter y AIDE.
-- **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. Plan por aprobar:
+- **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. **Aplazado (2026-12-05):** el dueño lo revisará a mano. Plan en borrador:
   - **Suricata solo en modo detección (IDS)** en `eno1` y `tailscale0`, con las reglas ET Open, y avisos por el bot de la 5.2. No en modo bloqueo (IPS): un falso positivo cortaría el DNS de la casa o el acceso remoto.
   - **Falco** para los contenedores: avisa de una terminal abierta dentro de un contenedor, de escrituras en rutas del sistema o de conexiones raras. Se valora con su coste: necesita privilegios en el núcleo (eBPF).
   - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
-### 5.2 Avisos, consultas e informe por Telegram (A-E hechas; F y G en curso, 2026-11-30)
+### 5.2 Avisos, consultas e informe por Telegram (A-G instaladas, 2026-11-30)
 
 Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](decisiones/0017-avisos-por-telegram.md).
 - **A. Bot propio** y grupo `homelab` con el dueño, el bot y @HealthchecksBot. El ID, con [`scripts/telegram-chat-id.sh`](../scripts/telegram-chat-id.sh), que pide el token sin mostrarlo y comprueba cada chat.
@@ -234,7 +234,6 @@ Guías: [`01-panel.md`](05-servicios/01-panel.md), [`01-monitorizacion.md`](05-s
 - Pendiente:
   - Beszel y Dozzle desde el iPhone fuera de casa.
   - La prueba de reinicio.
-  - Alertas de Beszel a Telegram (paso 5.2).
 
 ### Widget de ServerCat en el iPhone (2026-11-18)
 
@@ -274,7 +273,7 @@ Guía: [`05-servicios/03-nube.md`](05-servicios/03-nube.md). Decisión: [ADR 001
 
 Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0012](decisiones/0012-fotos-con-immich.md).
 
-- Immich `v3.4.1` en Docker ([stack](../stacks/immich/README.md)):
+- Immich `v3.4.1` en Docker (`v3.4.2` desde el 2026-11-29) ([stack](../stacks/immich/README.md)):
   - Los cuatro contenedores como `immich`, `cap_drop: ALL` y `no-new-privileges`.
   - Base de datos en el NVMe; lo subido, en `/srv/datos/immich`.
 - Imágenes del PC como biblioteca externa `:ro` (con `group_add` de `syncthing`), sin la carpeta de Manga. IA en la CPU.
@@ -288,9 +287,12 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
   - La biblioteca está escaneada.
   - App en casa sin VPN y fuera por la tailnet.
 - Primer procesado de la IA: carga de 12 a 26 con 12 hilos (a la 01:48 del 2026-11-17). El dueño lo deja con la concurrencia por defecto.
-- A las 02:43, lo que más cargaba era `ffmpeg` (cerca del 970 % de CPU), convirtiendo los vídeos HEVC del iPhone. A las 15:39, carga de 0,1: el procesado ha terminado (las colas, sin mirar).
+- A las 02:43, lo que más cargaba era `ffmpeg` (cerca del 970 % de CPU), convirtiendo los vídeos HEVC del iPhone. A las 15:39, carga de 0,1. El 2026-12-05, las colas, vacías: el procesado ha terminado.
+- **2026-12-05, con el dueño fuera** (lo pidió él):
+  - **Álbumes por carpeta** con immich-folder-album-creator 2.0.3 ([guía, 4.6](05-servicios/06-fotos.md#46-álbumes-por-carpeta)): 8 álbumes con 4.503 fotos, repasados cada hora. La clave de API la generó el servidor sin mostrarla, con permisos mínimos y el permiso expreso del dueño.
+  - **Vídeos con la AMD (VAAPI)** ([4.7](05-servicios/06-fotos.md#47-vídeos-con-la-gráfica-amd)): solo `renderD128`, probado con un vídeo real.
+  - **Pestaña Biblioteca de la app:** el dueño quería quitar Personas, Lugares, En este dispositivo y Recuerdos. En la app 3.4.2 son fijas; no hay ajuste.
 - Pendiente:
-  - Que terminen los trabajos.
   - La prueba de reinicio.
   - No borrar fotos del iPhone hasta la Fase 6 (desde el 2026-12-05 hay copias locales; falta la de fuera de casa).
 
@@ -308,6 +310,16 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Discos nuevos** (1 TB SSD y quizá 2 TB HDD): el dueño los añadirá. Servirán para las copias o para paridad.
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
+
+### 5.8 Auditoría: integridad con AIDE (hecho, 2026-12-05)
+
+Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020](decisiones/0020-integridad-con-aide.md).
+
+- AIDE 0.19.1 de Debian, a las 8:30. Vigila `/boot`, `/etc`, `/usr`, `/opt/homelab`, cron y las claves de acceso de cada cuenta.
+- Separa los cambios de apt y del repositorio de los demás. Los críticos (claves, TOTP, sudo, cuentas, SSH, PAM) avisan al momento; los demás, en el informe. Línea "Integridad" en el informe y en `/seguridad`.
+- rkhunter y logwatch, descartados.
+- **Comprobado:** cambios a propósito en `/etc/homelab` (otros) y en `/root/.ssh` (crítico); un archivo sin commit en `/opt/homelab` (otros); un cambio crítico simulado da el aviso grave, sin enviarlo.
+- Pendiente: la primera comprobación con actualizaciones de apt de por medio.
 
 ## Mantenimiento
 

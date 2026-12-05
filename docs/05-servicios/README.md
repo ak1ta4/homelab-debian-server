@@ -6,13 +6,13 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 |---|---|---|
 | 0. Dominio y Caddy (HTTPS con DNS-01) | — | Aplazado hasta comprar el dominio |
 | 1. Monitorización y panel (Beszel, Dozzle, Homepage) | [`01-panel.md`](01-panel.md) y [`01-monitorizacion.md`](01-monitorizacion.md); filtros en la [Fase 4](../04-dns.md#48-filtros-de-amenazas) | Hecho. Falta la prueba de reinicio y Beszel y Dozzle desde fuera |
-| 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | A, B y C hechas (bot, Beszel y Healthchecks). D (avisos del sistema) y E (consultas) hechas; F (informe diario) y G ([contenedores que se actualizan solos](02-actualizador.md)) instaladas |
+| 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | Instaladas A-G: bot, Beszel, Healthchecks, avisos del sistema, consultas, informe diario y [contenedores que se actualizan solos](02-actualizador.md). Falta probar que el bot no contesta a otra cuenta |
 | 3. Nube: Syncthing del PC al servidor y Samba | [`03-nube.md`](03-nube.md) | Hecho. Falta la prueba de reinicio |
 | 4. Traer archivos del PC (Wake-on-LAN) | — | Pendiente |
 | 5. Obsidian con LiveSync | — | Pendiente (necesita HTTPS) |
-| 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho. Falta que termine el primer procesado y la prueba de reinicio |
+| 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho, con álbumes por carpeta y vídeos con la AMD. Falta la prueba de reinicio |
 | 7. Descargas con ClamAV | — | Pendiente |
-| 8. Auditoría: logwatch, rkhunter y AIDE | — | Pendiente |
-| 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Pendiente, plan por aprobar |
+| 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |
+| 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Aplazado: el dueño lo revisará a mano |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

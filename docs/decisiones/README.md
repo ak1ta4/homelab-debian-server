@@ -23,6 +23,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0017](0017-avisos-por-telegram.md) | Avisos por Telegram con un bot propio, sin IA, y latido vacío de Beszel a Healthchecks.io | Aceptada |
 | [0018](0018-contenedores-que-se-actualizan-solos.md) | Contenedores que se actualizan solos con un script propio, con copia, comprobación y vuelta atrás (no Dockhand) | Aceptada |
 | [0019](0019-copias-locales-con-restic.md) | Copias locales con restic, cada disco con la copia del otro; la de fuera, más adelante | Aceptada |
+| [0020](0020-integridad-con-aide.md) | Integridad de archivos con AIDE cada día; sin rkhunter ni logwatch | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

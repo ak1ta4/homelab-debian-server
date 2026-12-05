@@ -1,6 +1,6 @@
 # Immich: fotos
 
-> **Versión usada:** Immich `v3.4.2`, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest). Docker Engine 29.10.1, Compose 5.8.1.
+> **Versión usada:** Immich `v3.4.2`, immich-folder-album-creator 2.0.3, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest). Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 6](../../docs/05-servicios/06-fotos.md). Aquí, solo los archivos del stack.
 
@@ -8,6 +8,9 @@ La guía completa, con el porqué, está en la [Fase 5, paso 6](../../docs/05-se
 
 - [`compose.yaml`](compose.yaml): va en `/srv/immich/`. Los cuatro contenedores con el usuario `immich`, sin capacidades y con `no-new-privileges`. Parte del `docker-compose.yml` de la versión y de `docker-compose.rootless.yml`.
 - [`.env.example`](.env.example): cópialo como `.env` (permisos `600`) con los UID y GID, y una contraseña aleatoria para la base de datos.
+- [`albumes.sh`](albumes.sh): crea la clave de API de los álbumes por carpeta (sin mostrarla) y los álbumes. Servicio `albumes` del compose, immich-folder-album-creator 2.0.3 fijado por digest ([guía, 4.6](../../docs/05-servicios/06-fotos.md#46-álbumes-por-carpeta)).
+- [`aceleracion.sh`](aceleracion.sh): convierte los vídeos con la AMD (VAAPI, solo `renderD128`), con prueba y vuelta a la CPU si falla ([guía, 4.7](../../docs/05-servicios/06-fotos.md#47-vídeos-con-la-gráfica-amd)).
+- `albumes.clave` (de `immich`, `400`): la clave de API de los álbumes. **No va al repositorio.**
 - `postgres/`, `redis/` y `ml-model-cache/` (de `immich`, permisos `700`): base de datos, caché y modelos de IA. **No van al repositorio.**
 
 ## Rutas

@@ -1,6 +1,6 @@
 # Fase 5, paso 3: nube con Syncthing y Samba
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, imagen `syncthing/syncthing:2.1.7`, Syncthing 2.1.7 para Windows (zip oficial), Samba 4.22.11 de Debian.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, imagen `syncthing/syncthing:2.1.7`, Syncthing 2.1.7 para Windows (zip oficial), Samba 4.22.11 de Debian.
 
 ## 1. Qué vamos a hacer y por qué
 

@@ -1,6 +1,6 @@
 # Fase 5, paso 6: fotos con Immich
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, Immich `v3.4.1` (servidor, IA, Valkey 9 y Postgres 14 con VectorChord 0.4.3), app de Immich para iOS.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, Immich `v3.4.2` (servidor, IA, Valkey 9 y Postgres 14 con VectorChord 0.4.3), immich-folder-album-creator 2.0.3, app de Immich para iOS.
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -11,6 +11,8 @@
 - La IA funciona en la CPU, sin la NVIDIA.
 - Imágenes del PC como **biblioteca externa en solo lectura**.
 - Web y app por HTTP en el 2283, desde la LAN y la tailnet, hasta que haya dominio y HTTPS.
+- Un álbum por cada carpeta de la biblioteca del PC, con [immich-folder-album-creator](https://github.com/Salvoxia/immich-folder-album-creator) (4.6).
+- Los vídeos se convierten con la gráfica AMD (VAAPI), no con la CPU (4.7).
 
 Decisión y alternativas: [ADR 0012](../decisiones/0012-fotos-con-immich.md).
 
@@ -125,6 +127,42 @@ En **Ajustes → Biblioteca externa**, el escaneo periódico (diario) viene acti
 3. **Sin copia de seguridad automática:** las fotos se suben a mano (seleccionar → **Subir**).
 4. En la app de Tailscale, **VPN On Demand**: desconectar en el wifi de casa y conectar en el resto.
 
+### 4.6 Álbumes por carpeta
+
+Immich no crea álbumes a partir de las carpetas de una biblioteca externa: solo las enseña en **Biblioteca → Carpetas**. Para eso está immich-folder-album-creator, un contenedor más en el compose de Immich (`albumes`).
+
+```bash
+sudo bash /opt/homelab/stacks/immich/albumes.sh
+```
+1. Crea una **clave de API solo para esto**, con permisos de leer fotos y crear álbumes, sin borrar ni compartir. La genera en el servidor y la guarda en `/srv/immich/albumes.clave` (de `immich`, `400`). En Immich solo queda su huella, como hace Immich con todas. Nunca se muestra. Aparece en **Ajustes de la cuenta → Claves de API** como "homelab: álbumes por carpeta", y desde ahí se revoca.
+2. Hace una **pasada de prueba**, que no cambia nada, y lista los álbumes que saldrían.
+
+Si la lista está bien:
+```bash
+sudo bash /opt/homelab/stacks/immich/albumes.sh --crear
+```
+Crea los álbumes y arranca el servicio, que repasa cada hora (a y 20) y añade las fotos nuevas que no estén en ningún álbum.
+
+- Nombre del álbum: la carpeta y, si hay subcarpeta, `carpeta - subcarpeta` (`ALBUM_LEVELS: "1,2"`).
+- Se ignoran `.stfolder` (de Syncthing) y `ui`.
+- Una carpeta sin fotos que Immich reconozca no da álbum.
+- **No borra ni cambia** álbumes: si se renombra una carpeta en el PC, sale un álbum nuevo y el viejo queda vacío (se borra a mano en la app).
+
+### 4.7 Vídeos con la gráfica AMD
+
+Immich convierte a 720p y H.264 los vídeos que el navegador o la app no pueden reproducir tal cual, como los HEVC con HDR del iPhone. Por defecto lo hace con la CPU.
+
+```bash
+sudo bash /opt/homelab/stacks/immich/aceleracion.sh
+```
+1. Da a `immich-server` **solo la AMD** (`/dev/dri/renderD128`, la misma que usa Sunshine) y el grupo `render`. La NVIDIA no se toca.
+2. Pone **Administración → Ajustes → Conversión de vídeo → Aceleración por hardware** en VAAPI y reinicia el servidor.
+3. **Prueba de verdad** dentro de Immich: convierte 5 s de un vídeo real con `h264_vaapi`, sin guardar nada. Si falla, vuelve a la CPU.
+
+   **Resultado:** `PRUEBA BIEN`.
+
+Solo afecta a los vídeos nuevos. Los 215 ya convertidos (22 GB en `encoded-video`) se quedan.
+
 ## 5. Verificación
 
 - [x] `{"res":"pong"}` y los cuatro contenedores con el usuario `immich`.
@@ -133,7 +171,10 @@ En **Ajustes → Biblioteca externa**, el escaneo periódico (diario) viene acti
 - [x] Biblioteca externa escaneada, sin la carpeta de Manga; trabajos de IA en marcha.
 - [x] App del iPhone en casa, sin VPN, por `<IP_SERVIDOR>`.
 - [x] App del iPhone con datos: Tailscale se conecta solo y entra por la tailnet.
-- [ ] Trabajos terminados y carga del servidor normal.
+- [x] Trabajos terminados y carga del servidor normal (2026-12-05: sin trabajos pendientes, CPU por debajo del 1 %).
+- [x] Álbumes por carpeta (2026-12-05): la pasada de prueba listó 8 álbumes y se crearon con 4.503 de las 4.505 fotos. El servicio queda repasando cada hora.
+- [x] Vídeos con la AMD (2026-12-05): `h264_vaapi` dentro de Immich con un vídeo real del iPhone, a unas 50 veces el tiempo real.
+- [ ] Un vídeo nuevo subido desde el iPhone se convierte con VAAPI (en el registro: `h264_vaapi`).
 - [ ] Tras un reinicio: las reglas vuelven y Immich arranca. En la sesión en persona.
 
 ## 6. Errores frecuentes
@@ -147,6 +188,10 @@ En **Ajustes → Biblioteca externa**, el escaneo periódico (diario) viene acti
 | No se puede borrar una foto del PC desde Immich (o vuelve) | La biblioteca externa es de solo lectura | Borrarla en el PC; Immich la retira en el siguiente escaneo |
 | Servidor al 100 % durante horas | Primer procesado de la IA en CPU | Esperar, o bajar la concurrencia en **Ajustes → Trabajos** |
 | En Ajustes no aparece "Crear biblioteca" | Ahí están las opciones generales | **Bibliotecas externas**, en el menú de la izquierda |
+| Las carpetas del PC no salen en **Álbumes** | Immich no crea álbumes de las carpetas | El servicio `albumes` (4.6). Mientras, **Biblioteca → Carpetas** |
+| En **Biblioteca** de la app salen Personas, Lugares, En este dispositivo y Recuerdos | En la app 3.4.2 esas tarjetas son fijas (`library.page.dart`): no hay ajuste para quitarlas ni reordenarlas | Ninguna, por ahora. Se puede pedir en las [discusiones de Immich](https://github.com/immich-app/immich/discussions) |
+| La pasada de `albumes.sh` da 401 o 403 | La clave se revocó o le falta un permiso | Borrar `/srv/immich/albumes.clave` y volver a ejecutar `albumes.sh`: crea una nueva |
+| Un vídeo no se reproduce después de activar VAAPI | Fallo de la conversión con la AMD | **Aceleración por hardware** a "Desactivada" y volver a lanzar la conversión de ese vídeo |
 
 ## 7. Cómo revertirlo
 
@@ -159,7 +204,10 @@ sudo systemctl disable --now homelab-immich-lan.service
 ```bash
 sudo rm /etc/systemd/system/homelab-immich-lan.service
 ```
-Quita `"tcp:2283"` de la política de Tailscale. `/srv/immich` y `/srv/datos/immich` no se borran solos: en `/srv/datos/immich` están las fotos subidas desde el móvil. Las imágenes del PC no se tocan en ningún caso.
+Quita `"tcp:2283"` de la política de Tailscale.
+
+- **Solo los álbumes por carpeta:** `sudo docker compose -f /srv/immich/compose.yaml stop albumes`, quitar el servicio del compose y revocar la clave en la app. Los álbumes ya creados se quedan.
+- **Solo la AMD:** **Aceleración por hardware** a "Desactivada" en los ajustes de Immich. `/srv/immich` y `/srv/datos/immich` no se borran solos: en `/srv/datos/immich` están las fotos subidas desde el móvil. Las imágenes del PC no se tocan en ningún caso.
 
 ## 8. Seguridad
 
@@ -175,6 +223,8 @@ Quita `"tcp:2283"` de la política de Tailscale. `/srv/immich` y `/srv/datos/imm
 - Lo subido desde el iPhone vive en un solo disco hasta la Fase 6. **No borrar fotos del móvil** hasta tener copias.
 - El volcado diario de la base de datos (`/srv/datos/immich/backups`) solo tiene metadatos, no fotos.
 - La primera vez, la IA deja la CPU al 100 % durante horas (carga de 12 a 26 con 12 hilos).
+- **Álbumes por carpeta:** una imagen de un tercero con una clave de API de la cuenta. Se limita con permisos mínimos (sin borrar ni compartir), imagen fijada por digest, sin capacidades, solo lectura y solo en la red interna de Immich.
+- **VAAPI:** el contenedor del servidor puede usar la AMD (`renderD128`). Es un dispositivo más dentro del contenedor, sin privilegios.
 
 ## 9. Para la entrevista
 

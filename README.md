@@ -14,6 +14,7 @@
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
 ![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
 ![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
+![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -38,10 +39,12 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | DNS | AdGuard Home para la casa y la tailnet |
 | Archivos | Syncthing del PC al servidor + Samba |
 | Notas | Obsidian con Self-hosted LiveSync (CouchDB, cifrado de extremo a extremo) |
-| Fotos | Immich |
+| Fotos | Immich, con álbumes por carpeta y vídeos convertidos con la AMD |
 | Películas y series | Jellyfin |
 | Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
 | Panel | Homepage, Beszel y Dozzle |
+| Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
+| Integridad | AIDE cada día; IDS (Suricata y Falco), pendiente |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
 | IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
 
@@ -56,7 +59,8 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
    - [Fase 3: acceso desde fuera](docs/03-acceso-remoto.md)
    - [Fase 4: DNS con bloqueo de anuncios](docs/04-dns.md)
    - [Fase 5: servicios](docs/05-servicios/README.md) (en curso)
-   - Las siguientes fases, `docs/06-…` a `docs/08-…`, a medida que se hagan.
+   - [Fase 6: copias de seguridad](docs/06-copias/README.md) (en curso)
+   - Las siguientes fases, `docs/07-…` y `docs/08-…`, a medida que se hagan.
 4. [`docs/decisiones/`](docs/decisiones/README.md): un ADR por decisión, con las alternativas descartadas.
 5. [`docs/guia-securizacion.md`](docs/guia-securizacion.md): qué se aplicó, adaptó o descartó de la guía de referencia.
 6. [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md) y [`docs/entrevista.md`](docs/entrevista.md).
