@@ -311,6 +311,15 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
+### 5.9 Detección: Suricata (paso 1 hecho, 2026-12-05)
+
+Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
+
+- **Plan aprobado por el dueño** con todas las recomendaciones: Suricata 8 en Docker; Wazuh 4.14 de un solo nodo con la memoria limitada; su agente en el servidor desde su repositorio, con la versión fijada; alertas 30 días; a Telegram solo lo grave; **sin respuesta activa**; AIDE un mes en paralelo con el FIM de Wazuh; sin Falco; el panel en un puerto alto, solo LAN y tailnet.
+- **Paso 1:** Suricata 8.0.8 (imagen de Jason Ish, de OISF; la 7.0 de Debian está en fin de vida) en modo IDS sobre `eno1`, sin root y sin publicar nada. ET Open a diario con recarga en caliente; P2P, Telegram (el bot) y `Ethertype unknown` desactivadas. Graves al momento por Telegram, fila en el informe y en `/seguridad`, y en el actualizador.
+- **Comprobado:** regla propia 9000001 con una petición real (`testmynids.org` ya no sirve); 53.581 reglas, 0 fallidas; recarga en caliente; corre como `homelab-suricata` con unos 450 MB.
+- **Siguiente:** una semana de afinado. Después, 48 h midiendo la memoria y Wazuh en local. Con el dueño en casa: los *offloads* de la tarjeta, el firewall del panel y Telegram.
+
 ### Snapshots y salud de los discos (hecho, 2026-12-05)
 
 Guía: [`01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md`](01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md).

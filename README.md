@@ -16,6 +16,7 @@
 ![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
 ![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
 ![ClamAV 1.4.6](https://img.shields.io/badge/ClamAV-1.4.6-555555)
+![Suricata 8.0.8](https://img.shields.io/badge/Suricata-8.0.8-EF7D00)
 ![btrbk 0.32.6](https://img.shields.io/badge/btrbk-0.32.6-555555)
 ![smartmontools 7.4](https://img.shields.io/badge/smartmontools-7.4-555555)
 ![qBittorrent 5.3.1](https://img.shields.io/badge/qBittorrent-5.3.1-2F67BA?logo=qbittorrent&logoColor=white)

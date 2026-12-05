@@ -13,7 +13,7 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho, con álbumes por carpeta y vídeos con la AMD. Falta la prueba de reinicio |
 | 7. Antivirus con ClamAV (archivos del PC, Immich y descargas) | [`07-antivirus.md`](07-antivirus.md) | Hecho |
 | 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |
-| 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Aplazado: el dueño lo revisará a mano |
+| 9. Detección: Suricata (solo IDS) y Wazuh, con ClamAV y AIDE en su panel | [`09-deteccion.md`](09-deteccion.md) | Plan aprobado por el dueño (2026-12-05). Suricata hecho; Wazuh, después de medir la memoria. Falco, descartado |
 | 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | Piezas internas hechas y probadas. Faltan los paneles, Seerr y la tele, con el dueño |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.
