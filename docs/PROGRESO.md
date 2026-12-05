@@ -344,7 +344,7 @@ Guía: [`05-servicios/07-antivirus.md`](05-servicios/07-antivirus.md).
 
 - ClamAV 1.4.6 de Debian, sin el demonio, a las 4:30: lo cambiado en 50 h y todo los domingos. Archivos del PC, Immich y descargas.
 - Root con una sola capacidad (leer), en solo lectura y sin red. No borra nada: avisa al momento. Filas en el informe y en `/seguridad`, y aviso si las firmas tienen más de 3 días.
-- **Comprobado:** detecta EICAR con la misma protección que la unidad.
+- **Comprobado:** detecta EICAR con la misma protección que la unidad. Primer análisis completo: 14.790 archivos en 68 min, nada encontrado y sin errores.
 
 ### 5.8 Auditoría: integridad con AIDE (hecho, 2026-12-05)
 

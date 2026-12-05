@@ -77,6 +77,7 @@ cat /var/lib/homelab-antivirus/resultado.json
 - `systemctl list-timers homelab-antivirus.timer` da la próxima a las 4:30.
 - Línea **Antivirus** en el informe de las 9:00 y en `/seguridad`.
 - `systemctl is-active clamav-freshclam` da `active`.
+- Primer análisis completo (2026-12-05): 14.790 archivos en 68 min, nada encontrado y 0 errores. Tardó más de lo previsto porque coincidió con el arranque de Wazuh y parte de sus firmas acabó en la swap.
 
 ## 6. Errores frecuentes
 
