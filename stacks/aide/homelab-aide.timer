@@ -1,0 +1,12 @@
+# Homelab: integridad a las 8:30, después de apt (7:00-8:00, y espera si no ha
+# terminado) y antes del informe de las 9:00.
+[Unit]
+Description=Homelab: comprobar la integridad a las 8:30
+
+[Timer]
+OnCalendar=*-*-* 08:30:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
