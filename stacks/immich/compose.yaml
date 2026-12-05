@@ -17,6 +17,11 @@ services:
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
     group_add:
       - "${SYNCTHING_GID}"  # para leer las fotos del PC
+      - "${RENDER_GID}"  # para usar la gráfica AMD
+    devices:
+      # Solo la AMD (la de Sunshine), para convertir vídeos con VAAPI. La NVIDIA
+      # (renderD129) no se toca. Lo activa aceleracion.sh.
+      - /dev/dri/renderD128:/dev/dri/renderD128
     volumes:
       - ${UPLOAD_LOCATION}:/data
       - /etc/localtime:/etc/localtime:ro
