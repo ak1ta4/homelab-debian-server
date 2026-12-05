@@ -40,6 +40,7 @@ ORDENES = {
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
     "copias": "La última copia de seguridad de cada disco y cuándo se comprobó",
+    "menu": "Pone los botones con las órdenes en la caja de texto",
     "informe": "El informe diario de las 9:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
 }
@@ -350,6 +351,24 @@ def r_copias(conf):
     return "<b>Copias de seguridad</b>\n" + "\n".join(avisador.lineas_copias(avisador.leer_copias()))
 
 
+# Teclado fijo con las órdenes. El botón "menú" de la izquierda solo existe en
+# los chats privados; en un grupo, esto es lo más parecido. Cada botón manda su
+# orden, y el bot la recibe aunque tenga el modo privado: es el único bot del grupo.
+TECLADO = {"keyboard": [[{"text": "/estado"}, {"text": "/informe"}],
+                        [{"text": "/rendimiento"}, {"text": "/contenedores"}],
+                        [{"text": "/disco"}, {"text": "/copias"}],
+                        [{"text": "/seguridad"}, {"text": "/red"}],
+                        [{"text": "/ayuda"}]],
+           "is_persistent": True, "resize_keyboard": True,
+           "input_field_placeholder": "Elige una orden"}
+CON_TECLADO = ("menu", "ayuda", "start")
+
+
+def r_menu(conf):
+    return ("Botones listos. Se muestran y se ocultan con el icono de la caja de texto. "
+            "Si desaparecen, escribe /menu.")
+
+
 def r_informe(conf):
     try:
         with open(INFORME) as f:
@@ -365,6 +384,7 @@ def r_ayuda(conf):
             "Escribe una orden, o elígela en el menú <code>/</code>:\n\n"
             + "\n".join(f"/{o}: {d}" for o, d in ORDENES.items())
             + "\n\n<b>Avisos</b>: llegan solos al grupo cuando algo falla y cuando se arregla."
+            "\n<b>Botones</b>: con el icono de la caja de texto; si no están, /menu."
             "\n<b>Informe</b>: cada día a las 9:00 en el grupo, con los problemas por gravedad."
             "\n<b>En el grupo</b>: si una orden no responde, elígela en el menú <code>/</code>,"
             " que le añade el nombre del bot."
@@ -374,7 +394,7 @@ def r_ayuda(conf):
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
               "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "informe": r_informe,
-              "copias": r_copias,
+              "copias": r_copias, "menu": r_menu,
               "ayuda": r_ayuda,
               "start": r_ayuda}
 
@@ -407,9 +427,12 @@ class Telegram:
                   file=sys.stderr)
             return {"ok": False}
 
-    def enviar(self, chat, texto):
-        self.llamar("sendMessage", {"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
-                                    "disable_web_page_preview": True})
+    def enviar(self, chat, texto, teclado=None):
+        datos = {"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
+                 "disable_web_page_preview": True}
+        if teclado:
+            datos["reply_markup"] = teclado
+        self.llamar("sendMessage", datos)
 
 
 def escuchar(conf):
@@ -451,7 +474,7 @@ def escuchar(conf):
             recientes = [t for t in recientes if ahora - t < 60] + [ahora]
             if len(recientes) > MAX_POR_MINUTO:
                 continue
-            tg.enviar(chat, responder(conf, orden))
+            tg.enviar(chat, responder(conf, orden), TECLADO if orden in CON_TECLADO else None)
 
 
 def main():

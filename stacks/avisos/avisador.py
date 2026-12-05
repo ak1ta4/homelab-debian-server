@@ -193,6 +193,20 @@ def tamano(n):
         n /= 1024
 
 
+def resumen_copias(cop):
+    """La última copia en una línea, para el informe."""
+    if not cop:
+        return "todavía no hay"
+    hora = time.strftime("%H:%M" if time.time() - cop["hora"] < 86400 else "%d/%m %H:%M",
+                         time.localtime(cop["hora"]))
+    malas = [r["nombre"] for r in cop.get("repos", []) if not r.get("ok")]
+    if malas:
+        return f"FALLÓ {', '.join(cod(n) for n in malas)} a las {hora}: mira /copias"
+    repos = ", ".join(f"{r['nombre']} {tamano(r.get('ocupa', 0))}" for r in cop.get("repos", []))
+    nuevo = sum(r.get("nuevo", 0) for r in cop.get("repos", []))
+    return f"bien a las {hora} ({repos}; {tamano(nuevo)} nuevos)"
+
+
 def lineas_copias(cop):
     """La última copia, una línea por repositorio: para el bot y el informe."""
     if not cop:
