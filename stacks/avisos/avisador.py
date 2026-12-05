@@ -30,6 +30,7 @@ COPIAS = "/var/lib/homelab-copias/resultado.json"
 COPIA_VIEJA = 36 * 3600
 AIDE = "/var/lib/homelab-aide/resultado.json"
 DISCOS = "/var/lib/homelab-discos/resultado.json"
+ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
 TEMP_DISCO = 70
 DESGASTE = 80
 
@@ -144,6 +145,24 @@ def problemas(conf):
                      f"{int((time.time() - aide['hora']) / 3600)} h",
                      "La comprobación de integridad vuelve a hacerse"]
 
+    # Antivirus (ClamAV, 5.7): lo encontrado, al momento.
+    av = leer_json(ANTIVIRUS)
+    if av.get("n_infectados") and time.time() - av.get("hora", 0) < 86400:
+        p[f"evento:antivirus:{int(av['hora'])}"] = [
+            f"El antivirus ha encontrado {av['n_infectados']} archivo(s) sospechoso(s). "
+            "No se ha borrado nada:\n" + lista([cod(r) for r in av.get("infectados", [])[:8]]), None]
+    if av and not av.get("ok"):
+        p[f"evento:antivirus-error:{int(av['hora'])}"] = [
+            f"El antivirus falló: {html.escape(av.get('error', '?'))}", None]
+    if av and time.time() - av.get("hora", 0) > 50 * 3600:
+        p["antivirus"] = ["El antivirus no analiza desde hace "
+                          f"{int((time.time() - av['hora']) / 3600)} h",
+                          "El antivirus vuelve a analizar"]
+    if av and time.time() - av.get("firmas_hora", 0) > 3 * 86400:
+        p["antivirus-firmas"] = ["Las firmas del antivirus tienen más de 3 días "
+                                 f"(revisa {cod('clamav-freshclam')})",
+                                 "Las firmas del antivirus vuelven a estar al día"]
+
     # Salud de los discos (SMART).
     salud = leer_json(DISCOS)
     for d in salud.get("discos", []):
@@ -220,6 +239,19 @@ def leer_json(ruta):
 def leer_copias():
     """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
     return leer_json(COPIAS)
+
+
+def resumen_antivirus(av):
+    """El último análisis en una línea."""
+    if not av:
+        return "todavía no ha analizado"
+    if not av.get("ok"):
+        return f"FALLÓ: {html.escape(av.get('error', '?'))}"
+    modo = "todo" if av.get("modo") == "completo" else "lo cambiado"
+    encontrado = (f"{av['n_infectados']} SOSPECHOSO" + ("S" if av["n_infectados"] > 1 else "")
+                  if av.get("n_infectados") else "nada")
+    hora = time.strftime("%H:%M", time.localtime(av["hora"]))
+    return f"{hora}, {modo} ({av.get('archivos', 0)} archivos): {encontrado}"
 
 
 def problemas_disco(d):

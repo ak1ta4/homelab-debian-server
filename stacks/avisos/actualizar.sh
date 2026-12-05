@@ -21,6 +21,11 @@ if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
   install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
     /etc/systemd/system/
 fi
+if [ -d /usr/local/lib/homelab-antivirus ]; then  # 5.7
+  install -m 755 "$raiz/antivirus/antivirus.py" /usr/local/lib/homelab-antivirus/
+  install -m 644 "$raiz"/antivirus/homelab-antivirus.service "$raiz"/antivirus/homelab-antivirus.timer \
+    /etc/systemd/system/
+fi
 if [ -d /usr/local/lib/homelab-discos ]; then  # salud de los discos
   install -m 755 "$raiz/discos/salud.py" /usr/local/lib/homelab-discos/
   install -m 644 "$raiz"/discos/homelab-discos.service "$raiz"/discos/homelab-discos.timer \
@@ -54,5 +59,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|actualizador|apt-daily-upgrade|aide|informe'
+systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|informe'
 echo "HECHO: scripts y unidades al día."
