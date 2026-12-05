@@ -201,7 +201,7 @@ sudo btrfs device stats /srv/datos
 - [x] Escritura y lectura; contadores de errores a 0.
 - [ ] Arranque con el disco conectado: se monta solo. Se comprueba en la sesión en persona del paso 4.
 - [ ] Arranque con el disco **desconectado**: el equipo vuelve y se entra por SSH. También en esa sesión.
-- [ ] Programa de snapshots (snapper o btrbk): cuando haya datos y servicios.
+- [x] Programa de snapshots: btrbk cada hora, en el [paso 10](10-snapshots-y-salud-de-discos.md).
 - [ ] Dueños y permisos de `archivos` y `fotos`: los fijará cada servicio (Fases 2 a 5). De momento son de root.
 
 ## 6. Errores frecuentes

@@ -11,7 +11,7 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 4. Traer archivos del PC (Wake-on-LAN) | — | Pendiente |
 | 5. Obsidian con LiveSync | — | Pendiente (necesita HTTPS) |
 | 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho, con álbumes por carpeta y vídeos con la AMD. Falta la prueba de reinicio |
-| 7. Descargas con ClamAV | — | Pendiente |
+| 7. Antivirus con ClamAV (archivos del PC, Immich y descargas) | [`07-antivirus.md`](07-antivirus.md) | Hecho |
 | 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |
 | 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Aplazado: el dueño lo revisará a mano |
 | 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | Piezas internas hechas y probadas. Faltan los paneles, Seerr y la tele, con el dueño |

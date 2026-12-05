@@ -311,6 +311,23 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
+### Snapshots y salud de los discos (hecho, 2026-12-05)
+
+Guía: [`01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md`](01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md).
+
+- **Snapshots** con btrbk 0.32.6, cada hora y solo si hay cambios, en `/srv/datos/snapshots` (solo root). `archivos`: todos los de 48 h y uno por día 14 días, por semana 8 y por mes 6. `Videos`: el último y uno por día 7 días.
+- **Salud** con smartmontools 7.4, cada hora. El externo, por USB con `-d sntasmedia`. `smartd` desactivado (avisa por correo).
+- Avisos por errores, desgaste, reserva, temperatura o si se paran; filas en el informe y en `/disco`.
+- **Comprobado:** un archivo recuperado de un snapshot tiene la misma huella; los snapshots son de solo lectura; sin cambios no se crea otro; un disco simulado con errores a 72 °C da su aviso. Los dos discos, sanos (1 % y 0 % de desgaste).
+
+### 5.7 Antivirus con ClamAV (hecho, 2026-12-05)
+
+Guía: [`05-servicios/07-antivirus.md`](05-servicios/07-antivirus.md).
+
+- ClamAV 1.4.6 de Debian, sin el demonio, a las 4:30: lo cambiado en 50 h y todo los domingos. Archivos del PC, Immich y descargas.
+- Root con una sola capacidad (leer), en solo lectura y sin red. No borra nada: avisa al momento. Filas en el informe y en `/seguridad`, y aviso si las firmas tienen más de 3 días.
+- **Comprobado:** detecta EICAR con la misma protección que la unidad.
+
 ### 5.8 Auditoría: integridad con AIDE (hecho, 2026-12-05)
 
 Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020](decisiones/0020-integridad-con-aide.md).
