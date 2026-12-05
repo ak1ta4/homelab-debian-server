@@ -32,6 +32,7 @@ AIDE = "/var/lib/homelab-aide/resultado.json"
 DISCOS = "/var/lib/homelab-discos/resultado.json"
 ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
 SNAPSHOTS = "/var/lib/homelab-snapshots/resultado.json"
+SURICATA = "/var/lib/homelab-suricata/resultado.json"
 TEMP_DISCO = 70
 DESGASTE = 80
 
@@ -164,6 +165,25 @@ def problemas(conf):
                                  f"(revisa {cod('clamav-freshclam')})",
                                  "Las firmas del antivirus vuelven a estar al día"]
 
+    # Suricata (5.9): las alertas graves, al momento.
+    su = leer_json(SURICATA)
+    if su.get("n_graves_nuevas") and time.time() - su.get("hora", 0) < 3600:
+        p[f"evento:suricata:{int(su['hora'])}"] = [
+            f"Suricata: {su['n_graves_nuevas']} alerta(s) grave(s) de red:\n" + lista(
+                [f"{html.escape(g['firma'])} ({cod(g['origen'])} → {cod(g['destino'])})"
+                 for g in su.get("graves_nuevas", [])[:5]]), None]
+    if su and time.time() - su.get("hora", 0) > 3600:
+        p["suricata-resumen"] = ["El resumen de Suricata no se hace desde hace "
+                                 f"{int((time.time() - su['hora']) / 3600)} h",
+                                 "El resumen de Suricata vuelve a hacerse"]
+    if su and su.get("contenedor") != "running":
+        p["suricata"] = [f"Suricata no está en marcha ({cod(su.get('contenedor', '?'))})",
+                         "Suricata vuelve a estar en marcha"]
+    if su and time.time() - su.get("reglas_hora", 0) > 3 * 86400:
+        p["suricata-reglas"] = ["Las reglas de Suricata tienen más de 3 días "
+                                f"(revisa {cod('homelab-suricata-reglas')})",
+                                "Las reglas de Suricata vuelven a estar al día"]
+
     # Snapshots del disco de datos (btrbk). Si falla, ya avisa "Servicio fallido".
     sn = leer_json(SNAPSHOTS)
     if sn and time.time() - sn.get("hora", 0) > 3 * 3600:
@@ -260,6 +280,23 @@ def resumen_antivirus(av):
                   if av.get("n_infectados") else "nada")
     hora = time.strftime("%H:%M", time.localtime(av["hora"]))
     return f"{hora}, {modo} ({av.get('archivos', 0)} archivos): {encontrado}"
+
+
+def resumen_suricata(su):
+    """Las alertas de red de las últimas 24 h en una línea."""
+    if not su:
+        return "todavía no hay datos"
+    g = su.get("por_gravedad", {})
+    partes = [f"{su.get('total_24h', 0)} alertas en 24 h"]
+    if su.get("total_24h"):
+        partes[0] += (f" ({g.get('1', 0)} graves, {g.get('2', 0)} medias, "
+                      f"{g.get('3', 0)} leves)")
+    if su.get("frecuentes"):
+        f = su["frecuentes"][0]
+        partes.append(f"la más repetida: {html.escape(f['firma'])} ({f['n']})")
+    if su.get("contenedor") != "running":
+        partes.insert(0, f"PARADO ({html.escape(su.get('contenedor', '?'))})")
+    return "; ".join(partes)
 
 
 def resumen_snapshots(sn):

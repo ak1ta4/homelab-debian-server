@@ -329,6 +329,10 @@ def r_seguridad(conf):
                                            if os.path.exists("/run/reboot-required") else "no"))
     lineas.append("Integridad (AIDE): " + avisador.resumen_aide(avisador.leer_json(avisador.AIDE)))
     lineas.append("Antivirus: " + avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS)))
+    su = avisador.leer_json(avisador.SURICATA)
+    lineas.append("Red (Suricata): " + avisador.resumen_suricata(su))
+    for f in su.get("frecuentes", [])[1:5]:
+        lineas.append(f"• {html.escape(f['firma'])}: {f['n']}")
     activos = problemas_activos()
     if activos:
         lineas.append("Problemas activos:\n" + avisador.lista(activos))

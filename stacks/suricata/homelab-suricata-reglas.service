@@ -1,0 +1,10 @@
+# Homelab: reglas de Suricata al día (ET Open), sin reiniciarlo.
+[Unit]
+Description=Homelab: reglas de Suricata
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-suricata/reglas.sh
+TimeoutStartSec=15min

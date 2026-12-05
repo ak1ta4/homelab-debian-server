@@ -21,6 +21,16 @@ if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
   install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
     /etc/systemd/system/
 fi
+if [ -d /usr/local/lib/homelab-suricata ]; then  # 5.9: Suricata
+  install -m 755 "$raiz/suricata/resumen.py" "$raiz/suricata/reglas.sh" /usr/local/lib/homelab-suricata/
+  install -m 644 "$raiz"/suricata/homelab-suricata-*.service "$raiz"/suricata/homelab-suricata-*.timer \
+    /etc/systemd/system/
+  install -m 644 "$raiz/suricata/logrotate" /etc/logrotate.d/homelab-suricata
+  # Reglas propias y lista de desactivadas: se aplican con reglas.sh.
+  # homelab.yaml (interfaces y salidas) pide reiniciar el contenedor.
+  install -m 644 "$raiz/suricata/homelab.yaml" "$raiz/suricata/homelab.rules" /srv/suricata/homelab/
+  install -m 644 "$raiz/suricata/disable.conf" /srv/suricata/etc/disable.conf
+fi
 if [ -d /usr/local/lib/homelab-snapshots ]; then  # snapshots
   install -m 755 "$raiz/snapshots/snapshots.py" /usr/local/lib/homelab-snapshots/
   install -m 644 "$raiz/snapshots/btrbk.conf" /etc/homelab/btrbk.conf
@@ -65,5 +75,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|informe'
+systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|suricata|informe'
 echo "HECHO: scripts y unidades al día."

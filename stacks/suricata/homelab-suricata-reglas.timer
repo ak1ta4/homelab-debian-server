@@ -1,0 +1,11 @@
+# Homelab: reglas de Suricata cada día a las 5:45 (antes del actualizador).
+[Unit]
+Description=Homelab: reglas de Suricata cada día
+
+[Timer]
+OnCalendar=*-*-* 05:45:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

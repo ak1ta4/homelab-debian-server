@@ -30,6 +30,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import shutil
 import ssl
 import subprocess
@@ -96,6 +97,13 @@ SERVICIOS = {
     "radarr": {"carpeta": "multimedia", "servicios": ["radarr"], "repo": "Radarr/Radarr",
                "imagenes": ["docker.io/linuxserver/radarr"], "datos": ["radarr"],
                "espera": 300, "pruebas": [("http", "http://{ip:radarr}:7878/ping", "OK")]},
+    # Suricata (5.9): imagen de Jason Ish con las versiones de OISF. Sin web: se
+    # le pregunta por su socket.
+    "suricata": {"repo": "OISF/suricata", "prefijo": "suricata-",
+                 "imagenes": ["docker.io/jasonish/suricata"], "datos": ["etc", "lib"],
+                 "espera": 300,
+                 "pruebas": [("orden", "docker exec --user suricata suricata suricatasc -c uptime",
+                              '"return":"OK"')]},
     "sonarr": {"carpeta": "multimedia", "servicios": ["sonarr"], "repo": "Sonarr/Sonarr",
                "imagenes": ["docker.io/linuxserver/sonarr"], "datos": ["sonarr"],
                "espera": 300, "pruebas": [("http", "http://{ip:sonarr}:8989/ping", "OK")]},
@@ -228,6 +236,11 @@ def prueba(tipo, objetivo, esperado):
         objetivo = re.sub(r"\{ip:([\w.-]+)\}", lambda m: ip_contenedor(m.group(1)), objetivo)
     except RuntimeError as e:
         return str(e)
+    if tipo == "orden":
+        r = subprocess.run(shlex.split(objetivo), capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and (not esperado or esperado in r.stdout):
+            return None
+        return f"{objetivo}: {(r.stderr or r.stdout).strip()[-150:] or r.returncode}"
     if tipo == "dns":
         r = subprocess.run(["dig", "+short", "+time=3", "+tries=1", "@127.0.0.1", objetivo, "A"],
                            capture_output=True, text=True, timeout=20)
