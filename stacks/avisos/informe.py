@@ -296,7 +296,7 @@ def informe(conf, guardar):
 
     # --- Problemas de ahora mismo (los mismos que avisa el avisador) ---
     for clave, (texto, _) in avisador.problemas(conf).items():
-        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:")) \
+        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:", "evento:aide")) \
                 or clave in ("adguard", "recolector", "copias"):
             graves.append(texto)
         elif not clave.startswith(("f2b:", "reinicio", "evento:actualizador:")):
@@ -408,6 +408,14 @@ def informe(conf, guardar):
     filas.append(f"<b>Actualizaciones</b>: sistema, {', '.join(sistema)}. "
                  f"Contenedores, {'; '.join(contenedores)}")
     filas.append(f"<b>Copias</b>: {avisador.resumen_copias(copias)}")
+    aide = avisador.leer_json(avisador.AIDE)
+    otros = aide.get("cambios", {}).get("otros", []) if ahora - aide.get("hora", 0) < DIA else []
+    if otros:
+        n = aide["cambios"].get("n_otros", len(otros))
+        importantes.append("Archivos cambiados fuera de las actualizaciones: "
+                           + ", ".join(cod(r) for r in otros[:5])
+                           + (f" y {n - 5} más" if n > 5 else ""))
+    filas.append(f"<b>Integridad</b>: {avisador.resumen_aide(aide)}")
 
     # --- SSH y red ---
     r = recursos(leer(MUESTRAS, []), ahora)

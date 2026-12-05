@@ -58,6 +58,7 @@ REPOS = [
      "repo": "/srv/datos/copias/restic",
      "rutas": lambda: servicios() + ["/etc", "/opt/homelab", "/usr/local/lib",
                                      "/var/lib/homelab-avisos", "/var/lib/homelab-actualizador",
+                                     "/var/lib/homelab-aide",
                                      VOLCADOS, PAQUETES],
      "excluir": FUERA},
 ]

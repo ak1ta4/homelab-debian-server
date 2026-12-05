@@ -28,6 +28,7 @@ DATOS_VIEJOS = 15 * 60
 ACTUALIZADOR = "/var/lib/homelab-actualizador/resultado.json"
 COPIAS = "/var/lib/homelab-copias/resultado.json"
 COPIA_VIEJA = 36 * 3600
+AIDE = "/var/lib/homelab-aide/resultado.json"
 
 
 def leer_conf():
@@ -124,6 +125,22 @@ def problemas(conf):
                        f"{cod('homelab-copias.service')}",
                        "Las copias de seguridad vuelven a estar al día"]
 
+    # Integridad (AIDE, 5.8): cambios en archivos críticos, al momento.
+    aide = leer_json(AIDE)
+    criticos = aide.get("cambios", {}).get("criticos", [])
+    if criticos and time.time() - aide.get("hora", 0) < 86400:
+        p[f"evento:aide:{int(aide['hora'])}"] = [
+            "Cambios en archivos críticos (claves, sudo, cuentas o SSH):\n"
+            + lista([cod(r) for r in criticos[:8]]), None]
+    if aide and not aide.get("ok"):
+        p[f"evento:aide-error:{int(aide['hora'])}"] = [
+            f"La comprobación de integridad (AIDE) falló: {html.escape(aide.get('error', '?'))}",
+            None]
+    if aide and time.time() - aide.get("hora", 0) > COPIA_VIEJA:
+        p["aide"] = ["La comprobación de integridad (AIDE) no se hace desde hace "
+                     f"{int((time.time() - aide['hora']) / 3600)} h",
+                     "La comprobación de integridad vuelve a hacerse"]
+
     if os.path.exists("/run/reboot-required"):
         try:
             with open("/run/reboot-required.pkgs") as f:
@@ -176,13 +193,35 @@ def problemas(conf):
     return p
 
 
-def leer_copias():
-    """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
+def leer_json(ruta):
     try:
-        with open(COPIAS) as f:
+        with open(ruta) as f:
             return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def leer_copias():
+    """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
+    return leer_json(COPIAS)
+
+
+def resumen_aide(aide):
+    """La última comprobación de integridad en una línea."""
+    if not aide:
+        return "todavía no se comprueba"
+    if not aide.get("ok"):
+        return f"FALLÓ: {html.escape(aide.get('error', '?'))}"
+    if aide.get("base_nueva"):
+        return "base de referencia creada"
+    c = aide.get("cambios", {})
+    n_criticos = len(c.get("criticos", []))
+    partes = [f"{c['actualizaciones']} de actualizaciones" if c.get("actualizaciones") else "",
+              f"{c['repositorio']} del repositorio" if c.get("repositorio") else "",
+              (f"{c['n_otros']} otro" + ("s" if c["n_otros"] > 1 else "")) if c.get("n_otros") else "",
+              (f"{n_criticos} CRÍTICO" + ("S" if n_criticos > 1 else "")) if n_criticos else ""]
+    partes = [x for x in partes if x]
+    return "sin cambios" if not partes else "archivos cambiados: " + ", ".join(partes)
 
 
 def tamano(n):

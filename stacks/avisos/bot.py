@@ -319,6 +319,7 @@ def r_seguridad(conf):
         lineas.append("Actualizaciones pendientes: ninguna")
     lineas.append("Reinicio pendiente: " + ("sí, se hará entre las 7:00 y las 8:00"
                                            if os.path.exists("/run/reboot-required") else "no"))
+    lineas.append("Integridad (AIDE): " + avisador.resumen_aide(avisador.leer_json(avisador.AIDE)))
     activos = problemas_activos()
     if activos:
         lineas.append("Problemas activos:\n" + avisador.lista(activos))

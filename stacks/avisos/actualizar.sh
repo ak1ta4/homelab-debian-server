@@ -1,6 +1,6 @@
 #!/bin/bash
 # Homelab: pone al día en el servidor los scripts y las unidades de los avisos
-# (D, E y F), del actualizador (G) y de las copias (Fase 6), y el horario de
+# (D, E y F), del actualizador (G), de las copias (Fase 6) y de AIDE (5.8), y el horario de
 # apt, desde el repositorio revisado. Para después de cada parche que los
 # cambie. No crea usuarios ni toca secretos ni AdGuard.
 # Ejecutar con: sudo bash /opt/homelab/stacks/avisos/actualizar.sh
@@ -18,6 +18,12 @@ install -m 755 "$ac/actualizador.py" /usr/local/lib/homelab-actualizador/
 if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
   install -m 755 "$raiz/copias/copias.py" /usr/local/lib/homelab-copias/
   install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
+    /etc/systemd/system/
+fi
+if [ -d /usr/local/lib/homelab-aide ]; then  # 5.8
+  install -m 755 "$raiz/aide/integridad.py" /usr/local/lib/homelab-aide/
+  install -m 600 "$raiz/aide/aide.conf" /etc/homelab/aide/
+  install -m 644 "$raiz"/aide/homelab-aide.service "$raiz"/aide/homelab-aide.timer \
     /etc/systemd/system/
 fi
 for u in "$av"/*.service "$av"/*.timer "$ac"/*.service "$ac"/*.timer; do
@@ -42,5 +48,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|actualizador|apt-daily-upgrade|informe'
+systemctl list-timers --no-pager | grep -E 'copias|actualizador|apt-daily-upgrade|aide|informe'
 echo "HECHO: scripts y unidades al día."
