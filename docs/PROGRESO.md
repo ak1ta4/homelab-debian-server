@@ -313,6 +313,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Tailnet Lock** ([Fase 3, 4.6](03-acceso-remoto.md#46-tailnet-lock)): firmantes, el servidor y el iPhone. Los 10 códigos de desactivación, sin enviar al soporte, en Bitwarden y en papel. **Comprobado:** `ENABLED`, el servidor firmado y el iPhone conecta.
 - **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
+- **Coordinación entre agentes** (2026-12-05, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. Pendiente: comprobar los mensajes directos entre sesiones de Claude Code.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
 ## Pendiente de verificar

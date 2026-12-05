@@ -19,9 +19,10 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0013](0013-panel-con-homepage.md) | Panel con Homepage sin socket de Docker y nombre `homelab.home.arpa` en AdGuard | Aceptada |
 | [0014](0014-beszel-y-dozzle.md) | Beszel con el agente fuera de Docker y Dozzle tras un proxy de solo lectura | Aceptada |
 | [0015](0015-usuario-servercat.md) | Usuario `servercat` sin TOTP, solo desde casa y la tailnet, para el widget del iPhone | Aceptada |
-| [0016](0016-instrucciones-comunes-agents-md.md) | Instrucciones comunes para varios agentes en `AGENTS.md`, importado por `CLAUDE.md` | Aceptada |
+| [0016](0016-instrucciones-comunes-agents-md.md) | Instrucciones comunes para varios agentes en `AGENTS.md`, importado por `CLAUDE.md` | Aceptada (matizada por la 0019) |
 | [0017](0017-avisos-por-telegram.md) | Avisos por Telegram con un bot propio, sin IA, y latido vacío de Beszel a Healthchecks.io | Aceptada |
 | [0018](0018-contenedores-que-se-actualizan-solos.md) | Contenedores que se actualizan solos con un script propio, con copia, comprobación y vuelta atrás (no Dockhand) | Aceptada |
+| [0019](0019-coordinacion-entre-agentes.md) | Coordinación entre el agente del servidor y el del PC: repositorio, tablón y zonas; mensajes entre sesiones de Claude Code pendientes de comprobar | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.
