@@ -417,6 +417,7 @@ def informe(conf, guardar):
                            + (f" y {n - 5} más" if n > 5 else ""))
     filas.append(f"<b>Integridad</b>: {avisador.resumen_aide(aide)}")
     filas.append(f"<b>Antivirus</b>: {avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS))}")
+    filas.append(f"<b>Snapshots</b>: {avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS))}")
     filas.append(f"<b>Salud de discos</b>: {avisador.resumen_discos(avisador.leer_json(avisador.DISCOS))}")
 
     # --- SSH y red ---

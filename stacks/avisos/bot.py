@@ -301,6 +301,7 @@ def r_disco(conf):
                       f"libres {gb(libre)} GB")
     errores = [t for k, (t, _) in avisador.problemas(conf).items() if k.startswith("btrfs:")]
     lineas.append("Errores de btrfs: " + ("\n" + avisador.lista(errores) if errores else "ninguno"))
+    lineas.append("Snapshots: " + avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS)))
     salud = avisador.leer_json(avisador.DISCOS)
     lineas.append("Salud (SMART): " + avisador.resumen_discos(salud))
     for d in salud.get("discos", []):

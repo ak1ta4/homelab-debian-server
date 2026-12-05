@@ -21,6 +21,12 @@ if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
   install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
     /etc/systemd/system/
 fi
+if [ -d /usr/local/lib/homelab-snapshots ]; then  # snapshots
+  install -m 755 "$raiz/snapshots/snapshots.py" /usr/local/lib/homelab-snapshots/
+  install -m 644 "$raiz/snapshots/btrbk.conf" /etc/homelab/btrbk.conf
+  install -m 644 "$raiz"/snapshots/homelab-snapshots.service "$raiz"/snapshots/homelab-snapshots.timer \
+    /etc/systemd/system/
+fi
 if [ -d /usr/local/lib/homelab-antivirus ]; then  # 5.7
   install -m 755 "$raiz/antivirus/antivirus.py" /usr/local/lib/homelab-antivirus/
   install -m 644 "$raiz"/antivirus/homelab-antivirus.service "$raiz"/antivirus/homelab-antivirus.timer \
@@ -59,5 +65,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|informe'
+systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|informe'
 echo "HECHO: scripts y unidades al día."

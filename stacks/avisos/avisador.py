@@ -31,6 +31,7 @@ COPIA_VIEJA = 36 * 3600
 AIDE = "/var/lib/homelab-aide/resultado.json"
 DISCOS = "/var/lib/homelab-discos/resultado.json"
 ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
+SNAPSHOTS = "/var/lib/homelab-snapshots/resultado.json"
 TEMP_DISCO = 70
 DESGASTE = 80
 
@@ -163,6 +164,13 @@ def problemas(conf):
                                  f"(revisa {cod('clamav-freshclam')})",
                                  "Las firmas del antivirus vuelven a estar al día"]
 
+    # Snapshots del disco de datos (btrbk). Si falla, ya avisa "Servicio fallido".
+    sn = leer_json(SNAPSHOTS)
+    if sn and time.time() - sn.get("hora", 0) > 3 * 3600:
+        p["snapshots"] = ["No se hacen snapshots del disco de datos desde hace "
+                          f"{int((time.time() - sn['hora']) / 3600)} h",
+                          "Vuelven a hacerse snapshots del disco de datos"]
+
     # Salud de los discos (SMART).
     salud = leer_json(DISCOS)
     for d in salud.get("discos", []):
@@ -252,6 +260,18 @@ def resumen_antivirus(av):
                   if av.get("n_infectados") else "nada")
     hora = time.strftime("%H:%M", time.localtime(av["hora"]))
     return f"{hora}, {modo} ({av.get('archivos', 0)} archivos): {encontrado}"
+
+
+def resumen_snapshots(sn):
+    """Cuántos snapshots hay de cada subvolumen y el último."""
+    if not sn:
+        return "todavía no hay"
+    partes = []
+    for nombre, s in sorted(sn.get("subvolumenes", {}).items()):
+        u = s.get("ultimo", "")
+        ultimo = f"{u[6:8]}/{u[4:6]} {u[9:11]}:{u[11:13]}" if len(u) >= 13 else "?"
+        partes.append(f"{nombre} {s['n']} (último {ultimo})")
+    return ("FALLA · " if not sn.get("ok") else "") + (" · ".join(partes) or "ninguno")
 
 
 def problemas_disco(d):
