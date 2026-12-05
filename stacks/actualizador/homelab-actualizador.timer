@@ -1,6 +1,6 @@
 # Homelab: los contenedores se actualizan a las 6:30, antes de apt (7:00-8:00,
-# que espera si esto no ha terminado) y del informe (9:00). Si el servidor estaba apagado, espera a la noche
-# siguiente: actualizar de día cortaría los servicios mientras se usan.
+# que espera si esto no ha terminado) y del informe (9:00). Si el servidor
+# estaba apagado, espera a la noche siguiente: actualizar de día cortaría los servicios mientras se usan.
 [Unit]
 Description=Homelab: actualizar contenedores a las 6:30
 

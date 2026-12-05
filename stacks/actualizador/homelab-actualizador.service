@@ -5,7 +5,9 @@
 [Unit]
 Description=Homelab: actualizar contenedores con vuelta atrás
 Wants=network-online.target
-After=network-online.target docker.service
+# Si la copia de las 3:00 (Fase 6) no ha terminado, espera: así no copia
+# datos a medio cambiar.
+After=network-online.target docker.service homelab-copias.service
 
 [Service]
 Type=oneshot
