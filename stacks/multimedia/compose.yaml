@@ -3,7 +3,8 @@
 # "non-root"), con el usuario `multimedia`. Sin read_only: linuxserver no da
 # soporte a los dos modos a la vez (lo avisa al arrancar).
 # Sin puertos publicados: se llega solo desde la red interna `multimedia`
-# (y desde el propio servidor). Los paneles para la LAN y la tailnet, más
+# y desde el propio servidor, por la IP fija de cada uno (por ejemplo, con
+# el navegador del escritorio, por Moonlight). Los paneles para la LAN y la tailnet, más
 # adelante, con el dueño (firewall). Los valores de este equipo, en .env.
 name: multimedia
 
@@ -27,6 +28,9 @@ services:
   qbittorrent:
     <<: *endurecido
     container_name: qbittorrent
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.13  # fija: el panel, en http://172.30.0.13:8080
     image: docker.io/linuxserver/qbittorrent:5.3.1@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
     stop_grace_period: 2m
     volumes:
@@ -37,6 +41,9 @@ services:
   prowlarr:
     <<: *endurecido
     container_name: prowlarr
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.10  # fija: el panel, en http://172.30.0.10:9696
     image: docker.io/linuxserver/prowlarr:3.1.0@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
     environment:
       <<: *entorno
@@ -49,6 +56,9 @@ services:
   radarr:
     <<: *endurecido
     container_name: radarr
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.11  # fija: el panel, en http://172.30.0.11:7878
     image: docker.io/linuxserver/radarr:7.0.3@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b
     environment:
       <<: *entorno
@@ -64,6 +74,9 @@ services:
   sonarr:
     <<: *endurecido
     container_name: sonarr
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.12  # fija: el panel, en http://172.30.0.12:8989
     image: docker.io/linuxserver/sonarr:4.0.20@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535
     environment:
       <<: *entorno
