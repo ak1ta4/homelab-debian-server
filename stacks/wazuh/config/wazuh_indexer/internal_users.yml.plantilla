@@ -1,0 +1,19 @@
+---
+# Homelab: usuarios internos del indexer de Wazuh. Plantilla: instalar.sh pone
+# los hashes (bcrypt) de las contraseñas generadas en /srv/wazuh/.env.
+# Del original de wazuh-docker v4.14.11 solo quedan admin y kibanaserver: los
+# usuarios de demostración (kibanaro, logstash, readall, snapshotrestore) traen
+# contraseñas por defecto conocidas.
+_meta:
+  type: "internalusers"
+  config_version: 2
+admin:
+  hash: "@HASH_ADMIN@"
+  reserved: true
+  backend_roles:
+  - "admin"
+  description: "Administrador (el dueño entra con este)"
+kibanaserver:
+  hash: "@HASH_KIBANASERVER@"
+  reserved: true
+  description: "Usuario interno del dashboard"
