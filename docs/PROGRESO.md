@@ -314,6 +314,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
 - **Coordinación entre agentes** (2026-12-05, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
+  - `main` sin protección de rama en GitHub, por decisión del dueño (2026-12-05): solo escriben su cuenta y la clave de despliegue del servidor, y no autorizará a nadie más. Así el servidor sigue subiendo directo con `git am`. Si se vuelve a plantear, las reglas sin efecto en el flujo serían bloquear los force push y el borrado de `main`.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
 ## Pendiente de verificar
