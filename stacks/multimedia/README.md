@@ -6,7 +6,7 @@ La guía completa, con el porqué, está en [`docs/05-servicios/10-multimedia.md
 
 ## Archivos
 
-- [`compose.yaml`](compose.yaml): va en `/srv/multimedia/`. Cuatro contenedores con el usuario `multimedia`, en solo lectura, sin capacidades y con `no-new-privileges`. **Sin puertos publicados.**
+- [`compose.yaml`](compose.yaml): va en `/srv/multimedia/`. Cuatro contenedores con el usuario `multimedia` (modo non-root de linuxserver), sin capacidades y con `no-new-privileges`. **Sin puertos publicados.**
 - [`.env.example`](.env.example): `/srv/multimedia/.env` (root, `600`) con el UID y GID de `multimedia` y las claves de API. Lo crea `instalar.sh`.
 - [`qBittorrent.conf`](qBittorrent.conf): configuración inicial: sin UPnP ni NAT-PMP, y sin contraseña solo desde la red interna `multimedia`.
 - [`instalar.sh`](instalar.sh): usuario, carpetas, `.env`, arranque y conexión.

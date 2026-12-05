@@ -1,6 +1,7 @@
 # Homelab: catálogo y descargas para Jellyfin (Fase 5, multimedia).
-# qBittorrent, Prowlarr, Radarr y Sonarr de linuxserver.io, sin root y en solo
-# lectura (sus modos "non-root" y "read-only"), con el usuario `multimedia`.
+# qBittorrent, Prowlarr, Radarr y Sonarr de linuxserver.io, sin root (su modo
+# "non-root"), con el usuario `multimedia`. Sin read_only: linuxserver no da
+# soporte a los dos modos a la vez (lo avisa al arrancar).
 # Sin puertos publicados: se llega solo desde la red interna `multimedia`
 # (y desde el propio servidor). Los paneles para la LAN y la tailnet, más
 # adelante, con el dueño (firewall). Los valores de este equipo, en .env.
@@ -8,7 +9,7 @@ name: multimedia
 
 x-endurecido: &endurecido
   user: "${MM_UID}:${MM_GID}"
-  read_only: true
+  # /run propio: lo pide el modo non-root para usar no-new-privileges.
   tmpfs:
     - /run:uid=${MM_UID},gid=${MM_GID},exec
     - /tmp:uid=${MM_UID},gid=${MM_GID}

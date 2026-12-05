@@ -148,7 +148,8 @@ def prowlarr(clave, claves):
         campo(item, "baseUrl", f"http://{app.lower()}:{puerto}")
         campo(item, "apiKey", claves[app.upper() + "_API"])
         pedir("POST", f"{base}/applications", clave, item)
-    pedir("POST", f"{base}/command", clave, {"name": "ApplicationIndexerSync"})
+    if not apps:
+        pedir("POST", f"{base}/command", clave, {"name": "ApplicationIndexerSync"})
     estado = pedir("GET", f"{base}/system/status", clave)
     print(f"Prowlarr {estado['version']}: Internet Archive, sincronizado con Radarr y Sonarr")
 
@@ -160,10 +161,13 @@ def main():
     radarr_castellano(claves["RADARR_API"])
     starr("sonarr", claves["SONARR_API"], "/data/Series", ("tvCategory", "series"))
     prowlarr(claves["PROWLARR_API"], claves)
-    # Que Radarr y Sonarr ya tienen el indexador de Prowlarr.
-    time.sleep(10)
+    # Que Radarr y Sonarr ya tienen el indexador de Prowlarr (tarda unos segundos).
     for nombre in ("radarr", "sonarr"):
-        indexadores = pedir("GET", url(nombre, "/api/v3/indexer"), claves[nombre.upper() + "_API"])
+        for _ in range(24):
+            indexadores = pedir("GET", url(nombre, "/api/v3/indexer"), claves[nombre.upper() + "_API"])
+            if indexadores:
+                break
+            time.sleep(5)
         print(f"{nombre.capitalize()}: indexadores {[i['name'] for i in indexadores]}")
         if not indexadores:
             sys.exit(f"{nombre} no recibió el indexador de Prowlarr")
