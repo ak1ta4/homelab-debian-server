@@ -11,7 +11,7 @@
 - **Radarr** (películas) y **Sonarr** (series) buscan, eligen la versión, la mandan a **qBittorrent** y, al terminar, la enlazan en la biblioteca con el nombre que espera Jellyfin.
 - Todo en Docker, **sin puertos publicados**, sin VPN y sin abrir nada en el router (lo decidió el dueño):
   - qBittorrent **sin UPnP ni NAT-PMP**, así que no abre puertos en el router por su cuenta. Descarga en modo pasivo;
-  - los paneles solo se alcanzan desde el propio servidor hasta que se abran a la LAN y la tailnet con el dueño (4.3).
+  - los paneles solo se alcanzan desde el propio servidor hasta que se abran a la LAN y la tailnet con el dueño (4.3 y 4.4).
 - Contenedores con el usuario `multimedia`, sin capacidades y con `no-new-privileges`.
 - Decisión y alternativas: [ADR 0021](../decisiones/0021-catalogo-y-descargas.md).
 
@@ -51,16 +51,29 @@ sudo bash /opt/homelab/stacks/multimedia/instalar.sh
 
 En Prowlarr, **Indexers → Add Indexer**. Cada uno que se añade pasa solo a Radarr y Sonarr. Qué fuentes se usan es decisión y responsabilidad del dueño, y no se recogen en el repositorio.
 
-Para pedir: con el panel (4.3), desde la web de Radarr y Sonarr; con Seerr (4.4), desde el móvil o la tele.
+Para pedir: desde la web de Radarr y Sonarr (4.3); con Seerr (4.5), desde el móvil o la tele.
 
-### 4.3 Paneles para la LAN y la tailnet (con el dueño)
+### 4.3 Entrar en los paneles desde el escritorio del servidor
+
+Sin tocar el firewall ni SSH (que tiene los túneles desactivados): con Moonlight al escritorio del servidor y su navegador.
+
+| Panel | Dirección |
+|---|---|
+| Prowlarr | `http://172.30.0.10:9696` |
+| Radarr | `http://172.30.0.11:7878` |
+| Sonarr | `http://172.30.0.12:8989` |
+| qBittorrent | `http://172.30.0.13:8080` (sin contraseña desde el propio servidor) |
+
+**La primera vez**, Prowlarr, Radarr y Sonarr enseñan **Authentication Required**: elegir **Forms (Login Page)**, poner usuario y contraseña y guardarlos en Bitwarden. Hasta ese momento, el panel está abierto para quien llegue a él, que solo es el propio servidor.
+
+### 4.4 Paneles para la LAN y la tailnet (con el dueño)
 
 **Pendiente:** es firewall, así que se hace con el dueño delante. Igual que con el resto de servicios:
 1. Publicar cada panel y abrirlo solo para `<RED_LAN>` y la tailnet en `DOCKER-USER`, y añadirlo a la política de Tailscale.
-2. **Crear el usuario y la contraseña de cada panel** la primera vez que se abra (Radarr, Sonarr y Prowlarr lo piden; en qBittorrent, en **Herramientas → Opciones → Web UI**). Las pone el dueño y van a Bitwarden.
+2. Si no se hizo en 4.3, crear el usuario y la contraseña de cada panel. En qBittorrent, en **Herramientas → Opciones → Web UI**: desde fuera de la red `multimedia` pide contraseña.
 3. Tarjetas en Homepage.
 
-### 4.4 Seerr y la tele (con el dueño)
+### 4.5 Seerr y la tele (con el dueño)
 
 **Pendiente:**
 1. Seerr (v3.5.2) conectado a Jellyfin. Su asistente pide entrar con la cuenta de administrador de Jellyfin, así que lo hace el dueño.
@@ -81,13 +94,14 @@ Para pedir: con el panel (4.3), desde la web de Radarr y Sonarr; con Seerr (4.4)
 - Después de la prueba, Internet Archive se quitó a petición del dueño: Prowlarr queda sin indexadores.
 - **Ajustes que sacó la prueba, ya hechos:** el renombrado al importar estaba desactivado, y qBittorrent guardaba en `descargas/` en vez de en la carpeta de cada categoría (faltaba la gestión automática).
 - [ ] Que Jellyfin la muestre (el dueño, en la tele).
-- [ ] Los paneles desde la LAN (4.3), Seerr y la tele (4.4).
+- [ ] Los paneles desde la LAN (4.4), Seerr y la tele (4.5).
 - [ ] Mirar en el router que no hay puertos nuevos: UPnP está desactivado en qBittorrent, pero se confirma con el dueño.
 
 ## 6. Errores frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
+| El panel pide usuario y no hay ninguno | `__AUTH__METHOD: Forms` en el compose se salta el asistente que lo crea | Solo `__AUTH__REQUIRED: Enabled`; el método y el usuario, en el asistente |
 | Al arrancar: "read-only and as a non-root user: not supported" | linuxserver no da soporte a los dos modos a la vez | Solo non-root (`user:`), sin `read_only` |
 | Radarr o Sonarr sin un indexador recién añadido | Prowlarr sincroniza unos segundos después | Esperar, o **System → Tasks → Application Indexer Sync** en Prowlarr |
 | Prowlarr: `409 Conflict` al sincronizar con Radarr | El indexador ya estaba (sincronización repetida) | Nada |

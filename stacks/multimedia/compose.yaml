@@ -48,7 +48,6 @@ services:
     environment:
       <<: *entorno
       PROWLARR__AUTH__APIKEY: ${PROWLARR_API}
-      PROWLARR__AUTH__METHOD: Forms
       PROWLARR__AUTH__REQUIRED: Enabled
     volumes:
       - ./prowlarr:/config
@@ -63,7 +62,6 @@ services:
     environment:
       <<: *entorno
       RADARR__AUTH__APIKEY: ${RADARR_API}
-      RADARR__AUTH__METHOD: Forms
       RADARR__AUTH__REQUIRED: Enabled
     volumes:
       - ./radarr:/config
@@ -81,7 +79,6 @@ services:
     environment:
       <<: *entorno
       SONARR__AUTH__APIKEY: ${SONARR_API}
-      SONARR__AUTH__METHOD: Forms
       SONARR__AUTH__REQUIRED: Enabled
     volumes:
       - ./sonarr:/config
