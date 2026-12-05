@@ -1,8 +1,13 @@
 # Fase 5, paso 9: detección con Suricata y Wazuh
 
-> **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open. Wazuh: pendiente.
+> **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open, Wazuh 4.14.11 (manager, indexer, dashboard y agente).
 
-**Estado:** paso 1 (Suricata) hecho el 2026-12-05. El resto, según el plan aprobado por el dueño ese día: Wazuh de un solo nodo con la memoria limitada, su agente en el servidor, ClamAV y AIDE en el panel, sin respuesta activa y el panel solo para la LAN y la tailnet.
+**Estado (2026-12-05):**
+- Hecho: Suricata (paso 1), Wazuh en local (paso 2) y su agente en el servidor (paso 3). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
+- Pendiente:
+  - ClamAV en el panel (paso 4);
+  - Telegram y el panel en la LAN y la tailnet con el firewall, con el dueño (paso 5);
+  - la retención de 30 días y las copias (paso 6).
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -102,6 +107,75 @@ sudo tail -f /srv/suricata/log/eve.json | jq -c 'select(.event_type=="alert") | 
 cat /var/lib/homelab-suricata/resultado.json
 ```
 
+### 4.4 Wazuh en local (paso 2)
+
+```bash
+sudo bash /opt/homelab/stacks/wazuh/instalar.sh
+```
+Basado en `wazuh-docker` v4.14.11 (un solo nodo), con estos cambios:
+
+| De serie | Aquí |
+|---|---|
+| Publica el indexer (9200), la API (55000), syslog (514/udp) y el panel (443) en todas las interfaces | Nada fuera de `127.0.0.1`: el panel en `127.0.0.1:8443` y los puertos del agente (1514 y 1515) |
+| Contraseñas por defecto escritas en el compose (`admin` / `SecretPassword`...) | Aleatorias, en `/srv/wazuh/.env` (600, solo root). Los hashes se hacen en Python, sin que la contraseña salga en `ps` |
+| Cuatro usuarios de demostración en el indexer con contraseñas conocidas | Solo `admin` y `kibanaserver` |
+| Sin límites de memoria | Indexer 2 GB (con 1 GB de *heap*), manager 2 GB y dashboard 1 GB |
+| Etiquetas | Fijadas por digest |
+
+**Resultado:** cinco líneas `BIEN`:
+- el panel entra con la contraseña nueva;
+- la de serie no entra (401);
+- solo `admin` y `kibanaserver`;
+- sin respuesta activa;
+- ningún puerto fuera de `127.0.0.1`.
+
+Se puede repetir: no cambia ni contraseñas ni certificados que ya existan.
+
+### 4.5 El agente en el servidor (paso 3)
+
+```bash
+sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
+```
+1. Repositorio oficial de Wazuh. Comprueba que la clave es la de firma de Wazuh (huella `0DCF CA55 47B1 9D2A 6099 5060 96B3 EE5F 2911 1145`).
+2. Instala `wazuh-agent` en la **misma versión que el manager**, la retiene (`apt-mark hold`) y desactiva el repositorio, como recomienda Wazuh.
+3. **Respuesta activa desactivada también en el agente** (la suya viene activada de serie).
+4. Añade un bloque propio (`agente.conf`) para leer el `eve.json` de Suricata. El journal (SSH, sudo, Docker y los servicios) y `dpkg` ya los lee de serie. También trae de serie: integridad de archivos (FIM), CIS de Debian 13 (SCA), inventario y vulnerabilidades.
+5. **Pruebas reales**, después de que el agente termine su primer escaneo:
+   - un intento de SSH falso escrito en el journal con `logger`, sin tocar SSH;
+   - la regla 9000001 de Suricata;
+   - un archivo nuevo en `/etc/homelab`.
+
+   **Resultado:** las tres llegan al indexer como alertas (`BIEN`).
+
+### 4.6 Entrar al panel
+
+1. Entra al escritorio del servidor con Moonlight y abre Firefox en:
+   ```
+   https://127.0.0.1:8443
+   ```
+   El certificado es propio: Firefox avisa la primera vez. Acepta el riesgo para esa dirección.
+2. Usuario `admin`. La contraseña la lees en una terminal del servidor:
+   ```bash
+   sudo grep WAZUH_INDEXER_PASSWORD /srv/wazuh/.env
+   ```
+   Guárdala en Bitwarden.
+3. Lo primero que verás:
+   - **Threat Hunting**: todas las alertas;
+   - **File Integrity Monitoring**;
+   - **Configuration Assessment** (la puntuación CIS de Debian 13);
+   - **Vulnerability Detection**;
+   - y Suricata dentro de las alertas, con el grupo `ids`.
+
+   El agente se llama `servidor`. El `wazuh.manager` es el propio contenedor y usa otra política CIS, porque su base es otra distribución.
+
+Para cambiar una contraseña, sigue la [guía oficial para Docker](https://documentation.wazuh.com/current/deployment-options/docker/changing-default-password.html):
+1. el hash nuevo en `internal_users.yml`;
+2. el valor en `.env`;
+3. recrear los contenedores;
+4. `securityadmin.sh` en el indexer.
+
+**Actualizar Wazuh es a mano:** el manager, el indexer, el dashboard y el agente van a la par, y el agente nunca por delante del manager.
+
 ## 5. Verificación
 
 - `PRUEBA BIEN` en el instalador: la regla 9000001 salta con tráfico real de `eno1`.
@@ -110,6 +184,9 @@ cat /var/lib/homelab-suricata/resultado.json
 - El proceso corre como `homelab-suricata` (`docker top suricata`), con unos 450 MB.
 - El actualizador lee la versión (8.0.8, al día) y su prueba por el socket acierta cuando debe y falla cuando debe.
 - Fila **Red (Suricata)** en el informe y en `/seguridad`.
+- Wazuh: los cinco `BIEN` del instalador, la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
+- Agente: `agent_control -l` en el manager lo da `Active`, y las tres pruebas reales llegan al indexer.
+- **Memoria** al terminar: Wazuh unos 2,3 GB, el agente unos 380 MB. **Sin procesos muertos**, pero la swap pasó de 0,5 a 4,3 GB: el arranque de Wazuh coincidió con el primer análisis completo del antivirus. Hay que vigilarla los próximos días.
 
 ## 6. Errores frecuentes
 
@@ -119,6 +196,8 @@ cat /var/lib/homelab-suricata/resultado.json
 | `Variable "EXTERNAL_NET" is not defined` | Un valor suelto en `homelab.yaml`: `--include` reemplaza su bloque entero | Los valores sueltos, con `--set` |
 | La prueba con `testmynids.org` no da alerta | El dominio está aparcado y ya no devuelve el texto de prueba | La regla propia 9000001 |
 | Tras el instalador, `reglas.sh` da "Permission denied" | Reglas bajadas como root | El instalador devuelve las carpetas a `homelab-suricata` |
+| Las pruebas del agente no llegan nada más instalarlo | Al conectarse, el agente se reinicia solo para aplicar la configuración del manager, y su primer escaneo de integridad toma de base lo que haya | El instalador espera a que termine el primer escaneo |
+| `pkill -f instalar-agente` corta la propia orden | `-f` también encuentra la línea de órdenes que lo lanza | Buscar el PID con `pgrep` y matar ese |
 | gitleaks bloquea el `HOME_NET` con la red privada de clase C | La regla de IPs de la casa no distingue rangos genéricos | No escribir ese rango: el `HOME_NET` de la imagen ya lo incluye |
 
 ## 7. Cómo revertirlo
@@ -134,10 +213,27 @@ sudo rm /etc/systemd/system/homelab-suricata-* /etc/logrotate.d/homelab-suricata
 ```
 Borrar `/srv/suricata` (configuración, reglas y registros) es borrar datos: con confirmación del dueño.
 
+Agente de Wazuh:
+```bash
+sudo systemctl disable --now wazuh-agent
+```
+```bash
+sudo apt-mark unhold wazuh-agent && sudo apt purge wazuh-agent
+```
+```bash
+sudo rm /etc/apt/sources.list.d/wazuh.list /usr/share/keyrings/wazuh.gpg
+```
+Wazuh (deja sus datos en volúmenes de Docker):
+```bash
+sudo docker compose -f /srv/wazuh/compose.yaml down
+```
+Borrar los volúmenes (`down -v`) o `/srv/wazuh` es borrar datos: con confirmación del dueño.
+
 ## 8. Seguridad
 
 - Suricata analiza tráfico hostil: ha tenido fallos. Por eso va actualizado (8.x), sin root y con lo justo, aunque con la red del servidor (la necesita para capturar).
 - No ve dentro de lo cifrado (HTTPS, WireGuard): ve a quién se conecta, el nombre (SNI), DNS y el tráfico sin cifrar.
+- Wazuh: contraseñas propias y fuera del repositorio, sin usuarios de demostración, nada publicado fuera de `127.0.0.1` y **sin respuesta activa** ni en el manager ni en el agente. El agente corre como root (lo necesita para vigilar el sistema); viene de un repositorio de terceros firmado, con la versión fijada.
 - `eve.json` guarda IPs y nombres de dominio de la casa: se queda en el servidor, en `/srv/suricata/log` (solo su usuario), 14 días.
 
 ## 9. Para la entrevista
