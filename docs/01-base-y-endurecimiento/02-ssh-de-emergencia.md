@@ -541,6 +541,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys
 | En el registro, conexiones del iPhone cada 5 segundos como `<USUARIO_ADMIN>` | El servidor de ServerCat se quedó con tu usuario | Cambiar **User** a `servercat` en la app; cerrarla del todo antes de desbloquear |
 | Termius: `Partial success` y después `end of file`; en el servidor, `Timeout before authentication` | Pasaron los 30 segundos de `LoginGraceTime` sin que llegara el código | Copiar el código **antes** de conectar y pegarlo (4.14) |
 | Termius: `Too many authentication failures` nada más conectar | El botón **Start over** reintenta sin ofrecer bien la clave | Cerrar la ventana y tocar el host |
+| Termius no conecta ni por la IP de casa ni por la de Tailscale (2026-12-05) | Por la de casa, rechazo a propósito: en el servidor, `correct key but not from a permitted host`, porque la clave del iPhone solo vale desde la tailnet (`from="100.64.0.0/10"`). Por la de Tailscale no llega nada: la VPN del iPhone estaba desconectada (`tailscale status` lo da `offline`) | Activar Tailscale en el iPhone y conectar a la IP o al nombre de la tailnet. No hace falta cambiar nada en el servidor |
 | Tras "Copy SSH key to server", la clave del iPhone sale en tu `authorized_keys` | Ese botón da un comando que autoriza la clave en la cuenta que lo ejecuta | Quitar esa línea de tu `~/.ssh/authorized_keys` (con copia) y comprobar con `ssh-keygen -lf` |
 
 ## 7. Cómo revertirlo

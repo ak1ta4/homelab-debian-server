@@ -167,7 +167,7 @@ def candidata(servicio, cfg, forzada=None):
         return actual, publicada, "versión grande: a mano, leyendo las notas"
     dias = (time.time() - datetime.fromisoformat(ultima["published_at"]).timestamp()) / 86400
     if dias < DIAS_MINIMOS:
-        return actual, publicada, f"tiene {int(dias)} días: espera a {DIAS_MINIMOS}"
+        return actual, publicada, f"tiene {int(dias)} día{'' if int(dias) == 1 else 's'}: espera a {DIAS_MINIMOS}"
     if "breaking" in (ultima.get("body") or "").lower():
         return actual, publicada, "sus notas hablan de cambios que rompen: a mano"
     return actual, publicada, None
