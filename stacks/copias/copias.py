@@ -27,6 +27,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 
 ESTADO = "/var/lib/homelab-copias"
@@ -93,16 +94,37 @@ def volcar_sqlite():
                             continue
                     destino = VOLCADOS + ruta
                     os.makedirs(os.path.dirname(destino), mode=0o700, exist_ok=True)
-                    origen = sqlite3.connect(f"file:{ruta}?mode=ro", uri=True, timeout=60)
-                    copia = sqlite3.connect(destino)
-                    with copia:
-                        origen.backup(copia)
-                    origen.close()
-                    copia.close()
+                    volcar(ruta, destino)
                     hechos += 1
                 except (OSError, sqlite3.Error) as e:
                     errores.append(f"{ruta}: {e}")
     return hechos, errores
+
+
+def volcar(ruta, destino):
+    """Copia de SQLite en solo lectura. Si una base en WAL no se deja abrir así
+    (su carpeta es de solo lectura para esta unidad), se copia antes con su
+    -wal a una carpeta temporal y se vuelca desde ahí."""
+    try:
+        origen = sqlite3.connect(f"file:{ruta}?mode=ro", uri=True, timeout=60)
+        origen.execute("select count(*) from sqlite_master")
+    except sqlite3.OperationalError:
+        temporal = tempfile.mkdtemp()
+        for extra in ("", "-wal"):
+            if os.path.exists(ruta + extra):
+                shutil.copy2(ruta + extra, os.path.join(temporal, "base" + extra))
+        origen = sqlite3.connect(os.path.join(temporal, "base"), timeout=60)
+    else:
+        temporal = None
+    copia = sqlite3.connect(destino)
+    try:
+        with copia:
+            origen.backup(copia)
+    finally:
+        origen.close()
+        copia.close()
+        if temporal:
+            shutil.rmtree(temporal, ignore_errors=True)
 
 
 def guardar_paquetes():

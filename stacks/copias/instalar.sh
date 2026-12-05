@@ -57,11 +57,14 @@ CACHE_DIRECTORY=/var/cache/homelab-copias "$lib/copias.py" --comprobar-todo
 
 echo; echo "== 6. Restaurar de verdad y comparar =="
 rm -rf "$prueba"; install -d -m 700 "$prueba"
-foto=$(find /srv/datos/immich/upload /srv/datos/immich/library -type f -size +10k 2>/dev/null | head -1)
+# Una foto: subida a Immich o, si aún no hay, de la biblioteca del PC.
+foto=$(find /srv/datos/immich/upload /srv/datos/immich/library /srv/datos/archivos/pc/imagenes \
+  -type f -size +100k -not -path '*/.immich*' 2>/dev/null | head -1)
 volcado=$(ls -1 /srv/datos/immich/backups/*.sql.gz | tail -1)
 fallos=0
 comparar() {  # repositorio, archivo original, archivo restaurado
-  if [ "$(sha256sum < "$2")" = "$(sha256sum < "$3")" ]; then echo "igual: $2"
+  if [ ! -f "$2" ] || [ ! -f "$3" ]; then echo "FALTA: ${2:-sin archivo}"; fallos=$((fallos + 1))
+  elif [ "$(sha256sum < "$2")" = "$(sha256sum < "$3")" ]; then echo "igual: $2"
   else echo "DISTINTO: $2"; fallos=$((fallos + 1)); fi
 }
 restic -r "$a" restore latest --target "$prueba/a" --include "$foto" --include "$volcado" >/dev/null

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Homelab: pone al día en el servidor los scripts y las unidades de los avisos
-# (D, E y F) y del actualizador (G), y el horario de apt, desde el repositorio
-# revisado. Para después de cada parche que los cambie. No crea usuarios ni
-# toca secretos ni AdGuard.
+# (D, E y F), del actualizador (G) y de las copias (Fase 6), y el horario de
+# apt, desde el repositorio revisado. Para después de cada parche que los
+# cambie. No crea usuarios ni toca secretos ni AdGuard.
 # Ejecutar con: sudo bash /opt/homelab/stacks/avisos/actualizar.sh
 set -eu
 
@@ -15,6 +15,11 @@ ac=$raiz/actualizador
 install -m 755 "$av"/recolector.py "$av"/avisador.py "$av"/bot.py "$av"/informe.py \
   /usr/local/lib/homelab-avisos/
 install -m 755 "$ac/actualizador.py" /usr/local/lib/homelab-actualizador/
+if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
+  install -m 755 "$raiz/copias/copias.py" /usr/local/lib/homelab-copias/
+  install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
+    /etc/systemd/system/
+fi
 for u in "$av"/*.service "$av"/*.timer "$ac"/*.service "$ac"/*.timer; do
   install -m 644 "$u" /etc/systemd/system/
 done
@@ -30,11 +35,12 @@ install -m 644 "$ac/apt-daily-upgrade.service.conf" \
   /etc/systemd/system/apt-daily-upgrade.service.d/homelab.conf
 systemctl daemon-reload
 systemctl restart homelab-actualizador.timer homelab-informe.timer
+systemctl is-enabled --quiet homelab-copias.timer 2>/dev/null && systemctl restart homelab-copias.timer
 if [ "$apt_cambia" = si ]; then
   echo "Cambia el horario de apt: puede actualizar ahora una vez y reiniciar si hace falta."
   systemctl restart apt-daily-upgrade.timer
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'actualizador|apt-daily-upgrade|informe'
+systemctl list-timers --no-pager | grep -E 'copias|actualizador|apt-daily-upgrade|informe'
 echo "HECHO: scripts y unidades al día."

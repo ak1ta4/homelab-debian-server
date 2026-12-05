@@ -26,6 +26,8 @@ ESTADO_ROOT = "/run/homelab-avisos/estado.json"
 PREVIO = "/var/lib/homelab-avisos/previo.json"
 DATOS_VIEJOS = 15 * 60
 ACTUALIZADOR = "/var/lib/homelab-actualizador/resultado.json"
+COPIAS = "/var/lib/homelab-copias/resultado.json"
+COPIA_VIEJA = 36 * 3600
 
 
 def leer_conf():
@@ -109,6 +111,19 @@ def problemas(conf):
                         f"puede estar caído{prueba}: {html.escape(s.get('motivo', '?'))}. "
                         f"{html.escape(s.get('error_vuelta', ''))}", None]
 
+    # Copias de seguridad (Fase 6): aviso si una falló o si la última es vieja.
+    cop = leer_copias()
+    for r in cop.get("repos", []):
+        if not r.get("ok"):
+            p[f"evento:copias:{r['nombre']}:{int(cop['hora'])}"] = [
+                f"La copia de seguridad {cod(r['nombre'])} ({html.escape(r.get('que', ''))}) "
+                f"falló: {html.escape(r.get('error', '?'))}", None]
+    if cop and time.time() - cop.get("hora", 0) > COPIA_VIEJA:
+        horas = int((time.time() - cop["hora"]) / 3600)
+        p["copias"] = [f"La última copia de seguridad es de hace {horas} h: revisa "
+                       f"{cod('homelab-copias.service')}",
+                       "Las copias de seguridad vuelven a estar al día"]
+
     if os.path.exists("/run/reboot-required"):
         try:
             with open("/run/reboot-required.pkgs") as f:
@@ -159,6 +174,48 @@ def problemas(conf):
             "Revisa el pool (Fase 4)",
             "El router vuelve a repartir AdGuard por DHCP"]
     return p
+
+
+def leer_copias():
+    """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
+    try:
+        with open(COPIAS) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def tamano(n):
+    for unidad in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unidad == "TB":
+            return f"{n:.0f} {unidad}" if unidad in ("B", "KB") else \
+                f"{n:.1f} {unidad}".replace(".", ",")
+        n /= 1024
+
+
+def lineas_copias(cop):
+    """La última copia, una línea por repositorio: para el bot y el informe."""
+    if not cop:
+        return ["Todavía no hay copias de seguridad"]
+    hora = time.strftime("%d/%m a las %H:%M", time.localtime(cop["hora"]))
+    minutos = round((cop.get("fin", cop["hora"]) - cop["hora"]) / 60)
+    lineas = [f"Última copia: {hora} ({minutos} min)"]
+    for r in cop.get("repos", []):
+        if r.get("ok"):
+            linea = (f"• {cod(r['nombre'])} ({html.escape(r.get('que', ''))}): "
+                     f"{tamano(r.get('copiado', 0))}, {tamano(r.get('nuevo', 0))} nuevos. "
+                     f"Ocupa {tamano(r.get('ocupa', 0))} en {cod(r.get('repo', '?'))}")
+        else:
+            linea = f"• {cod(r['nombre'])}: FALLÓ: {html.escape(r.get('error', '?'))}"
+        if r.get("aviso"):
+            linea += f". Aviso: {html.escape(r['aviso'])}"
+        if r.get("comprobado"):
+            dia = time.strftime("%d/%m", time.localtime(r["comprobado"]))
+            linea += f". Comprobada el {dia}: {html.escape(r.get('comprobacion') or '?')}"
+        lineas.append(linea)
+    if cop.get("sqlite_errores"):
+        lineas.append(f"SQLite sin volcar: {len(cop['sqlite_errores'])}")
+    return lineas
 
 
 def dns_del_router(conf):

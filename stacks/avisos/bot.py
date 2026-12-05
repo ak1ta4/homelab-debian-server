@@ -39,6 +39,7 @@ ORDENES = {
     "disco": "Espacio de cada disco y errores de btrfs",
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
+    "copias": "La última copia de seguridad de cada disco y cuándo se comprobó",
     "informe": "El informe diario de las 9:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
 }
@@ -345,6 +346,10 @@ def r_red(conf):
     return "\n".join(lineas)
 
 
+def r_copias(conf):
+    return "<b>Copias de seguridad</b>\n" + "\n".join(avisador.lineas_copias(avisador.leer_copias()))
+
+
 def r_informe(conf):
     try:
         with open(INFORME) as f:
@@ -369,6 +374,7 @@ def r_ayuda(conf):
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
               "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "informe": r_informe,
+              "copias": r_copias,
               "ayuda": r_ayuda,
               "start": r_ayuda}
 

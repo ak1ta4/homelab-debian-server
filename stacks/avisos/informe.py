@@ -296,7 +296,8 @@ def informe(conf, guardar):
 
     # --- Problemas de ahora mismo (los mismos que avisa el avisador) ---
     for clave, (texto, _) in avisador.problemas(conf).items():
-        if clave.startswith(("docker:", "unidad:", "btrfs:")) or clave in ("adguard", "recolector"):
+        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:")) \
+                or clave in ("adguard", "recolector", "copias"):
             graves.append(texto)
         elif not clave.startswith(("f2b:", "reinicio", "evento:actualizador:")):
             importantes.append(texto)
@@ -304,8 +305,12 @@ def informe(conf, guardar):
         if pc >= 80:
             (graves if pc >= 90 else importantes).append(
                 f"Disco {cod(punto)} al {num(pc, 0)} %: quedan {gb(libre)} GB")
-    if conf.get("COPIAS", "no") == "no":
+    copias = avisador.leer_copias()
+    if not copias:
         importantes.append("Todavía no hay copias de seguridad (Fase 6)")
+    elif copias.get("sqlite_errores"):
+        importantes.append(f"{len(copias['sqlite_errores'])} bases de datos SQLite no se "
+                           "pudieron volcar para la copia: mira /copias")
     edad = ahora - diario.get("hora", 0)
     if edad > 2 * 3600:
         importantes.append(f"Los datos del registro son de hace {hace(edad)}: "
@@ -419,6 +424,7 @@ def informe(conf, guardar):
     elif nuevas is not None:
         act.append("Contenedores: todos en su última versión")
     partes.append(("Actualizaciones", act))
+    partes.append(("Copias de seguridad", avisador.lineas_copias(copias)))
 
     # --- Red ---
     red = []
