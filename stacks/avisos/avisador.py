@@ -29,6 +29,9 @@ ACTUALIZADOR = "/var/lib/homelab-actualizador/resultado.json"
 COPIAS = "/var/lib/homelab-copias/resultado.json"
 COPIA_VIEJA = 36 * 3600
 AIDE = "/var/lib/homelab-aide/resultado.json"
+DISCOS = "/var/lib/homelab-discos/resultado.json"
+TEMP_DISCO = 70
+DESGASTE = 80
 
 
 def leer_conf():
@@ -141,6 +144,19 @@ def problemas(conf):
                      f"{int((time.time() - aide['hora']) / 3600)} h",
                      "La comprobación de integridad vuelve a hacerse"]
 
+    # Salud de los discos (SMART).
+    salud = leer_json(DISCOS)
+    for d in salud.get("discos", []):
+        fallos = problemas_disco(d)
+        if fallos:
+            p[f"smart:{d['nombre']}"] = [
+                f"Disco {cod(d['nombre'])} ({html.escape(d.get('modelo', '?'))}): " + "; ".join(fallos),
+                f"El disco {cod(d['nombre'])} vuelve a estar bien"]
+    if salud and time.time() - salud.get("hora", 0) > 3 * 3600:
+        p["smart"] = ["La salud de los discos (SMART) no se mira desde hace "
+                      f"{int((time.time() - salud['hora']) / 3600)} h",
+                      "La salud de los discos vuelve a mirarse"]
+
     if os.path.exists("/run/reboot-required"):
         try:
             with open("/run/reboot-required.pkgs") as f:
@@ -204,6 +220,42 @@ def leer_json(ruta):
 def leer_copias():
     """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
     return leer_json(COPIAS)
+
+
+def problemas_disco(d):
+    """Lo que está mal en un disco, según SMART."""
+    if not d.get("ok"):
+        return [html.escape(d.get("error", "no se puede leer"))]
+    fallos = []
+    if d.get("sano") is False:
+        fallos.append("SMART dice que FALLA")
+    if d.get("aviso_critico"):
+        fallos.append(f"aviso crítico del disco ({d['aviso_critico']})")
+    if d.get("errores_medio"):
+        fallos.append(f"{d['errores_medio']} errores de lectura o escritura")
+    if d.get("reserva") is not None and d.get("umbral_reserva") is not None \
+            and d["reserva"] <= d["umbral_reserva"] + 10:
+        fallos.append(f"le queda poca reserva ({d['reserva']} %)")
+    if (d.get("desgaste") or 0) >= DESGASTE:
+        fallos.append(f"gastado al {d['desgaste']} %")
+    if (d.get("temperatura") or 0) >= TEMP_DISCO:
+        fallos.append(f"a {d['temperatura']} °C")
+    return fallos
+
+
+def resumen_discos(salud):
+    """Una línea: cada disco con su estado, temperatura y desgaste."""
+    if not salud:
+        return "todavía no se mira"
+    partes = []
+    for d in salud.get("discos", []):
+        if not d.get("ok"):
+            partes.append(f"{d['nombre']} sin datos")
+            continue
+        estado = "MAL" if problemas_disco(d) else "bien"
+        extra = f", {d['desgaste']} % gastado" if d.get("desgaste") is not None else ""
+        partes.append(f"{d['nombre']} {estado} ({d.get('temperatura', '?')} °C{extra})")
+    return " · ".join(partes)
 
 
 def resumen_aide(aide):

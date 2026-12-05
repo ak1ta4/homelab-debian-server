@@ -1,0 +1,29 @@
+# Homelab: salud de los discos con SMART, cada hora. Root, porque smartctl
+# habla con el disco directamente; sin red y sin escribir nada más que su
+# estado. El resultado lo leen el avisador, el informe y /disco del bot.
+[Unit]
+Description=Homelab: salud de los discos (SMART)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-discos/salud.py
+TimeoutStartSec=10min
+StateDirectory=homelab-discos
+StateDirectoryMode=0755
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
