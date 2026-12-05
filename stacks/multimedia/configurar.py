@@ -8,7 +8,6 @@ muestra. Se puede repetir: lo que ya existe no se duplica.
 
 import json
 import subprocess
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -140,11 +139,7 @@ def radarr_castellano(clave):
 def prowlarr(clave, claves):
     esperar("prowlarr", "/api/v1/system/status", clave)
     base = url("prowlarr", "/api/v1")
-    if not any(i.get("definitionName") == "internetarchive" for i in pedir("GET", f"{base}/indexer", clave)):
-        item = next(s for s in pedir("GET", f"{base}/indexer/schema", clave)
-                    if s.get("definitionName") == "internetarchive")
-        item.update(name="Internet Archive", enable=True, appProfileId=1)
-        pedir("POST", f"{base}/indexer", clave, item)
+    # Sin indexadores de serie: los añade el dueño en Prowlarr (Indexers → Add).
     apps = {a["implementation"] for a in pedir("GET", f"{base}/applications", clave)}
     for app, puerto in (("Radarr", 7878), ("Sonarr", 8989)):
         if app in apps:
@@ -156,10 +151,9 @@ def prowlarr(clave, claves):
         campo(item, "baseUrl", f"http://{app.lower()}:{puerto}")
         campo(item, "apiKey", claves[app.upper() + "_API"])
         pedir("POST", f"{base}/applications", clave, item)
-    if not apps:
-        pedir("POST", f"{base}/command", clave, {"name": "ApplicationIndexerSync"})
     estado = pedir("GET", f"{base}/system/status", clave)
-    print(f"Prowlarr {estado['version']}: Internet Archive, sincronizado con Radarr y Sonarr")
+    n = len(pedir("GET", f"{base}/indexer", clave))
+    print(f"Prowlarr {estado['version']}: conectado a Radarr y Sonarr; {n} indexadores")
 
 
 def main():
@@ -169,16 +163,11 @@ def main():
     radarr_castellano(claves["RADARR_API"])
     starr("sonarr", claves["SONARR_API"], "/data/Series", ("tvCategory", "series"))
     prowlarr(claves["PROWLARR_API"], claves)
-    # Que Radarr y Sonarr ya tienen el indexador de Prowlarr (tarda unos segundos).
-    for nombre in ("radarr", "sonarr"):
-        for _ in range(24):
-            indexadores = pedir("GET", url(nombre, "/api/v3/indexer"), claves[nombre.upper() + "_API"])
-            if indexadores:
-                break
-            time.sleep(5)
-        print(f"{nombre.capitalize()}: indexadores {[i['name'] for i in indexadores]}")
-        if not indexadores:
-            sys.exit(f"{nombre} no recibió el indexador de Prowlarr")
+    # Que Prowlarr llega a Radarr y Sonarr (su prueba de conexión).
+    base = url("prowlarr", "/api/v1")
+    for app in pedir("GET", f"{base}/applications", claves["PROWLARR_API"]):
+        pedir("POST", f"{base}/applications/test", claves["PROWLARR_API"], app)
+        print(f"Prowlarr llega a {app['name']}")
 
 
 if __name__ == "__main__":

@@ -37,6 +37,14 @@
 | Jellyfin | `compose.yaml` (`12.4`) | `config/` | `/health` dice `Healthy` | 20 min |
 | AdGuard | `compose.yaml` (con digest) | `conf/` y `work/` | resuelve `example.com` y HTTP en `:3000` | 3 min |
 | Immich | `IMMICH_VERSION` en `.env` | la carpeta de Postgres | `/api/server/ping` dice `pong` | 15 min |
+| Álbumes de Immich (desde el 2026-12-05) | `compose.yaml` de Immich (con digest) | ninguno | Immich sigue diciendo `pong` | 2 min |
+| qBittorrent (desde el 2026-12-05) | `compose.yaml` de multimedia (con digest) | `qbittorrent/` | `/api/v2/app/version` por su IP interna | 3 min |
+| Prowlarr, Radarr y Sonarr (desde el 2026-12-05) | `compose.yaml` de multimedia (con digest) | su carpeta | `/ping` dice `OK`, por su IP interna | 5 min |
+
+**Varias entradas en un mismo compose** (2026-12-05):
+- cada entrada dice su carpeta (`carpeta`) y qué contenedores para y arranca (`servicios`). Así, actualizar los álbumes no para Immich, y cada pieza de multimedia va por separado;
+- las que no publican puertos se prueban por la IP interna del contenedor (`{ip:radarr}`);
+- la versión sale del proyecto (Radarr, Sonarr, Prowlarr, qBittorrent) y la imagen, de linuxserver.io con la etiqueta `X.Y.Z`. qBittorrent publica `release-X.Y.Z`: se quita el prefijo.
 
 Además, todos los contenedores del servicio tienen que estar en marcha y, si tienen comprobación de salud, `healthy`. Vale cualquier respuesta HTTP por debajo de 500: una página de acceso también demuestra que el servicio está vivo. A los 5 minutos se repite todo y se mira que ningún contenedor se haya reiniciado.
 

@@ -327,9 +327,9 @@ Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 00
 
 - qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 de linuxserver.io, sin root (`multimedia`), sin capacidades y **sin puertos publicados**. qBittorrent sin UPnP ni NAT-PMP.
 - Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
-- De serie, solo Internet Archive.
-- **Comprobado:** búsqueda en Internet Archive (79 resultados) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
-- **Pendiente, con el dueño:** los paneles para la LAN y la tailnet (firewall) con sus contraseñas, Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router y meter las imágenes en el actualizador.
+- Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. Los añade él.
+- **Comprobado:** búsqueda en Internet Archive (79 resultados, antes de quitarlo) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
+- **Pendiente, con el dueño:** los paneles para la LAN y la tailnet (firewall) con sus contraseñas, Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
 
 ## Mantenimiento
 

@@ -23,12 +23,12 @@ El dueño quiere un catálogo amplio y pedir desde la tele que el servidor desca
 - **Sin puertos publicados** y qBittorrent **sin UPnP ni NAT-PMP**: descarga en modo pasivo. Los paneles se abren a la LAN y la tailnet más adelante, con el dueño.
 - **Descargas dentro del subvolumen Videos**, y Radarr y Sonarr con un solo montaje `/data`, para enlazar en vez de copiar.
 - **Compartir hasta ratio 1 o 7 días**, y subida limitada a 2 MiB/s.
-- **Fuentes:** de serie, solo **Internet Archive**. El agente no busca, recomienda ni configura sitios que repartan copias sin permiso. Si el dueño añade otros, es su decisión y su responsabilidad, y no se recogen en el repositorio.
+- **Fuentes:** sin indexadores de serie. Se probó con Internet Archive y se quitó a petición del dueño. El agente no busca, recomienda ni configura sitios que repartan copias sin permiso. Los que añada el dueño son su decisión y su responsabilidad, y no se recogen en el repositorio.
 
 ## Consecuencias
 
 - Funciona de punta a punta con fuentes legales (probado con una película de dominio público).
-- **Con solo fuentes legales, un catálogo amplio de series actuales en castellano no es viable.** Las piezas funcionan igual con cualquier fuente.
+- Las piezas funcionan igual con cualquier fuente que añada el dueño.
 - **Sin VPN**, la IP de casa es visible para el resto del torrent y para el proveedor.
-- Cuatro servicios más con historial de fallos de seguridad: sin exponer y, cuando se pueda, en el actualizador automático.
+- Cuatro servicios más con historial de fallos de seguridad: sin exponer y en el actualizador automático.
 - Lo que se descarga no va en las copias: se puede volver a conseguir. La configuración de `/srv/multimedia` sí.
