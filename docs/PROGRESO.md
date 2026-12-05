@@ -321,6 +321,16 @@ Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020
 - **Comprobado:** cambios a propósito en `/etc/homelab` (otros) y en `/root/.ssh` (crítico); un archivo sin commit en `/opt/homelab` (otros); un cambio crítico simulado da el aviso grave, sin enviarlo.
 - Pendiente: la primera comprobación con actualizaciones de apt de por medio.
 
+### 5.10 Catálogo y descargas para Jellyfin (piezas internas, 2026-12-05)
+
+Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 0021](decisiones/0021-catalogo-y-descargas.md). Plan de viabilidad del 2026-12-01, aprobado por el dueño (sin VPN, sin puertos, después de las copias).
+
+- qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 de linuxserver.io, sin root (`multimedia`), sin capacidades y **sin puertos publicados**. qBittorrent sin UPnP ni NAT-PMP.
+- Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
+- De serie, solo Internet Archive.
+- **Comprobado:** búsqueda en Internet Archive (79 resultados) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
+- **Pendiente, con el dueño:** los paneles para la LAN y la tailnet (firewall) con sus contraseñas, Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router y meter las imágenes en el actualizador.
+
 ## Mantenimiento
 
 ### 2026-11-29: corte de luz e internet y actualizaciones

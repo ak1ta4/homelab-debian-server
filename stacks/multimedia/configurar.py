@@ -84,7 +84,9 @@ def campo(item, nombre, valor):
 
 def qbittorrent():
     esperar("qbittorrent", "/api/v2/app/version")
-    prefs = {"upnp": False, "save_path": "/data/descargas", "temp_path_enabled": True,
+    # auto_tmm: cada categoría en su carpeta (peliculas/ y series/).
+    prefs = {"upnp": False, "auto_tmm_enabled": True, "save_path": "/data/descargas",
+             "temp_path_enabled": True,
              "temp_path": "/data/descargas/incompletas", "up_limit": SUBIDA_MAX, **COMPARTIR}
     pedir("POST", url("qbittorrent", "/api/v2/app/setPreferences"),
           formulario={"json": json.dumps(prefs)})
@@ -114,8 +116,14 @@ def starr(nombre, clave, raiz, categoria):
         campo(item, "port", 8080)
         campo(item, categoria[0], categoria[1])
         pedir("POST", f"{base}/downloadclient", clave, item)
+    # Que renombre al importar, con el formato que espera Jellyfin.
+    nombres = pedir("GET", f"{base}/config/naming", clave)
+    clave_renombrar = "renameMovies" if nombre == "radarr" else "renameEpisodes"
+    if not nombres.get(clave_renombrar):
+        nombres[clave_renombrar] = True
+        pedir("PUT", f"{base}/config/naming/{nombres['id']}", clave, nombres)
     estado = pedir("GET", f"{base}/system/status", clave)
-    print(f"{nombre.capitalize()} {estado['version']}: carpeta {raiz}, descarga con qBittorrent "
+    print(f"{nombre.capitalize()} {estado['version']}: carpeta {raiz}, renombra al importar, descarga con qBittorrent "
           f"(categoría {categoria[1]})")
 
 

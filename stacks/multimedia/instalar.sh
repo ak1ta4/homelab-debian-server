@@ -46,9 +46,7 @@ python3 -I "$origen/configurar.py"
 
 echo; echo "== 4. Comprobaciones =="
 docker compose -f "$dir/compose.yaml" ps --format '{{.Name}} {{.Status}}'
-echo "Puertos publicados (debe salir vacío):"
-docker compose -f "$dir/compose.yaml" ps --format '{{.Publishers}}' | grep -v '^\[\]$' || true
 for c in qbittorrent prowlarr radarr sonarr; do
-  echo "$c: usuario $(docker top "$c" -o pid,user | awk 'NR==2{print $2}')"
+  echo "$c: usuario $(docker top "$c" -o pid,user | awk 'NR==2{print $2}'), puertos publicados [$(docker port "$c")] (vacío)"
 done
 echo "HECHO: piezas conectadas. Los paneles, desde la LAN, cuando se abran con el dueño."

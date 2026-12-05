@@ -15,6 +15,10 @@
 ![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
 ![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
 ![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
+![qBittorrent 5.3.1](https://img.shields.io/badge/qBittorrent-5.3.1-2F67BA?logo=qbittorrent&logoColor=white)
+![Prowlarr 3.1.0](https://img.shields.io/badge/Prowlarr-3.1.0-555555)
+![Radarr 7.0.3](https://img.shields.io/badge/Radarr-7.0.3-FFC230)
+![Sonarr 4.0.20](https://img.shields.io/badge/Sonarr-4.0.20-35C5F4)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -40,7 +44,7 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Archivos | Syncthing del PC al servidor + Samba |
 | Notas | Obsidian con Self-hosted LiveSync (CouchDB, cifrado de extremo a extremo) |
 | Fotos | Immich, con álbumes por carpeta y vídeos convertidos con la AMD |
-| Películas y series | Jellyfin |
+| Películas y series | Jellyfin; Prowlarr, Radarr, Sonarr y qBittorrent para pedir y descargar, sin puertos abiertos |
 | Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
 | Panel | Homepage, Beszel y Dozzle |
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |

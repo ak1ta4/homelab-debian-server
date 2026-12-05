@@ -1,0 +1,136 @@
+# Fase 5, paso 10: catálogo y descargas para Jellyfin
+
+> **Versiones usadas:** qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 (imágenes de linuxserver.io, fijadas por digest), Docker Engine 29.10.1, Compose 5.8.1. Jellyfin 12.4.
+
+## 1. Qué vamos a hacer y por qué
+
+**En sencillo:** pedir una película o una serie y que el servidor la busque, la descargue, le ponga nombre y la coloque en la biblioteca de Jellyfin, sin tocar nada a mano. La idea final es pedirla desde la app de Jellyfin de la tele (pendiente: 4.4).
+
+**Técnicamente:**
+- **Prowlarr** reúne los sitios de búsqueda (indexadores) y se los da a Radarr y Sonarr. De serie, solo **Internet Archive**: cine de dominio público y archivos con permiso.
+- **Radarr** (películas) y **Sonarr** (series) buscan, eligen la versión, la mandan a **qBittorrent** y, al terminar, la enlazan en la biblioteca con el nombre que espera Jellyfin.
+- Todo en Docker, **sin puertos publicados**, sin VPN y sin abrir nada en el router (lo decidió el dueño):
+  - qBittorrent **sin UPnP ni NAT-PMP**, así que no abre puertos en el router por su cuenta. Descarga en modo pasivo;
+  - los paneles solo se alcanzan desde el propio servidor hasta que se abran a la LAN y la tailnet con el dueño (4.3).
+- Contenedores con el usuario `multimedia`, sin capacidades y con `no-new-privileges`.
+- Decisión y alternativas: [ADR 0021](../decisiones/0021-catalogo-y-descargas.md).
+
+## 2. Conceptos previos
+
+- **Indexador:** un buscador de torrents. Prowlarr habla con ellos y los demás preguntan a Prowlarr.
+- **Enlace duro (hardlink):** el mismo archivo con dos nombres. La película descargada aparece en la biblioteca sin ocupar el doble y sin copiarse. Solo funciona dentro del mismo sistema de archivos (en btrfs, del mismo subvolumen) y del mismo montaje del contenedor.
+- **Ratio:** lo subido entre lo bajado. Con ratio 1 se devuelve lo mismo que se ha recibido.
+- **Modo pasivo:** sin un puerto abierto en el router, el cliente solo conecta hacia fuera. Funciona, a veces más lento.
+
+## 3. Requisitos y estado inicial
+
+- Jellyfin ([Fase 2](../02-escritorio-remoto.md) y su [stack](../../stacks/jellyfin/README.md)), con la biblioteca `Películas` en `/srv/datos/Videos/Películas`.
+- `/srv/datos/Videos` es un subvolumen de btrfs. Las descargas van **dentro** (`/srv/datos/Videos/descargas`) para poder enlazar.
+
+## 4. Pasos
+
+### 4.1 Instalar y conectar
+
+```bash
+sudo bash /opt/homelab/stacks/multimedia/instalar.sh
+```
+1. Crea el usuario de sistema `multimedia` y las carpetas:
+   - `/srv/datos/Videos/descargas/{peliculas,series,incompletas}` y `/srv/datos/Videos/Series`, de `multimedia`;
+   - en `Películas`, que es del dueño, **solo una ACL** para que `multimedia` pueda crear carpetas. No cambia el dueño ni los permisos de lo que ya hay.
+2. Crea `/srv/multimedia/.env` (root, `600`) con las claves de API, generadas allí y sin mostrarlas, y copia la configuración inicial de qBittorrent (sin UPnP ni NAT-PMP, y sin contraseña solo desde la red interna `multimedia`).
+3. Arranca los cuatro contenedores y los conecta con `configurar.py`:
+   - **qBittorrent:** descargas en `/data/descargas/peliculas` y `/data/descargas/series` (por categoría), comparte hasta ratio 1 o 7 días y después para, y subida máxima de 2 MiB/s;
+   - **Radarr:** carpeta `/data/Películas`, descarga con qBittorrent, renombra al importar y títulos y sinopsis en castellano;
+   - **Sonarr:** carpeta `/data/Series`, descarga con qBittorrent y renombra al importar;
+   - **Prowlarr:** Internet Archive, sincronizado con Radarr y Sonarr.
+
+   **Resultado:** cada pieza con su versión, y `indexadores ['Internet Archive (Prowlarr)']` en Radarr y Sonarr.
+4. Comprueba que los cuatro corren como `multimedia` y que no publican puertos.
+
+### 4.2 Pedir una película (mientras no haya panel)
+
+Por ahora se pide por la API, desde el servidor. Con el panel (4.3), desde la web de Radarr, y con Seerr (4.4), desde el móvil o la tele.
+
+### 4.3 Paneles para la LAN y la tailnet (con el dueño)
+
+**Pendiente:** es firewall, así que se hace con el dueño delante. Igual que con el resto de servicios:
+1. Publicar cada panel y abrirlo solo para `<RED_LAN>` y la tailnet en `DOCKER-USER`, y añadirlo a la política de Tailscale.
+2. **Crear el usuario y la contraseña de cada panel** la primera vez que se abra (Radarr, Sonarr y Prowlarr lo piden; en qBittorrent, en **Herramientas → Opciones → Web UI**). Las pone el dueño y van a Bitwarden.
+3. Tarjetas en Homepage.
+
+### 4.4 Seerr y la tele (con el dueño)
+
+**Pendiente:**
+1. Seerr (v3.5.2) conectado a Jellyfin. Su asistente pide entrar con la cuenta de administrador de Jellyfin, así que lo hace el dueño.
+2. Biblioteca `Series` en Jellyfin (`/media/Series`).
+3. Jellyfin Enhanced, para pedir desde la app de la tele. Prueba en la LG con el mando.
+
+## 5. Verificación
+
+- [x] Instalado el 2026-12-05 por el agente, con `sudo` temporal y el dueño fuera. Sin cambios en el firewall, el router ni Jellyfin.
+- [x] Los cuatro contenedores como `multimedia`, sin puertos publicados (`docker port` vacío y nada nuevo en `ss -tulnp`).
+- [x] qBittorrent: `upnp: false` y límites de compartir activos (leído de su API).
+- [x] Prowlarr: una búsqueda de "Night of the Living Dead 1968" en Internet Archive da 79 resultados.
+- [x] Prueba completa (2026-12-05) con *Night of the Living Dead* (1968), de dominio público:
+  - Radarr pidió una versión de 1,1 GB de Internet Archive;
+  - qBittorrent la bajó en modo pasivo, a unos 30 MB/s;
+  - Radarr la colocó en `Películas/Night of the Living Dead (1968)/` como **enlace duro**: el mismo inodo que la descarga, con 2 enlaces;
+  - el archivo es de `multimedia`, con permisos `644`: Jellyfin lo puede leer.
+- **Ajustes que sacó la prueba, ya hechos:** el renombrado al importar estaba desactivado, y qBittorrent guardaba en `descargas/` en vez de en la carpeta de cada categoría (faltaba la gestión automática).
+- [ ] Que Jellyfin la muestre (el dueño, en la tele).
+- [ ] Los paneles desde la LAN (4.3), Seerr y la tele (4.4).
+- [ ] Mirar en el router que no hay puertos nuevos: UPnP está desactivado en qBittorrent, pero se confirma con el dueño.
+
+## 6. Errores frecuentes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| Al arrancar: "read-only and as a non-root user: not supported" | linuxserver no da soporte a los dos modos a la vez | Solo non-root (`user:`), sin `read_only` |
+| Sonarr sin indexadores justo después de instalar | Prowlarr sincroniza unos segundos después | Esperar; `configurar.py` espera hasta 2 minutos |
+| Prowlarr: `409 Conflict` al sincronizar con Radarr | El indexador ya estaba (sincronización repetida) | Nada |
+| Radarr rechaza casi todo con "Unknown is not wanted" | Internet Archive no pone la calidad en el título | Normal; acepta las que sí la ponen. No conviene aceptar "Unknown": entran tráileres |
+| Las versiones más pequeñas que acepta son tráileres | Títulos como "1080p Trailer" | Elegir a mano por tamaño, o un tamaño mínimo en **Ajustes → Calidad** |
+| "Import failed: hardlink" o se copia en vez de enlazar | Descargas fuera del subvolumen Videos o en otro montaje | Que Radarr y Sonarr monten `/srv/datos/Videos` entero en `/data` |
+| Radarr importa el `.ogv` y no el `.mp4` | Los torrents de Internet Archive traen varios formatos del mismo vídeo | Da igual para verlo (Jellyfin convierte si hace falta). Para elegir, en Radarr: **Interactive Search** o importar a mano |
+| Radarr no puede crear la carpeta de la película | Falta la ACL de `Películas` | `getfacl -p /srv/datos/Videos/Películas`: tiene que salir `user:multimedia:rwx` |
+
+## 7. Cómo revertirlo
+
+```bash
+sudo docker compose -f /srv/multimedia/compose.yaml down
+```
+```bash
+sudo setfacl -x u:multimedia -x d:u:multimedia /srv/datos/Videos/Películas
+```
+Las películas y series descargadas se quedan en la biblioteca. `/srv/multimedia` (configuración y claves), `/srv/datos/Videos/descargas` y el usuario `multimedia` se borran a mano, **con confirmación**: es borrar datos.
+
+## 8. Seguridad
+
+**Mitiga:**
+- Nada expuesto: sin puertos publicados ni puertos en el router (UPnP y NAT-PMP desactivados). Los paneles, cuando se abran, solo para la LAN y la tailnet.
+- Contenedores sin root, sin capacidades y con `no-new-privileges`. Imágenes fijadas por digest.
+- `multimedia` solo escribe en las descargas, en `Series` y en `Películas` (por la ACL). No ve los archivos del PC, las fotos ni las copias.
+- Las claves de API se generan en el servidor y viven en un `.env` de root; nadie las ha visto.
+
+**Queda:**
+- **Sin VPN** (decisión del dueño): las demás personas del torrent y el proveedor de internet ven la IP de casa y qué se descarga.
+- **qBittorrent sin contraseña desde la red `multimedia`**: un contenedor comprometido de esa red lo controla. Solo están las cuatro piezas.
+- **Sin `read_only`:** un contenedor comprometido puede escribir en su propio sistema de archivos (se pierde al recrearlo).
+- Radarr, Sonarr y qBittorrent han tenido fallos de seguridad: por eso nada expuesto. Todavía no están en el actualizador automático; se actualizan a mano (pendiente).
+- **Fuentes:** de serie solo Internet Archive. Qué otros indexadores se añaden es decisión y responsabilidad del dueño; el repositorio no los recoge.
+
+## 9. Para la entrevista
+
+**En 30 segundos:** "Monté la cadena típica de Prowlarr, Radarr y Sonarr con qBittorrent: se pide una película y llega sola a Jellyfin. Todo sin root y sin puertos abiertos, ni en Docker ni en el router. Las descargas están en el mismo subvolumen de btrfs que la biblioteca, así que se enlazan en vez de copiarse. Lo probé de punta a punta con una película de dominio público de Internet Archive."
+
+**Preguntas posibles:**
+- *¿Por qué un solo montaje `/data`?* Un enlace duro no cruza sistemas de archivos, subvolúmenes de btrfs ni montajes distintos del contenedor.
+- *¿Por qué no read-only?* La imagen no lo soporta junto con non-root, y entre los dos, no ser root protege más.
+
+## Fuentes
+
+- linuxserver.io: [non-root](https://docs.linuxserver.io/misc/non-root/), [read-only](https://docs.linuxserver.io/misc/read-only/) y las páginas de [Radarr](https://docs.linuxserver.io/images/docker-radarr/), [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/), [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) y [qBittorrent](https://docs.linuxserver.io/images/docker-qbittorrent/).
+- Servarr: [variables de entorno](https://wiki.servarr.com/sonarr/environment-variables).
+- TRaSH Guides: [enlaces duros](https://trash-guides.info/File-and-Folder-Structure/Hardlinks-and-Instant-Moves/) y [estructura en Docker](https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/).
+- Prowlarr: [definición de Internet Archive](https://github.com/Prowlarr/Indexers/blob/master/definitions/v11/internetarchive.yml).
+- qBittorrent: [preferencias](https://github.com/qbittorrent/qBittorrent/blob/master/src/base/preferences.cpp) y [reenvío de puertos](https://github.com/qbittorrent/qBittorrent/blob/master/src/base/bittorrent/portforwarderimpl.cpp).
