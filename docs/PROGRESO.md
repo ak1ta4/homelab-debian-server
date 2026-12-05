@@ -292,7 +292,22 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - Pendiente:
   - Que terminen los trabajos.
   - La prueba de reinicio.
-  - No borrar fotos del iPhone hasta la Fase 6.
+  - No borrar fotos del iPhone hasta la Fase 6 (desde el 2026-12-05 hay copias locales; falta la de fuera de casa).
+
+## Fase 6: copias de seguridad (en curso, desde 2026-12-05)
+
+Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-locales-con-restic.md).
+
+- **Hecho con el dueño fuera de casa** (2026-12-05). Le dio al agente `sudo` temporal hasta el 08-12 a las 23:00, con fecha de caducidad en sudoers, el registro de cada orden y un temporizador que lo quita. Lo aprobaba desde la app. No se tocó SSH, red, firewall, arranque, drivers ni router.
+- **6.1 Copias locales con restic 0.18.0:** cada disco guarda la copia del otro.
+  - `datos` en el nvme: Immich (fotos y volcados de su base de datos) y los archivos del PC;
+  - `sistema` en el disco de datos: configuración de los servicios y del sistema, con las SQLite volcadas en caliente.
+
+  A las 3:00, con 7 diarias, 4 semanales y 12 mensuales. El actualizador y apt esperan si no ha terminado. Avisos, informe y `/copias` en el bot.
+- **6.2 Copia fuera de casa:** el dueño prefiere todo local por ahora. Quizá Google Drive, cifrado antes con restic.
+- **Discos nuevos** (1 TB SSD y quizá 2 TB HDD): el dueño los añadirá. Servirán para las copias o para paridad.
+- **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
+- Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
 ## Mantenimiento
 

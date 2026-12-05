@@ -13,6 +13,7 @@
 ![Homepage v2.8.0](https://img.shields.io/badge/Homepage-v2.8.0-FE8019)
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
 ![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
+![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -39,7 +40,7 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Notas | Obsidian con Self-hosted LiveSync (CouchDB, cifrado de extremo a extremo) |
 | Fotos | Immich |
 | Películas y series | Jellyfin |
-| Copias | restic hacia el PC, con `rest-server` en modo `append-only` |
+| Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
 | Panel | Homepage, Beszel y Dozzle |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
 | IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
