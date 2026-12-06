@@ -35,7 +35,11 @@
 ```bash
 sudo bash /opt/homelab/stacks/antivirus/instalar.sh
 ```
-1. Instala `clamav` y `clamav-freshclam` sin recomendados. freshclam baja las firmas (unos 110 MB).
+1. Instala `clamav` y `clamav-freshclam` sin recomendados. freshclam baja las firmas (unos 110 MB). Su demonio las comprueba cada hora.
+
+   Desactiva `clamav-freshclam-once.timer`, que Debian 13 activa además del demonio y choca con él.
+
+   **Resultado:** `freshclam: active` y `freshclam-once.timer: disabled`.
 2. Copia el script y las unidades.
 3. **Prueba de verdad:** crea el archivo EICAR en su carpeta de estado y lo analiza con la misma protección que la unidad.
 
@@ -77,7 +81,7 @@ cat /var/lib/homelab-antivirus/resultado.json
 - `PRUEBA BIEN` con EICAR en el instalador.
 - `systemctl list-timers homelab-antivirus.timer` da la próxima a las 4:30.
 - Línea **Antivirus** en el informe de las 9:00 y en `/seguridad`.
-- `systemctl is-active clamav-freshclam` da `active`.
+- `systemctl is-active clamav-freshclam` da `active`, y `systemctl is-enabled clamav-freshclam-once.timer` da `disabled`.
 - Primer análisis completo (2026-12-05): 14.790 archivos en 68 min, nada encontrado y 0 errores. Tardó más de lo previsto porque coincidió con el arranque de Wazuh y parte de sus firmas acabó en la swap.
 
 ## 6. Errores frecuentes
@@ -87,6 +91,7 @@ cat /var/lib/homelab-antivirus/resultado.json
 | `Access denied` en todos los archivos | Ejecutado como otro usuario (clamav) con capacidades | Como root con la capacidad limitada, como la unidad |
 | `Can't create temporary directory for scan: /tmp/...` | `ProtectSystem=strict` sin `/tmp` escribible | `PrivateTmp=yes` |
 | Aviso "firmas de más de 3 días" | freshclam parado o sin internet | `systemctl status clamav-freshclam` y `journalctl -u clamav-freshclam` |
+| Aviso "Servicio fallido: `clamav-freshclam-once.service`", y en su journal `Failed to lock the log file /var/log/clamav/freshclam.log` | Debian 13 activa también el temporizador `clamav-freshclam-once`. Su pasada diaria choca con el demonio, que tiene el log bloqueado (pasó el 2026-12-06 a las 00:59) | El instalador lo desactiva desde el 2026-12-06. A mano: `sudo systemctl disable --now clamav-freshclam-once.timer` y `sudo systemctl reset-failed clamav-freshclam-once.service` |
 
 ## 7. Cómo revertirlo
 

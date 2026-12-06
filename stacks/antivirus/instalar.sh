@@ -15,6 +15,14 @@ command -v clamscan >/dev/null || DEBIAN_FRONTEND=noninteractive \
   apt-get install -y --no-install-recommends clamav clamav-freshclam clamav-base >/dev/null
 clamscan --version
 echo "freshclam: $(systemctl is-active clamav-freshclam)"
+# Debian 13 activa además clamav-freshclam-once.timer, una vez al día. Con el
+# demonio en marcha choca con él («Failed to lock the log file») y se queda
+# fallido, con su aviso en Telegram. Basta el demonio.
+if systemctl is-enabled -q clamav-freshclam-once.timer 2>/dev/null; then
+  systemctl disable --now -q clamav-freshclam-once.timer
+fi
+systemctl reset-failed clamav-freshclam-once.service 2>/dev/null || true
+echo "freshclam-once.timer: $(systemctl is-enabled clamav-freshclam-once.timer 2>/dev/null || true) (debe salir disabled)"
 
 echo; echo "== 2. Script y unidades =="
 install -d -m 755 "$lib"
