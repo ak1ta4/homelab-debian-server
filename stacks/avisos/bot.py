@@ -333,6 +333,7 @@ def r_seguridad(conf):
     lineas.append("Red (Suricata): " + avisador.resumen_suricata(su))
     for f in su.get("frecuentes", [])[1:5]:
         lineas.append(f"• {html.escape(f['firma'])}: {f['n']}")
+    lineas.append("Detección (Wazuh): " + avisador.resumen_wazuh(avisador.leer_json(avisador.WAZUH)))
     activos = problemas_activos()
     if activos:
         lineas.append("Problemas activos:\n" + avisador.lista(activos))

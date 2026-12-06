@@ -33,6 +33,7 @@ DISCOS = "/var/lib/homelab-discos/resultado.json"
 ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
 SNAPSHOTS = "/var/lib/homelab-snapshots/resultado.json"
 SURICATA = "/var/lib/homelab-suricata/resultado.json"
+WAZUH = "/var/lib/homelab-wazuh/resultado.json"
 TEMP_DISCO = 70
 DESGASTE = 80
 
@@ -184,6 +185,21 @@ def problemas(conf):
                                 f"(revisa {cod('homelab-suricata-reglas')})",
                                 "Las reglas de Suricata vuelven a estar al día"]
 
+    # Wazuh (5.9.6): que el resumen se haga, que el indexer responda y que el
+    # agente esté conectado. Los contenedores parados ya los avisa "docker:".
+    # Las alertas graves a Telegram son el paso 5, con el dueño.
+    wz = leer_json(WAZUH)
+    if wz and time.time() - wz.get("hora", 0) > 3600:
+        p["wazuh-resumen"] = ["El resumen de Wazuh no se hace desde hace "
+                              f"{int((time.time() - wz['hora']) / 3600)} h",
+                              "El resumen de Wazuh vuelve a hacerse"]
+    elif wz and not wz.get("ok"):
+        p["wazuh"] = [f"Wazuh no responde: {cod(wz.get('error', '?'))}", "Wazuh vuelve a responder"]
+    caidos = [a.get("nombre", "?") for a in wz.get("agentes", []) if a.get("estado") != "Active"]
+    if wz and wz.get("ok") and caidos:
+        p["wazuh-agente"] = ["Agente de Wazuh sin conexión: " + ", ".join(cod(c) for c in caidos),
+                             "Los agentes de Wazuh vuelven a estar conectados"]
+
     # Snapshots del disco de datos (btrbk). Si falla, ya avisa "Servicio fallido".
     sn = leer_json(SNAPSHOTS)
     if sn and time.time() - sn.get("hora", 0) > 3 * 3600:
@@ -296,6 +312,29 @@ def resumen_suricata(su):
         partes.append(f"la más repetida: {html.escape(f['firma'])} ({f['n']})")
     if su.get("contenedor") != "running":
         partes.insert(0, f"PARADO ({html.escape(su.get('contenedor', '?'))})")
+    return "; ".join(partes)
+
+
+def resumen_wazuh(wz):
+    """Wazuh en una línea: alertas de 24 h por nivel, las graves, CIS y el agente."""
+    if not wz:
+        return "todavía no hay datos"
+    if not wz.get("ok"):
+        return "FALLA: " + html.escape(wz.get("error", "?"))
+    n = wz.get("por_nivel", {})
+    partes = [f"{wz.get('total_24h', 0)} alertas en 24 h ({n.get('graves', 0)} graves, "
+              f"{n.get('medias', 0)} medias)"]
+    if wz.get("graves"):
+        partes.append("graves: " + ", ".join(f"{html.escape(g['regla'])} ({g['n']})"
+                                             for g in wz["graves"][:3]))
+    elif wz.get("frecuentes") and wz["frecuentes"][0]["n"] > 1:
+        f = wz["frecuentes"][0]
+        partes.append(f"la más repetida: {html.escape(f['regla'])} ({f['n']})")
+    if wz.get("cis") is not None:
+        partes.append(f"CIS {wz['cis']} %")
+    caidos = [a.get("nombre", "?") for a in wz.get("agentes", []) if a.get("estado") != "Active"]
+    partes.append("agente SIN CONEXIÓN: " + ", ".join(html.escape(c) for c in caidos)
+                  if caidos else "agente conectado")
     return "; ".join(partes)
 
 

@@ -311,7 +311,7 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
-### 5.9 Detección: Suricata y Wazuh (pasos 1 a 4 hechos, 2026-12-05 y 2026-12-06)
+### 5.9 Detección: Suricata y Wazuh (pasos 1 a 4 y parte del 6 hechos, 2026-12-05 y 2026-12-06)
 
 Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 
@@ -323,8 +323,9 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Memoria:** sin procesos muertos, pero la swap pasó de 0,5 a 4,3 GB, porque el arranque coincidió con el primer análisis del antivirus. A vigilar.
 - **Paso 4 (2026-12-06):** ClamAV en Wazuh sin `clamd`. `antivirus.py` escribe una línea JSON por evento en `detecciones.json`, que lee el agente, y hay reglas propias en el manager: 100202 (detección, nivel 12), 100201 (análisis terminado) y 100203 (fallo).
 - **Comprobado:** el EICAR de la prueba llega al indexer como regla 100202, y `wazuh-logtest` da las otras dos. El instalador de Wazuh comprueba ahora que las reglas propias están cargadas.
+- **Paso 6 (2026-12-06):** retención de 30 días con ISM, resumen cada 15 minutos con la fila **Detección (Wazuh)** en el informe y en `/seguridad`, avisos si el agente se desconecta o el indexer no responde, y aviso de versión nueva de Wazuh ("a mano"). Las copias ya cubrían `/srv/wazuh`. [ADR 0022](decisiones/0022-deteccion-con-suricata-y-wazuh.md).
+- **Comprobado:** los ocho `BIEN` del instalador; la vista previa del informe da la fila con la nota CIS (45 %) y el agente conectado.
 - **Siguiente:**
-  - la retención de 30 días y las copias;
   - el afinado de Suricata.
 
   Con el dueño en casa: los *offloads* de la tarjeta, el firewall del panel y Telegram.

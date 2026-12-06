@@ -3,10 +3,10 @@
 > **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open, Wazuh 4.14.11 (manager, indexer, dashboard y agente).
 
 **Estado (2026-12-06):**
-- Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3) y ClamAV en el panel (paso 4). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
+- Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3), ClamAV en el panel (paso 4), y del paso 6 la retención de 30 días, el resumen para el informe y el aviso de versiones. El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata. Decisiones: [ADR 0022](../decisiones/0022-deteccion-con-suricata-y-wazuh.md).
 - Pendiente:
   - Telegram y el panel en la LAN y la tailnet con el firewall, con el dueño (paso 5);
-  - la retención de 30 días y las copias (paso 6).
+  - el afinado de Suricata y la revisión al mes (paso 7).
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -219,6 +219,22 @@ sudo docker exec -it wazuh-manager /var/ossec/bin/wazuh-logtest
 
 En el panel: **Threat Hunting**, filtrando por `rule.groups: clamav`.
 
+### 4.8 Mantenimiento (paso 6)
+
+Lo hace `instalar.sh` (se puede repetir):
+- **Retención de 30 días:** la política ISM `wazuh-retencion-30d` (`config/retencion-30d.json`) borra los índices de alertas, archivo, monitorización y estadísticas con más de 30 días. Los nuevos la toman solos por su `ism_template`, y a los que ya existen se les pone al instalar. Los `wazuh-states-*` (inventario y vulnerabilidades) no entran: son el estado de ahora, no un histórico. Hoy, las alertas ocupan unos 3 MB al día.
+- **Resumen cada 15 minutos** (`resumen.py`, `homelab-wazuh-resumen.timer`): las alertas de 24 h por nivel, las graves, la última nota CIS y si el agente está conectado, en `/var/lib/homelab-wazuh/resultado.json`. No cuenta el agente 000, que es el propio contenedor del manager: su CIS es de otra distribución.
+  - Fila **Detección (Wazuh)** en el informe de las 9:00 y en `/seguridad`.
+  - Avisos: si el resumen deja de hacerse, si el indexer no responde o si el agente se desconecta. Los contenedores parados ya los avisa el avisador de siempre.
+- **Versiones:** el informe dice "Wazuh 4.x.y (a mano)" cuando sale una nueva en GitHub. No entra en el actualizador automático.
+- **Copias:** `/srv/wazuh` (compose, configuración, certificados y `.env`) entra en el repositorio `sistema` de restic, como todo `/srv` salvo los datos. Los índices no: se regeneran.
+
+Ver la retención de un índice:
+```bash
+sudo bash -c 'grep ^WAZUH_INDEXER_PASSWORD= /srv/wazuh/.env | cut -d= -f2- | sed "s/^/user = \"admin:/; s/$/\"/" | docker exec -i wazuh-indexer curl -sk -K - "https://localhost:9200/_plugins/_ism/explain/wazuh-alerts-*?pretty"' | grep policy_id
+```
+**Resultado:** `wazuh-retencion-30d` en cada índice de alertas.
+
 ## 5. Verificación
 
 - `PRUEBA BIEN` en el instalador: la regla 9000001 salta con tráfico real de `eno1`.
@@ -227,7 +243,7 @@ En el panel: **Threat Hunting**, filtrando por `rule.groups: clamav`.
 - El proceso corre como `homelab-suricata` (`docker top suricata`), con unos 450 MB.
 - El actualizador lee la versión (8.0.8, al día) y su prueba por el socket acierta cuando debe y falla cuando debe.
 - Fila **Red (Suricata)** en el informe y en `/seguridad`.
-- Wazuh: los seis `BIEN` del instalador (el sexto, las reglas propias), la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
+- Wazuh: los ocho `BIEN` del instalador (además de lo anterior: las reglas propias, la retención en todos los índices de alertas y el resumen), la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
 - Agente: `agent_control -l` en el manager lo da `Active`, y las cuatro pruebas reales llegan al indexer.
 - Antivirus (2026-12-06): el EICAR de `--prueba` llega como regla 100202, nivel 12, y `wazuh-logtest` da las reglas 100201 (nivel 3) y 100203 (nivel 7) con sus textos.
 - **Memoria** al terminar: Wazuh unos 2,3 GB, el agente unos 380 MB. **Sin procesos muertos**, pero la swap pasó de 0,5 a 4,3 GB: el arranque de Wazuh coincidió con el primer análisis completo del antivirus. Hay que vigilarla los próximos días.
@@ -242,6 +258,7 @@ En el panel: **Threat Hunting**, filtrando por `rule.groups: clamav`.
 | Tras el instalador, `reglas.sh` da "Permission denied" | Reglas bajadas como root | El instalador devuelve las carpetas a `homelab-suricata` |
 | Las pruebas del agente no llegan nada más instalarlo | Al conectarse, el agente se reinicia solo para aplicar la configuración del manager, y su primer escaneo de integridad toma de base lo que haya | El instalador espera a que termine el primer escaneo |
 | El instalador da `MAL: las reglas propias cargadas` con `Procesos del manager en marcha: 0` | Se probó antes de que el manager recreado arrancara | El instalador espera ahora a que estén en marcha |
+| El instalador fallaría con `MAL: admin y kibanaserver...` tras crear un usuario propio | La prueba pedía exactamente esos dos usuarios | Ahora comprueba que estén y que no haya usuarios de demostración: los propios del dueño valen |
 | `pkill -f instalar-agente` corta la propia orden | `-f` también encuentra la línea de órdenes que lo lanza | Buscar el PID con `pgrep` y matar ese |
 | gitleaks bloquea el `HOME_NET` con la red privada de clase C | La regla de IPs de la casa no distingue rangos genéricos | No escribir ese rango: el `HOME_NET` de la imagen ya lo incluye |
 
@@ -269,6 +286,11 @@ sudo apt-mark unhold wazuh-agent && sudo apt purge wazuh-agent
 sudo rm /etc/apt/sources.list.d/wazuh.list /usr/share/keyrings/wazuh.gpg
 ```
 Solo el antivirus en Wazuh (paso 4): quita el bloque de `detecciones.json` de `agente.conf` y la línea de `homelab_rules.xml` de `compose.yaml`, y vuelve a lanzar `instalar.sh` e `instalar-agente.sh`. `antivirus.py` puede seguir escribiendo el archivo: no molesta.
+
+El resumen de Wazuh:
+```bash
+sudo systemctl disable --now homelab-wazuh-resumen.timer && sudo rm /etc/systemd/system/homelab-wazuh-resumen.* && sudo rm -r /usr/local/lib/homelab-wazuh /var/lib/homelab-wazuh && sudo systemctl daemon-reload
+```
 
 Wazuh (deja sus datos en volúmenes de Docker):
 ```bash
@@ -299,4 +321,5 @@ Borrar los volúmenes (`down -v`) o `/srv/wazuh` es borrar datos: con confirmaci
 - [eve.json](https://docs.suricata.io/en/latest/output/eve/eve-json-output.html)
 - [Imagen jasonish/docker-suricata](https://github.com/jasonish/docker-suricata)
 - [Wazuh: sintaxis de las reglas](https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html) y [reglas propias](https://documentation.wazuh.com/current/user-manual/ruleset/rules/custom.html)
+- [Wazuh: retención de índices (ISM)](https://documentation.wazuh.com/current/user-manual/wazuh-indexer-cluster/index-lifecycle-management.html)
 - [Wazuh: leer registros JSON](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/configuration.html)

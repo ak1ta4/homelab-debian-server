@@ -54,7 +54,11 @@ REPOS = {
     "ghcr.io/gethomepage/homepage": ("Homepage", "gethomepage/homepage"),
     "syncthing/syncthing": ("Syncthing", "syncthing/syncthing"),
     "jellyfin/jellyfin": ("Jellyfin", "jellyfin/jellyfin"),
+    "wazuh/wazuh-manager": ("Wazuh", "wazuh/wazuh"),
 }
+# Fuera del actualizador: se actualizan a mano (Wazuh: sus tres piezas y el
+# agente van a la par).
+A_MANO = {"Wazuh"}
 
 
 def leer(ruta, defecto):
@@ -296,7 +300,7 @@ def informe(conf, guardar):
 
     # --- Problemas de ahora mismo (los mismos que avisa el avisador) ---
     for clave, (texto, _) in avisador.problemas(conf).items():
-        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:", "evento:aide", "smart:", "evento:antivirus", "evento:suricata", "suricata")) \
+        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:", "evento:aide", "smart:", "evento:antivirus", "evento:suricata", "suricata", "wazuh")) \
                 or clave in ("adguard", "recolector", "copias"):
             graves.append(texto)
         elif not clave.startswith(("f2b:", "reinicio", "evento:actualizador:")):
@@ -398,7 +402,7 @@ def informe(conf, guardar):
         for n in nuevas:
             # "a mano" si es grande o trae cambios que rompen; "espera" si aún no tiene 3 días.
             motivo = motivos.get(n["servicio"].lower(), "")
-            nota = " (a mano)" if n["grande"] or "a mano" in motivo else \
+            nota = " (a mano)" if n["grande"] or "a mano" in motivo or n["servicio"] in A_MANO else \
                 " (espera)" if motivo.startswith("tiene") else ""
             textos.append(f"<a href=\"{html.escape(n['enlace'])}\">{html.escape(n['servicio'])} "
                           f"{html.escape(n['nueva'])}</a>{nota}")
@@ -417,6 +421,7 @@ def informe(conf, guardar):
                            + (f" y {n - 5} más" if n > 5 else ""))
     filas.append(f"<b>Integridad</b>: {avisador.resumen_aide(aide)}")
     filas.append(f"<b>Red (Suricata)</b>: {avisador.resumen_suricata(avisador.leer_json(avisador.SURICATA))}")
+    filas.append(f"<b>Detección (Wazuh)</b>: {avisador.resumen_wazuh(avisador.leer_json(avisador.WAZUH))}")
     filas.append(f"<b>Antivirus</b>: {avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS))}")
     filas.append(f"<b>Snapshots</b>: {avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS))}")
     filas.append(f"<b>Salud de discos</b>: {avisador.resumen_discos(avisador.leer_json(avisador.DISCOS))}")

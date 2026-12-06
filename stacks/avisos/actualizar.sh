@@ -37,6 +37,11 @@ if [ -d /usr/local/lib/homelab-snapshots ]; then  # snapshots
   install -m 644 "$raiz"/snapshots/homelab-snapshots.service "$raiz"/snapshots/homelab-snapshots.timer \
     /etc/systemd/system/
 fi
+if [ -d /usr/local/lib/homelab-wazuh ]; then  # 5.9.6: resumen de Wazuh
+  install -m 755 "$raiz/wazuh/resumen.py" /usr/local/lib/homelab-wazuh/
+  install -m 644 "$raiz"/wazuh/homelab-wazuh-resumen.service "$raiz"/wazuh/homelab-wazuh-resumen.timer \
+    /etc/systemd/system/
+fi
 if [ -d /usr/local/lib/homelab-antivirus ]; then  # 5.7
   install -m 755 "$raiz/antivirus/antivirus.py" /usr/local/lib/homelab-antivirus/
   install -m 644 "$raiz/antivirus/logrotate" /etc/logrotate.d/homelab-antivirus
@@ -76,5 +81,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|suricata|informe'
+systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|suricata|wazuh|informe'
 echo "HECHO: scripts y unidades al día."

@@ -1,0 +1,21 @@
+{
+  "policy": {
+    "description": "Homelab (5.9.6): borra los índices de alertas, archivo, monitorización y estadísticas con más de 30 días. Los wazuh-states-* (inventario y vulnerabilidades) no entran: son el estado actual.",
+    "default_state": "vivo",
+    "states": [
+      {
+        "name": "vivo",
+        "actions": [],
+        "transitions": [{"state_name": "borrar", "conditions": {"min_index_age": "30d"}}]
+      },
+      {
+        "name": "borrar",
+        "actions": [{"delete": {}}],
+        "transitions": []
+      }
+    ],
+    "ism_template": [
+      {"index_patterns": ["wazuh-alerts-*", "wazuh-archives-*", "wazuh-monitoring-*", "wazuh-statistics-*"], "priority": 100}
+    ]
+  }
+}
