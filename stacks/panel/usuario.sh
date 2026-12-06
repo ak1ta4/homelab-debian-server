@@ -24,17 +24,16 @@ export USUARIO_PANEL="$usuario" CLAVE_PANEL="$clave" ESTADO_PANEL="$estado"
 unset clave
 # El programa va en -c, no por la entrada estándar: así input() lee del teclado.
 programa=$(cat <<'PY'
-import json, os, pwd, sqlite3
-import pyotp, qrcode
+import json, os, pwd, sqlite3, subprocess
+import pyotp
 from argon2 import PasswordHasher
 
 usuario = os.environ["USUARIO_PANEL"]
 secreto = pyotp.random_base32()
 uri = pyotp.TOTP(secreto).provisioning_uri(name=usuario, issuer_name="Homelab panel")
-print("\nEscanea este QR con tu app de códigos (la misma que usas para el SSH):\n")
-qr = qrcode.QRCode(border=2)
-qr.add_data(uri)
-qr.print_ascii(invert=True)
+print("\nEscanea este QR con tu app de códigos (la misma que usas para el SSH):\n", flush=True)
+# qrencode lee el enlace de la entrada estándar, no de la línea de órdenes.
+subprocess.run(["qrencode", "-t", "ANSIUTF8", "-m", "2", "-o", "-"], input=uri.encode(), check=True)
 print("Si no puedes escanearlo, mete esta clave a mano:", secreto)
 print("No compartas el QR ni la clave con nadie, tampoco con un agente de IA.")
 for intento in range(3):

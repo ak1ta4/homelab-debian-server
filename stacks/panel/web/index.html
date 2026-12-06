@@ -19,21 +19,15 @@
     HOMELAB
   </a>
   <nav class="indice" aria-label="Secciones">
-    <a href="#rendimiento"><span>01</span>Rendimiento</a>
-    <a href="#temperaturas"><span>02</span>Temperaturas</a>
-    <a href="#contenedores"><span>03</span>Contenedores</a>
-    <a href="#tareas"><span>04</span>Tareas</a>
-    <a href="#seguridad"><span>05</span>Seguridad</a>
-    <a href="#copias"><span>06</span>Copias</a>
-    <a href="#accesos"><span>07</span>Accesos</a>
+    <a href="#accesos"><span>01</span>Accesos</a>
+    <a href="#rendimiento"><span>02</span>Rendimiento</a>
+    <a href="#temperaturas"><span>03</span>Temperaturas</a>
+    <a href="#contenedores"><span>04</span>Contenedores</a>
+    <a href="#tareas"><span>05</span>Tareas</a>
+    <a href="#seguridad"><span>06</span>Seguridad</a>
+    <a href="#copias"><span>07</span>Copias</a>
   </nav>
   <div class="derecha">
-    <div class="rango" role="group" aria-label="Rango de las gráficas">
-      <button type="button" data-rango="1h" aria-pressed="true">1H</button>
-      <button type="button" data-rango="24h" aria-pressed="false">24H</button>
-      <button type="button" data-rango="7d" aria-pressed="false">7D</button>
-      <button type="button" data-rango="30d" aria-pressed="false">30D</button>
-    </div>
     <span class="reloj" id="reloj">--:--:--</span>
     <button type="button" class="boton-fantasma" id="salir">Salir</button>
   </div>
@@ -102,10 +96,26 @@
     </div>
   </section>
 
+  <section id="accesos">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">01 — Accesos</span><h2>Accesos</h2></div>
+      <p class="nota">Cada servicio se abre en una pestaña nueva. El punto dice si responde ahora mismo.</p>
+    </div>
+    <div class="rejilla accesos" id="accesos-grupos"></div>
+  </section>
+
   <section id="rendimiento">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">01 — Rendimiento</span><h2>Rendimiento</h2></div>
-      <p class="nota">CPU, memoria, red y disco. En 1H, una lectura cada 2 s; en el resto, medias por minuto (24H), cada 10 min (7D) o por hora (30D). Pasa el ratón para ver cada momento.</p>
+      <div><span class="etiqueta">02 — Rendimiento</span><h2>Rendimiento</h2></div>
+      <div class="cabecera-der">
+        <p class="nota">CPU, memoria, red y disco. En 1H, una lectura cada 2 s; en el resto, medias por minuto (24H), cada 10 min (7D) o por hora (30D). Pasa el ratón para ver cada momento.</p>
+        <div class="periodo"><span class="etiqueta">Periodo</span><div class="rango" role="group" aria-label="Periodo de las gráficas">
+          <button type="button" data-rango="1h" aria-pressed="true">1H</button>
+          <button type="button" data-rango="24h" aria-pressed="false">24H</button>
+          <button type="button" data-rango="7d" aria-pressed="false">7D</button>
+          <button type="button" data-rango="30d" aria-pressed="false">30D</button>
+        </div></div>
+      </div>
     </div>
     <div class="rejilla r2">
       <article class="tarjeta revelar">
@@ -135,15 +145,23 @@
 
   <section id="temperaturas">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">02 — Temperaturas</span><h2>Temperaturas</h2></div>
-      <p class="nota">Sensores del portátil, la RTX 3050 y los discos. La RTX se apaga sola cuando nadie la usa; el panel no la despierta para mirarla.</p>
+      <div><span class="etiqueta">03 — Temperaturas</span><h2>Temperaturas</h2></div>
+      <div class="cabecera-der">
+        <p class="nota">Sensores del portátil, la RTX 3050 y los discos. La RTX se apaga sola cuando nadie la usa; el panel no la despierta para mirarla. El periodo va a la par que el de Rendimiento.</p>
+        <div class="periodo"><span class="etiqueta">Periodo</span><div class="rango" role="group" aria-label="Periodo de las gráficas">
+          <button type="button" data-rango="1h" aria-pressed="true">1H</button>
+          <button type="button" data-rango="24h" aria-pressed="false">24H</button>
+          <button type="button" data-rango="7d" aria-pressed="false">7D</button>
+          <button type="button" data-rango="30d" aria-pressed="false">30D</button>
+        </div></div>
+      </div>
     </div>
     <div class="rejilla r3" id="sensores"></div>
   </section>
 
   <section id="contenedores">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">03 — Contenedores</span><h2 id="titulo-cont">Contenedores</h2></div>
+      <div><span class="etiqueta">04 — Contenedores</span><h2 id="titulo-cont">Contenedores</h2></div>
       <div class="filtros">
         <button type="button" class="chip" data-filtro="todos" aria-pressed="true">Todos</button>
         <button type="button" class="chip" data-filtro="marcha" aria-pressed="false">En marcha</button>
@@ -161,7 +179,7 @@
 
   <section id="tareas">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">04 — Tareas</span><h2>Tareas programadas</h2></div>
+      <div><span class="etiqueta">05 — Tareas</span><h2>Tareas programadas</h2></div>
       <p class="nota">Lo que el servidor hace solo. «Ejecutar ahora» la lanza en el momento; sigue en su horario de siempre.</p>
     </div>
     <div class="tarjeta revelar desliza">
@@ -178,7 +196,7 @@
 
   <section id="seguridad">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">05 — Seguridad</span><h2>Seguridad</h2></div>
+      <div><span class="etiqueta">06 — Seguridad</span><h2>Seguridad</h2></div>
       <p class="nota">Wazuh, Suricata, el antivirus, AIDE, Fail2ban y las actualizaciones pendientes.</p>
     </div>
     <div class="rejilla r3" id="cajas-seguridad"></div>
@@ -186,18 +204,10 @@
 
   <section id="copias">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">06 — Copias y discos</span><h2>Copias y discos</h2></div>
+      <div><span class="etiqueta">07 — Copias y discos</span><h2>Copias y discos</h2></div>
       <p class="nota">Copias con restic, snapshots del disco de datos, salud SMART y espacio libre.</p>
     </div>
     <div class="rejilla r3" id="cajas-copias"></div>
-  </section>
-
-  <section id="accesos">
-    <div class="cabecera revelar">
-      <div><span class="etiqueta">07 — Accesos</span><h2>Accesos</h2></div>
-      <p class="nota">Cada servicio con su dirección. El punto dice si responde ahora mismo.</p>
-    </div>
-    <div id="accesos-grupos"></div>
   </section>
 </main>
 

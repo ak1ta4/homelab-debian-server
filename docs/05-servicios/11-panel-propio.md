@@ -1,16 +1,17 @@
 # Fase 5, paso 11: panel propio
 
-> **Versiones usadas:** Python 3.13, Starlette 0.46.1 y Uvicorn 0.32.0 de Debian 13; uPlot 1.6.32; Geist 1.9.2 e IBM Plex Sans 5.3.0. Docker Engine 29.10.1.
+> **Versiones usadas:** Python 3.13, Starlette 0.46.1 y Uvicorn 0.32.0 de Debian 13; pyotp 2.9.0, argon2-cffi 21.1.0 y qrencode 4.1.1; uPlot 1.6.32; Geist 1.9.2 e IBM Plex Sans 5.3.0. Docker Engine 29.10.1.
 
 ## 1. Qué vamos a hacer y por qué
 
 **En sencillo:** una web propia en `https://homelab.home.arpa:8800` con todo el servidor en una página:
 
+- los enlaces a cada servicio, nada más bajar;
 - las gráficas;
 - las temperaturas;
 - los contenedores, con botones para reiniciarlos;
 - las tareas programadas, con un botón para lanzarlas ya;
-- la seguridad, las copias y los enlaces a cada servicio.
+- la seguridad y las copias.
 
 Solo se abre desde la red de casa y la tailnet, y se entra con usuario, contraseña y el código del móvil.
 
@@ -19,13 +20,13 @@ Solo se abre desde la red de casa y la tailnet, y se entra con usuario, contrase
 | N.º | Sección | Qué enseña |
 |---|---|---|
 | 00 | Estado | Si todo va bien o qué pide atención, con enlace a su sección. Anillos de CPU, RAM y temperatura, carga, batería y contenedores |
-| 01 | Rendimiento | CPU, memoria, red (entrada arriba, salida abajo) y disco. Rangos de 1 h (cada 2 s), 24 h, 7 d y 30 d |
-| 02 | Temperaturas | CPU, RTX 3050, gráfica integrada, NVMe, placa, disco de datos (SMART), ventiladores y batería |
-| 03 | Contenedores | Estado, salud, imagen, CPU (100 % = un núcleo, como `docker stats`), RAM y tiempo en marcha. Reiniciar, parar y arrancar |
-| 04 | Tareas | Los temporizadores `homelab-*` con su resultado. «Ejecutar ahora» y el historial de acciones |
-| 05 | Seguridad | Wazuh, Suricata, antivirus, AIDE, Fail2ban y actualizaciones pendientes |
-| 06 | Copias y discos | restic, snapshots, SMART y espacio libre |
-| 07 | Accesos | Cada servicio, con un punto que dice si responde |
+| 01 | Accesos | Cada servicio en una tarjeta que lo abre en otra pestaña, con un punto que dice si responde. En el móvil, solo el nombre y el punto |
+| 02 | Rendimiento | CPU, memoria, red (entrada arriba, salida abajo) y disco. Periodo de 1 h (cada 2 s), 24 h, 7 d o 30 d, elegido en su cabecera |
+| 03 | Temperaturas | CPU, RTX 3050, gráfica integrada, NVMe, placa, disco de datos (SMART), ventiladores y batería. Su selector de periodo va a la par que el de Rendimiento |
+| 04 | Contenedores | Estado, salud, imagen, CPU (100 % = un núcleo, como `docker stats`), RAM y tiempo en marcha. Reiniciar, parar y arrancar |
+| 05 | Tareas | Los temporizadores `homelab-*` con su resultado. «Ejecutar ahora» y el historial de acciones |
+| 06 | Seguridad | Wazuh, Suricata, antivirus, AIDE, Fail2ban y actualizaciones pendientes |
+| 07 | Copias y discos | restic, snapshots, SMART y espacio libre |
 
 **Estilo:** inspirado en desmodus.co, sin copiar sus logos ni sus textos:
 
@@ -91,8 +92,10 @@ sudo bash /opt/homelab/stacks/panel/usuario.sh
 ```
 
 1. Pide el nombre de usuario y la contraseña dos veces, sin enseñarla. La contraseña debe tener 14 caracteres o más; mejor una de Bitwarden.
-2. Enseña un QR. Escanéalo con la app de códigos que usas para el SSH. Si no puedes escanearlo, mete a mano la clave que sale debajo.
+2. Enseña un QR (con `qrencode`). Escanéalo con la app de códigos que usas para el SSH. Si no puedes escanearlo, mete a mano la clave que sale debajo.
 3. Escribe el código de 6 cifras que muestra la app.
+
+No compartas el QR ni la clave con nadie, tampoco con un agente de IA: con ellos se generan tus códigos. Si se te escapan, repite el script, que crea una clave nueva y anula la anterior.
 
 **Resultado:** `HECHO: usuario ... guardado y sesiones cerradas.` Guarda la contraseña en Bitwarden.
 
@@ -193,5 +196,5 @@ Borrar `/var/lib/homelab-panel` borra el historial y el usuario: pregunta antes.
 - systemd, aislamiento de servicios: <https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html>.
 - smartctl, `-n standby`: <https://www.smartmontools.org/browser/trunk/smartmontools/smartctl.8.in>.
 - Cookies `__Host-` y CSP: <https://developer.mozilla.org/docs/Web/HTTP/Cookies> y <https://developer.mozilla.org/docs/Web/HTTP/CSP>.
-- TOTP (RFC 6238) con pyotp: <https://pyauth.github.io/pyotp/>. Argon2 con argon2-cffi: <https://argon2-cffi.readthedocs.io/>.
+- TOTP (RFC 6238) con pyotp: <https://pyauth.github.io/pyotp/>. Argon2 con argon2-cffi: <https://argon2-cffi.readthedocs.io/>. QR en la terminal con qrencode: <https://fukuchi.org/works/qrencode/>.
 - uPlot: <https://github.com/leeoniya/uPlot>. Geist: <https://vercel.com/font>. IBM Plex: <https://github.com/IBM/plex>.

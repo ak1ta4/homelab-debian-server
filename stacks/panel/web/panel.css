@@ -121,6 +121,9 @@ section { padding-top: clamp(3.5rem, 7vw, 6rem); }
   border-bottom: .5px solid var(--regla); padding-bottom: 1rem; margin-bottom: 1.75rem; }
 .cabecera h2 { margin: .35rem 0 0; font: 400 clamp(1.9rem, 3.6vw, 3.2rem)/1.02 var(--f-display); letter-spacing: -.02em; }
 .cabecera .nota { font-size: 13px; color: var(--secundaria); max-width: 52ch; margin: 0; }
+.cabecera-der { display: flex; flex-direction: column; align-items: flex-end; gap: .9rem; }
+.periodo { display: flex; align-items: center; gap: .8rem; }
+.cabecera .rango button { padding: .35rem .85rem; }
 .revelar { opacity: 0; transform: translateY(18px); transition: opacity var(--revelar) var(--salida), transform var(--revelar) var(--salida); }
 .revelar.visible { opacity: 1; transform: none; }
 
@@ -244,11 +247,14 @@ section { padding-top: clamp(3.5rem, 7vw, 6rem); }
 .enlace:hover { color: var(--tinta); border-color: var(--tinta); }
 
 /* ---------- accesos ---------- */
-.grupo-accesos { margin-bottom: 2rem; }
-.grupo-accesos h3 { font: 500 11px var(--f-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--apagada); margin: 0 0 .8rem; }
+.accesos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .acceso { display: block; text-decoration: none; transition: transform var(--corto) var(--salida), border-color var(--corto) var(--salida); }
-.acceso:hover { transform: translateY(-2px); border-color: var(--regla-fuerte); }
-.acceso h4 { font: 400 1.35rem/1.1 var(--f-display); letter-spacing: -.015em; margin: .9rem 0 .3rem; }
+.acceso:hover, .acceso:focus-visible { transform: translateY(-2px); border-color: var(--regla-fuerte); }
+.acceso-cab { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.acceso-cab .etiqueta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acceso h4 { font: 400 1.5rem/1.1 var(--f-display); letter-spacing: -.015em; margin: 1rem 0 .3rem; }
+.acceso .flecha { font: 400 .95rem var(--f-mono); color: var(--apagada); margin-left: .45rem; display: inline-block; transition: transform var(--corto) var(--salida), color var(--corto) var(--salida); }
+.acceso:hover .flecha, .acceso:focus-visible .flecha { color: var(--tinta); transform: translate(2px, -2px); }
 .acceso p { margin: 0; font-size: 13px; color: var(--secundaria); }
 .acceso .url { display: block; margin-top: .9rem; font: 400 11px var(--f-mono); color: var(--apagada); letter-spacing: .03em; overflow-wrap: anywhere; }
 
@@ -291,6 +297,7 @@ footer { border-top: .5px solid var(--regla); margin-top: 5rem; padding: 1.5rem 
 @media (max-width: 1100px) {
   .r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .r3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accesos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .heroe { grid-template-columns: 1fr; }
   .apertura { max-width: 380px; }
 }
@@ -299,6 +306,10 @@ footer { border-top: .5px solid var(--regla); margin-top: 5rem; padding: 1.5rem 
   .indice { order: 3; width: 100%; margin: 0; }
   .reloj { display: none; }
   .r2, .r3, .r4 { grid-template-columns: 1fr; }
+  .accesos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .acceso .url, .acceso p, .acceso-cab .etiqueta { display: none; }
+  .acceso h4 { font-size: 1.25rem; margin-top: .8rem; }
+  .cabecera-der { align-items: flex-start; }
   .datos-rapidos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .datos-rapidos div:nth-child(3) { border-left: 0; padding-left: 0; }
   .buscar { width: 100%; }

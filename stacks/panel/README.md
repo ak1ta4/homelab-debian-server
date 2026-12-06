@@ -1,6 +1,6 @@
 # Panel propio del homelab
 
-> **Versión usada:** Python 3.13 de Debian con Starlette 0.46.1 y Uvicorn 0.32.0 (paquetes de Debian), pyotp 2.9.0, argon2-cffi 21.1.0 y qrcode 8.2. En la web: uPlot 1.6.32, Geist 1.9.2 (Sans y Mono) e IBM Plex Sans 5.3.0 (Fontsource), servidos desde el propio servidor.
+> **Versión usada:** Python 3.13 de Debian con Starlette 0.46.1 y Uvicorn 0.32.0 (paquetes de Debian), pyotp 2.9.0, argon2-cffi 21.1.0 y qrencode 4.1.1 (el QR del TOTP). En la web: uPlot 1.6.32, Geist 1.9.2 (Sans y Mono) e IBM Plex Sans 5.3.0 (Fontsource), servidos desde el propio servidor.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 11](../../docs/05-servicios/11-panel-propio.md). Decisión: [ADR 0023](../../docs/decisiones/0023-panel-propio.md). Aquí, solo los archivos.
 

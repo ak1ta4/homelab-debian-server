@@ -365,7 +365,7 @@ function pintarCinta(m, av) {
   items.forEach(([, v], i) => (cintaB[i] || []).forEach((b) => { b.textContent = v; }));
 }
 
-// ---------- 02 temperaturas ----------
+// ---------- 03 temperaturas ----------
 const SENSORES = [
   { id: "cpu", nombre: "CPU", sub: "AMD Ryzen · Tctl", clave: "t_cpu", aviso: 80, grave: 90 },
   { id: "gpu", nombre: "RTX 3050", sub: "NVIDIA · portátil", clave: "t_gpu", aviso: 80, grave: 88 },
@@ -483,7 +483,7 @@ function pintarDiscoDatos() {
   kv("datos", [["Modelo", d.modelo], ["Conexión", (d.transporte || "").toUpperCase()], ["Horas", nf(d.horas)]]);
 }
 
-// ---------- 03 contenedores ----------
+// ---------- 04 contenedores ----------
 const AVISOS_CONT = {
   adguard: "Es el DNS de la casa: mientras esté parado, los equipos usan el DNS de respaldo.",
   "wazuh-indexer": "Wazuh deja de guardar alertas mientras tanto.",
@@ -626,7 +626,7 @@ async function ejecutarPendiente() {
   setTimeout(refrescarHomelab, 1500);
 }
 
-// ---------- 04 tareas ----------
+// ---------- 05 tareas ----------
 function pintarTareas() {
   const h = E.homelab;
   const tb = $("tabla-tareas");
@@ -672,7 +672,7 @@ async function refrescarAcciones() {
   } catch (e) { /* se reintenta luego */ }
 }
 
-// ---------- 05 seguridad ----------
+// ---------- 06 seguridad ----------
 function caja(padre, { etiqueta, estado, valor, peque, pares, top, enlace }) {
   const t = el("article", "tarjeta");
   const cab = el("div", "tarjeta-cab");
@@ -767,7 +767,7 @@ function pintarSeguridad() {
   });
 }
 
-// ---------- 06 copias ----------
+// ---------- 07 copias ----------
 function pintarCopias() {
   const h = E.homelab;
   if (!h) return;
@@ -820,24 +820,26 @@ function pintarCopias() {
   padre.append(t);
 }
 
-// ---------- 07 accesos ----------
+// ---------- 01 accesos ----------
 function pintarAccesos(d) {
   const padre = $("accesos-grupos");
   padre.replaceChildren();
+  // Una sola rejilla, en el orden de servicios.json; el grupo va en cada tarjeta.
   for (const g of d.grupos || []) {
-    const sec = el("div", "grupo-accesos");
-    sec.append(el("h3", null, g.grupo));
-    const rej = el("div", "rejilla r4");
     for (const s of g.servicios) {
       const a = el("a", "tarjeta acceso");
       if (/^(https?|smb):\/\//.test(s.url)) a.href = s.url;
       a.target = "_blank"; a.rel = "noopener noreferrer";
       const est = s.vivo === null || s.vivo === undefined ? ["", "Externo"] : s.vivo ? ["bien", "En línea"] : ["grave", "Sin respuesta"];
-      a.append(el("span", "estado " + est[0], est[1]), el("h4", null, s.nombre), el("p", null, s.que), el("span", "url", s.url.replace(/^https?:\/\//, "")));
-      rej.append(a);
+      const cab = el("div", "acceso-cab");
+      cab.append(el("span", "etiqueta", g.grupo), el("span", "estado " + est[0], est[1]));
+      const nombre = el("h4", null, s.nombre);
+      const flecha = el("span", "flecha", "↗");
+      flecha.setAttribute("aria-hidden", "true");
+      nombre.append(flecha);
+      a.append(cab, nombre, el("p", null, s.que), el("span", "url", s.url.replace(/^https?:\/\//, "")));
+      padre.append(a);
     }
-    sec.append(rej);
-    padre.append(sec);
   }
 }
 
@@ -873,7 +875,8 @@ function iniciar() {
     b.setAttribute("aria-pressed", String(b.dataset.rango === E.rango));
     b.addEventListener("click", () => {
       E.rango = b.dataset.rango; guardar("rango", E.rango);
-      document.querySelectorAll(".rango button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      // Hay un selector en Rendimiento y otro en Temperaturas: van a la par.
+      document.querySelectorAll(".rango button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.rango === E.rango)));
       cargarHistorial();
     });
   });

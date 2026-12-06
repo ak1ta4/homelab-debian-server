@@ -1,7 +1,7 @@
 #!/bin/bash
 # Homelab: instala o actualiza el panel propio (Fase 5, 5.11). Se puede repetir.
 # Ejecutar con: sudo bash /opt/homelab/stacks/panel/instalar.sh
-# - Paquetes de Debian (Starlette, Uvicorn, pyotp, argon2, qrcode).
+# - Paquetes de Debian (Starlette, Uvicorn, pyotp, argon2 y qrencode), sin recomendados.
 # - Usuario de sistema `panel`, código en /usr/local/lib/homelab-panel (de root).
 # - Certificado propio en /etc/homelab-panel (si no hay o caduca en menos de 30 días).
 # - Ayudante (root) y panel (panel), con su sandbox de systemd.
@@ -15,8 +15,8 @@ puerto=8800
 [ "$(id -u)" = 0 ] || { echo "Ejecútalo con sudo."; exit 1; }
 
 echo "== 1. Paquetes =="
-DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3-starlette python3-uvicorn \
-  python3-pyotp python3-argon2 python3-qrcode smartmontools openssl >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends python3-starlette \
+  python3-uvicorn python3-pyotp python3-argon2 qrencode smartmontools openssl >/dev/null
 echo "bien"
 
 echo "== 2. Usuario panel =="
