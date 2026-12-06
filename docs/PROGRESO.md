@@ -389,7 +389,7 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 - **Comprobado:** las 12 pruebas de `instalar.sh`. Con una copia de prueba y un usuario desechable: entrada (contraseña mala, sin Origin, código repetido), acciones de verdad (Dozzle reiniciado, resumen de Suricata) y rechazos (contenedor inexistente, `../`, tarea fuera de la lista, sin cabecera). Capturas a 1440 y 390 px.
 - **Hecho con el dueño:** entra con su usuario desde el PC y el iPhone. En el iPhone, la barra de arriba llega bajo la hora y la isla (`viewport-fit=cover` y márgenes `safe-area`), sin la franja por la que se veía pasar la página.
 - **Al 443 (2026-12-06, el dueño lo dio por bueno y pidió todo por HTTPS):** `https://homelab.home.arpa`, sin puerto. El 80 solo redirige a él, Homepage queda de respaldo en el 8880 y se quitaron las reglas sin uso: las del 8800 y `homelab-multimedia-lan.service` (catálogo en pausa). Las 14 pruebas de `instalar.sh` bien, y por la IP de la LAN y la de la tailnet: el panel da 200, el 80 un 308 al panel y Homepage 200.
-- **Pendiente del dueño:** `tcp:443` y `tcp:8880` en la política de Tailscale (`tcp:8800` ya sobra), y probarlo desde el PC y el iPhone.
+- **Comprobado por el dueño (2026-12-06):** `tcp:443` y `tcp:8880` en la política de Tailscale; el panel abre desde el PC y desde el iPhone con datos móviles y Tailscale.
 
 ## Mantenimiento
 
