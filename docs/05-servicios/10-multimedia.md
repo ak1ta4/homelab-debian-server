@@ -9,9 +9,9 @@
 **Técnicamente:**
 - **Prowlarr** reúne los sitios de búsqueda (indexadores) y se los da a Radarr y Sonarr. **No trae ninguno de serie:** los añade el dueño (4.2).
 - **Radarr** (películas) y **Sonarr** (series) buscan, eligen la versión, la mandan a **qBittorrent** y, al terminar, la enlazan en la biblioteca con el nombre que espera Jellyfin.
-- Todo en Docker, **sin puertos publicados**, sin VPN y sin abrir nada en el router (lo decidió el dueño):
+- Todo en Docker, sin VPN y sin abrir nada en el router (lo decidió el dueño):
   - qBittorrent **sin UPnP ni NAT-PMP**, así que no abre puertos en el router por su cuenta. Descarga en modo pasivo;
-  - los paneles solo se alcanzan desde el propio servidor hasta que se abran a la LAN y la tailnet con el dueño (4.3 y 4.4).
+  - los paneles de Prowlarr, Radarr y Sonarr, abiertos a la LAN y la tailnet el 2026-12-06, con el dueño (puertos 9696, 7878 y 8989, limitados en `DOCKER-USER`; ver el [README del stack](../../stacks/multimedia/README.md#puertos-desde-el-2026-12-06-con-el-dueño)). qBittorrent, solo desde el servidor.
 - Contenedores con el usuario `multimedia`, sin capacidades y con `no-new-privileges`.
 - Decisión y alternativas: [ADR 0021](../decisiones/0021-catalogo-y-descargas.md).
 
@@ -83,7 +83,7 @@ Sin tocar el firewall ni SSH (que tiene los túneles desactivados): con Moonligh
 ## 5. Verificación
 
 - [x] Instalado el 2026-12-05 por el agente, con `sudo` temporal y el dueño fuera. Sin cambios en el firewall, el router ni Jellyfin.
-- [x] Los cuatro contenedores como `multimedia`, sin puertos publicados (`docker port` vacío y nada nuevo en `ss -tulnp`).
+- [x] Los cuatro contenedores como `multimedia`, sin puertos publicados (`docker port` vacío y nada nuevo en `ss -tulnp`). Desde el 2026-12-06, Prowlarr, Radarr y Sonarr publican su panel, con el origen limitado a la LAN y la tailnet: desde una IP de fuera de la LAN se descarta.
 - [x] qBittorrent: `upnp: false` y límites de compartir activos (leído de su API).
 - [x] Prowlarr, con Internet Archive para la prueba: una búsqueda de "Night of the Living Dead 1968" da 79 resultados.
 - [x] Prueba completa (2026-12-05) con *Night of the Living Dead* (1968), de dominio público:
@@ -124,7 +124,7 @@ Las películas y series descargadas se quedan en la biblioteca. `/srv/multimedia
 ## 8. Seguridad
 
 **Mitiga:**
-- Nada expuesto: sin puertos publicados ni puertos en el router (UPnP y NAT-PMP desactivados). Los paneles, cuando se abran, solo para la LAN y la tailnet.
+- Nada expuesto a internet: sin puertos en el router (UPnP y NAT-PMP desactivados). Los paneles, solo para la LAN y la tailnet, y con usuario y contraseña que crea el dueño la primera vez.
 - Contenedores sin root, sin capacidades y con `no-new-privileges`. Imágenes fijadas por digest.
 - `multimedia` solo escribe en las descargas, en `Series` y en `Películas` (por la ACL). No ve los archivos del PC, las fotos ni las copias.
 - Las claves de API se generan en el servidor y viven en un `.env` de root; nadie las ha visto.

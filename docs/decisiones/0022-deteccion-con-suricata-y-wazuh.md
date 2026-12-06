@@ -1,6 +1,6 @@
 # ADR 0022: detección con Suricata 8 y Wazuh de un solo nodo, solo detectar y sin nada expuesto
 
-- **Estado:** aceptada (2026-12-05). Pasos 1 a 4 hechos y la retención y el resumen del paso 6 también. Telegram y el panel en la red (paso 5), pendientes con el dueño.
+- **Estado:** aceptada (2026-12-05). Pasos 1 a 4 hechos, el panel en la red (paso 5) y la retención y el resumen del paso 6 también. Telegram (paso 5), pendiente con el dueño.
 - **Decide:** el dueño, con todas las recomendaciones del plan. Pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
 
 ## Contexto
@@ -21,7 +21,7 @@ El dueño quiere aprender lo que se usa en un SOC y, de paso, proteger el servid
 ## Decisión
 
 - **Suricata en modo IDS** sobre `eno1`, sin root, con las capacidades justas y sin publicar nada. ET Open a diario, recarga en caliente y `disable.conf` con cada regla quitada justificada.
-- **Wazuh solo en `127.0.0.1`.** El indexer (9200) y la API (55000) no se publican. Contraseñas propias generadas al instalar, fuera del repositorio, sin usuarios de demostración. Panel por Moonlight hasta abrirlo a la LAN y la tailnet con el dueño.
+- **Wazuh, nada hacia internet.** El indexer (9200) y la API (55000) no se publican. Contraseñas propias generadas al instalar, fuera del repositorio, sin usuarios de demostración. El panel, en el 8443 solo para la LAN y la tailnet (`DOCKER-USER`), abierto el 2026-12-06 con el dueño.
 - **Respuesta activa desactivada** en el manager y en el agente, comprobado por los instaladores.
 - **Reglas propias** en `homelab_rules.xml` (del 100200 en adelante), montadas por `/wazuh-config-mount`: viven en el repositorio, no dentro del contenedor.
 - **A Telegram solo lo grave:** las graves de Suricata ya van por el avisador; el nivel 12 o más de Wazuh irá en el paso 5, sin meter el token del bot en Wazuh. Un resumen cada 15 minutos alimenta el informe y `/seguridad`.

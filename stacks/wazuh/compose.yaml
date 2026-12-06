@@ -1,8 +1,9 @@
 # Homelab: Wazuh de un solo nodo (manager, indexer y dashboard). Fase 5.9, paso 2.
 # Basado en wazuh-docker v4.14.11 (single-node/docker-compose.yml), con cambios:
-# - Sin puertos fuera de 127.0.0.1. El indexer (9200), la API (55000) y syslog
-#   (514/udp) no se publican. El panel, en 127.0.0.1:8443 hasta abrir el firewall
-#   con el dueño; los del agente (1514 y 1515), solo para el agente del servidor.
+# - El indexer (9200), la API (55000) y syslog (514/udp) no se publican. Los del
+#   agente (1514 y 1515), solo en 127.0.0.1, para el agente del servidor.
+# - El panel, en todas las IPv4 por el 8443 (2026-12-06, con el dueño): el origen
+#   se limita a la LAN y la tailnet en DOCKER-USER (homelab-wazuh-lan.service).
 # - Contraseñas generadas en /srv/wazuh/.env (instalar.sh), no las de serie.
 # - Límites de memoria e imágenes fijadas por digest.
 # Se instala en /srv/wazuh/compose.yaml. Se actualiza A MANO (las tres piezas y
@@ -79,7 +80,8 @@ services:
     hostname: wazuh.dashboard
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8443:5601"
+      # Todas las IPv4; el origen se limita en DOCKER-USER (homelab-wazuh-lan.service).
+      - "0.0.0.0:8443:5601/tcp"
     environment:
       - INDEXER_USERNAME=admin
       - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD}

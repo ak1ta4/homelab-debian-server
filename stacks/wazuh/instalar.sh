@@ -4,7 +4,8 @@
 # - Contraseñas nuevas y aleatorias en /srv/wazuh/.env (600), nunca las de serie.
 #   Los hashes se hacen en Python, sin que las contraseñas pasen por la línea de
 #   órdenes (ps las enseñaría a cualquier usuario). No se imprime ninguna.
-# - Panel solo en 127.0.0.1:8443 (se ve desde el navegador del servidor).
+# - Panel en el 8443, solo para la LAN y la tailnet (homelab-wazuh-lan.service, en
+#   DOCKER-USER: la unidad está en la guía, con la red de casa, que no va al repositorio).
 # - Retención: los índices de alertas se borran solos a los 30 días (ISM).
 # - Pruebas: entra con la contraseña nueva y NO con la de serie, sin usuarios de
 #   demostración, sin respuesta activa y sin puertos fuera de 127.0.0.1.
@@ -154,8 +155,10 @@ activas=$(docker exec wazuh-manager cat /var/ossec/etc/ossec.conf | \
   python3 -I -c 'import re,sys; t=re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S); print(t.count("<active-response>"))')
 comprueba "sin respuesta activa en el manager" "$activas" 0
 fuera=$(docker ps --filter label=com.docker.compose.project=wazuh --format '{{.Ports}}' | \
-  tr ',' '\n' | grep -- '->' | grep -vc '127\.0\.0\.1:' || true)
-comprueba "ningún puerto fuera de 127.0.0.1" "$fuera" 0
+  tr ',' '\n' | grep -- '->' | grep -v '127\.0\.0\.1:' | grep -vc '0\.0\.0\.0:8443->5601' || true)
+comprueba "fuera de 127.0.0.1, solo el panel (8443)" "$fuera" 0
+filtro=$(systemctl is-active homelab-wazuh-lan.service 2>/dev/null; iptables -S DOCKER-USER | grep -c 'ctorigdstport 8443 .*-j DROP' || true)
+comprueba "el 8443 limitado a la LAN y la tailnet (DOCKER-USER)" "$(echo $filtro)" "active 1"
 reglas=$(printf '%s\n' '{"homelab":"antivirus","evento":"deteccion","archivo":"/x","firma":"Prueba"}' | \
   docker exec -i wazuh-manager /var/ossec/bin/wazuh-logtest 2>&1 | grep -o "id: '100202'" | head -1 || true)
 comprueba "las reglas propias cargadas (antivirus, 100202)" "$reglas" "id: '100202'"

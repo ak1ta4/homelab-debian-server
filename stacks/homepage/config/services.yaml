@@ -24,6 +24,21 @@
           url: http://immich_server:2283
           key: "{{HOMEPAGE_FILE_IMMICH}}"
           version: 2
+# Sin punto de estado: Homepage no está en la red "multimedia" y sus puertos
+# publicados solo admiten la LAN y la tailnet.
+- Descargas:
+    - Radarr:
+        icon: radarr.png
+        href: http://homelab.home.arpa:7878
+        description: Películas
+    - Sonarr:
+        icon: sonarr.png
+        href: http://homelab.home.arpa:8989
+        description: Series
+    - Prowlarr:
+        icon: prowlarr.png
+        href: http://homelab.home.arpa:9696
+        description: Fuentes de Radarr y Sonarr
 - Archivos:
     - Syncthing:
         icon: syncthing.png
@@ -60,3 +75,8 @@
         href: http://homelab.home.arpa:8080
         description: Registros de los contenedores
         siteMonitor: http://dozzle:8080
+- Seguridad:
+    - Wazuh:
+        icon: wazuh.png
+        href: https://homelab.home.arpa:8443
+        description: Alertas, Suricata, antivirus, CIS y vulnerabilidades

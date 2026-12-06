@@ -2,10 +2,10 @@
 # qBittorrent, Prowlarr, Radarr y Sonarr de linuxserver.io, sin root (su modo
 # "non-root"), con el usuario `multimedia`. Sin read_only: linuxserver no da
 # soporte a los dos modos a la vez (lo avisa al arrancar).
-# Sin puertos publicados: se llega solo desde la red interna `multimedia`
-# y desde el propio servidor, por la IP fija de cada uno (por ejemplo, con
-# el navegador del escritorio, por Moonlight). Los paneles para la LAN y la tailnet, más
-# adelante, con el dueño (firewall). Los valores de este equipo, en .env.
+# Paneles de Prowlarr (9696), Radarr (7878) y Sonarr (8989) publicados en todas
+# las IPv4 (2026-12-06, con el dueño) y limitados a la LAN y la tailnet en
+# DOCKER-USER (homelab-multimedia-lan.service). qBittorrent, sin publicar: su panel
+# solo desde el servidor (172.30.0.13:8080). Los valores de este equipo, en .env.
 name: multimedia
 
 x-endurecido: &endurecido
@@ -44,6 +44,9 @@ services:
     networks:
       multimedia:
         ipv4_address: 172.30.0.10  # fija: el panel, en http://172.30.0.10:9696
+    ports:
+      # Todas las IPv4; el origen se limita en DOCKER-USER (homelab-multimedia-lan.service).
+      - "0.0.0.0:9696:9696/tcp"
     image: docker.io/linuxserver/prowlarr:3.1.0@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
     environment:
       <<: *entorno
@@ -58,6 +61,9 @@ services:
     networks:
       multimedia:
         ipv4_address: 172.30.0.11  # fija: el panel, en http://172.30.0.11:7878
+    ports:
+      # Todas las IPv4; el origen se limita en DOCKER-USER (homelab-multimedia-lan.service).
+      - "0.0.0.0:7878:7878/tcp"
     image: docker.io/linuxserver/radarr:7.0.3@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b
     environment:
       <<: *entorno
@@ -75,6 +81,9 @@ services:
     networks:
       multimedia:
         ipv4_address: 172.30.0.12  # fija: el panel, en http://172.30.0.12:8989
+    ports:
+      # Todas las IPv4; el origen se limita en DOCKER-USER (homelab-multimedia-lan.service).
+      - "0.0.0.0:8989:8989/tcp"
     image: docker.io/linuxserver/sonarr:4.0.20@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535
     environment:
       <<: *entorno

@@ -5,7 +5,7 @@
 **Estado (2026-12-06):**
 - Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3), ClamAV en el panel (paso 4), y del paso 6 la retención de 30 días, el resumen para el informe y el aviso de versiones. El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata. Decisiones: [ADR 0022](../decisiones/0022-deteccion-con-suricata-y-wazuh.md).
 - Pendiente:
-  - Telegram y el panel en la LAN y la tailnet con el firewall, con el dueño (paso 5);
+  - las alertas graves de Wazuh a Telegram, con el dueño (paso 5; el panel ya está en la LAN y la tailnet);
   - el afinado de Suricata y la revisión al mes (paso 7).
 
 ## 1. Qué vamos a hacer y por qué
@@ -179,11 +179,38 @@ sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
 
    El agente se llama `servidor`. El `wazuh.manager` es el propio contenedor y usa otra política CIS, porque su base es otra distribución.
 
-**Desde el PC, sin abrir el firewall:** un túnel por el SSH de siempre (clave y TOTP), por la LAN o la tailnet. En PowerShell, con el usuario y el nombre con los que entras por SSH:
+**Desde el PC y el móvil (desde el 2026-12-06, con el dueño):** `https://homelab.home.arpa:8443`, o la tarjeta **Wazuh** de Homepage, en el grupo Seguridad. El panel se publica en todas las IPv4 y `DOCKER-USER` solo deja pasar a la LAN y la tailnet, con `/etc/systemd/system/homelab-wazuh-lan.service` (cambia `<RED_LAN>` por la red de casa):
+
+```ini
+[Unit]
+Description=Homelab: panel de Wazuh (8443) solo desde la LAN y la tailnet, en DOCKER-USER
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8443 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8443 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8443 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8443 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+
+[Install]
+WantedBy=docker.service
+```
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now homelab-wazuh-lan.service
+```
+Primero la unidad y después el `compose.yaml` con el puerto: así nunca está abierto sin filtro. `instalar.sh` comprueba que la unidad está activa y que su regla está en `DOCKER-USER`. Desde fuera de casa hace falta además `"tcp:8443"` en la política de Tailscale.
+
+**Comprobado (2026-12-06):** desde un contenedor, con una IP que no es de la LAN, los intentos a 8443, 9696, 7878 y 8989 se descartan (sube el contador del `DROP`), y desde el servidor responden.
+
+**Con un túnel SSH, si no hay regla** (o para ir por SSH): por el SSH de siempre (clave y TOTP), por la LAN o la tailnet. En PowerShell, con el usuario y el nombre con los que entras por SSH:
 ```
 ssh -L 8443:127.0.0.1:8443 <usuario>@<servidor>
 ```
-Con esa sesión abierta, en el navegador del PC: `https://localhost:8443`. Al cerrar la sesión SSH, se cierra el túnel. Abrir el panel a la LAN y la tailnet sin túnel es el paso 5, con el firewall.
+Con esa sesión abierta, en el navegador del PC: `https://localhost:8443`. Al cerrar la sesión SSH, se cierra el túnel.
 
 **Tu propio usuario** (recomendado para el día a día, con la contraseña que quieras): en el panel, menú → **Indexer management** → **Security** → **Internal users** → **Create internal user**. Después, en **Roles** → `all_access` → **Mapped users** → **Manage mapping**, añádelo. `admin` queda como cuenta de rescate. Sobrevive a los reinicios: el indexer no vuelve a cargar los usuarios desde el archivo al arrancar.
 

@@ -6,7 +6,7 @@ La guía completa, con el porqué, está en [`docs/05-servicios/10-multimedia.md
 
 ## Archivos
 
-- [`compose.yaml`](compose.yaml): va en `/srv/multimedia/`. Cuatro contenedores con el usuario `multimedia` (modo non-root de linuxserver), sin capacidades y con `no-new-privileges`. **Sin puertos publicados.**
+- [`compose.yaml`](compose.yaml): va en `/srv/multimedia/`. Cuatro contenedores con el usuario `multimedia` (modo non-root de linuxserver), sin capacidades y con `no-new-privileges`. Publica los paneles de Prowlarr, Radarr y Sonarr, limitados a la LAN y la tailnet; qBittorrent, no.
 - [`.env.example`](.env.example): `/srv/multimedia/.env` (root, `600`) con el UID y GID de `multimedia` y las claves de API. Lo crea `instalar.sh`.
 - [`qBittorrent.conf`](qBittorrent.conf): configuración inicial: sin UPnP ni NAT-PMP, y sin contraseña solo desde la red interna `multimedia`.
 - [`instalar.sh`](instalar.sh): usuario, carpetas, `.env`, arranque y conexión.
@@ -24,4 +24,52 @@ La guía completa, con el porqué, está en [`docs/05-servicios/10-multimedia.md
 
 ## Red
 
-Red `multimedia` (172.30.0.0/24), con salida a internet y sin puertos publicados. qBittorrent descarga en modo pasivo: nadie de fuera puede conectarse a él.
+Red `multimedia` (172.30.0.0/24), con salida a internet. qBittorrent descarga en modo pasivo: nadie de fuera puede conectarse a él.
+
+## Puertos (desde el 2026-12-06, con el dueño)
+
+| Fuera (servidor) | Qué | Quién llega |
+|---|---|---|
+| 9696 TCP | Prowlarr | `<RED_LAN>` y la tailnet por `tailscale0` |
+| 7878 TCP | Radarr | `<RED_LAN>` y la tailnet por `tailscale0` |
+| 8989 TCP | Sonarr | `<RED_LAN>` y la tailnet por `tailscale0` |
+
+qBittorrent no se publica: su panel, desde el servidor en `http://172.30.0.13:8080` (el 8080 de fuera es de Dozzle).
+
+**Primera entrada desde el PC:** Prowlarr, Radarr y Sonarr piden crear un usuario y una contraseña. Elige **Forms (página de inicio de sesión)** y **Enabled** (también en la red de casa), y guárdalos en Bitwarden.
+
+El filtro está en `DOCKER-USER`, con `/etc/systemd/system/homelab-multimedia-lan.service` (cambia `<RED_LAN>` por la red de casa, de `docs/glosario.md` y `~/privado/casa.md`):
+
+```ini
+[Unit]
+Description=Homelab: Prowlarr, Radarr y Sonarr (9696, 7878, 8989) solo desde la LAN y la tailnet, en DOCKER-USER
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 9696 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 9696 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 7878 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 7878 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8989 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8989 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 9696 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 9696 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 7878 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 7878 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8989 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8989 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+
+[Install]
+WantedBy=docker.service
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now homelab-multimedia-lan.service
+```
+**Primero la unidad y después `docker compose up -d`:** así los puertos nunca están abiertos sin filtro. Para cerrarlo: quita los `ports:` del `compose.yaml`, `up -d` y `sudo systemctl disable --now homelab-multimedia-lan.service`.
+
+Desde fuera de casa, por la tailnet, además hay que añadir `"tcp:9696"`, `"tcp:7878"` y `"tcp:8989"` a la política de Tailscale, como los otros paneles.

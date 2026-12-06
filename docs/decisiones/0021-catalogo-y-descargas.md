@@ -20,7 +20,7 @@ El dueño quiere un catálogo amplio y pedir desde la tele que el servidor desca
 ## Decisión
 
 - **Sin root** (modo non-root de linuxserver, usuario `multimedia`), sin capacidades y con `no-new-privileges`. **Sin `read_only`:** linuxserver no da soporte a los dos modos a la vez.
-- **Sin puertos publicados** y qBittorrent **sin UPnP ni NAT-PMP**: descarga en modo pasivo. Los paneles se abren a la LAN y la tailnet más adelante, con el dueño.
+- **Sin puertos publicados** y qBittorrent **sin UPnP ni NAT-PMP**: descarga en modo pasivo. Los paneles de Prowlarr, Radarr y Sonarr, abiertos a la LAN y la tailnet el 2026-12-06, con el dueño (`DOCKER-USER`).
 - **Descargas dentro del subvolumen Videos**, y Radarr y Sonarr con un solo montaje `/data`, para enlazar en vez de copiar.
 - **Compartir hasta ratio 1 o 7 días**, y subida limitada a 2 MiB/s.
 - **Fuentes:** sin indexadores de serie. Se probó con Internet Archive y se quitó a petición del dueño. El agente no busca, recomienda ni configura sitios que repartan copias sin permiso. Los que añada el dueño son su decisión y su responsabilidad, y no se recogen en el repositorio.

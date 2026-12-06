@@ -326,10 +326,11 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Paso 6 (2026-12-06):** retención de 30 días con ISM, resumen cada 15 minutos con la fila **Detección (Wazuh)** en el informe y en `/seguridad`, avisos si el agente se desconecta o el indexer no responde, y aviso de versión nueva de Wazuh ("a mano"). Las copias ya cubrían `/srv/wazuh`. [ADR 0022](decisiones/0022-deteccion-con-suricata-y-wazuh.md).
 - **Comprobado:** los ocho `BIEN` del instalador; la vista previa del informe da la fila con la nota CIS (45 %) y el agente conectado.
 - **Afinado de Suricata, primera pasada (2026-12-06):** fuera lo que hace el propio servidor (DNS cifrado de AdGuard, STUN de Tailscale, apt) y Discord y Spotify. Quedan las consultas de IP externa, Mega y los dominios raros, para revisarlos en una semana.
+- **Panel en la LAN y la tailnet (2026-12-06, con el dueño en casa):** `https://homelab.home.arpa:8443`, limitado en `DOCKER-USER` con `homelab-wazuh-lan.service`, y en Homepage (grupo Seguridad). `instalar.sh` comprueba ahora que solo el 8443 sale de `127.0.0.1` y que su regla está puesta. Script `cambiar-clave-admin.sh` para la contraseña de `admin` (el panel no deja: es un usuario reservado).
 - **Siguiente:**
   - la revisión de la semana de afinado (hacia el 2026-12-12).
 
-  Con el dueño en casa: los *offloads* de la tarjeta, el firewall del panel y Telegram.
+  Con el dueño: los *offloads* de la tarjeta, Telegram y añadir `tcp:8443`, `tcp:9696`, `tcp:7878` y `tcp:8989` a la política de Tailscale para entrar desde fuera.
 - **Idea del dueño para más adelante:** usar el servidor como firewall o router de la casa, para que Suricata vea todos los equipos.
 
 ### Snapshots y salud de los discos (hecho, 2026-12-05)
@@ -367,7 +368,8 @@ Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 00
 - Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
 - Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. Los añade él.
 - **Comprobado:** búsqueda en Internet Archive (79 resultados, antes de quitarlo) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
-- **Pendiente, con el dueño:** los paneles para la LAN y la tailnet (firewall) con sus contraseñas, Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
+- **Paneles en la LAN y la tailnet (2026-12-06, con el dueño):** Prowlarr (9696), Radarr (7878) y Sonarr (8989), limitados en `DOCKER-USER` con `homelab-multimedia-lan.service`, y en Homepage (grupo Descargas). **Comprobado:** desde una IP de fuera de la LAN se descartan; desde el servidor responden. Falta que el dueño cree su usuario en cada uno la primera vez.
+- **Pendiente, con el dueño:** Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
 
 ## Mantenimiento
 
