@@ -187,8 +187,17 @@ def problemas(conf):
 
     # Wazuh (5.9.6): que el resumen se haga, que el indexer responda y que el
     # agente esté conectado. Los contenedores parados ya los avisa "docker:".
-    # Las alertas graves a Telegram son el paso 5, con el dueño.
     wz = leer_json(WAZUH)
+    # Wazuh (5.9.5): las alertas de nivel 12 o más, una vez por tanda. Si Telegram
+    # falla, la tanda sigue en el resumen una hora y se reintenta.
+    for t in wz.get("tandas_graves", []):
+        if time.time() - t.get("hora", 0) < 3600:
+            grupos, n = t.get("grupos", []), t.get("n", 0)
+            p[f"evento:wazuh:{int(t['hora'])}"] = [
+                f"Wazuh: {n} {'alerta grave' if n == 1 else 'alertas graves'}, de nivel 12 o más:\n"
+                + lista([texto_grave(g) for g in grupos[:5]])
+                + (f"\n• y {len(grupos) - 5} reglas más" if len(grupos) > 5 else "")
+                + "\nDetalle en Wazuh: Threat Hunting.", None]
     if wz and time.time() - wz.get("hora", 0) > 3600:
         p["wazuh-resumen"] = ["El resumen de Wazuh no se hace desde hace "
                               f"{int((time.time() - wz['hora']) / 3600)} h",
@@ -313,6 +322,18 @@ def resumen_suricata(su):
     if su.get("contenedor") != "running":
         partes.insert(0, f"PARADO ({html.escape(su.get('contenedor', '?'))})")
     return "; ".join(partes)
+
+
+def texto_grave(g):
+    """Una regla de Wazuh en el aviso: qué, cuántas veces, sobre qué y el nivel."""
+    t = html.escape(str(g.get("regla", "?")).rstrip("."))
+    if g.get("otras"):
+        t += f" y {g['n'] - 1} más"
+    elif g.get("n", 1) > 1:
+        t += f" ({g['n']} veces)"
+    if g.get("detalle"):
+        t += ": " + cod(g["detalle"])
+    return t + f" (nivel {g.get('nivel', '?')})"
 
 
 def resumen_wazuh(wz):
@@ -497,7 +518,9 @@ def enviar(conf, texto):
     if len(texto) > 4000:  # límite de Telegram, cortando por líneas
         texto = texto[:texto.rfind("\n", 0, 3900)] + "\n…"
     datos = json.dumps({"chat_id": conf["CHAT_ID"], "text": texto, "parse_mode": "HTML",
-                        "disable_web_page_preview": True}).encode()
+                        "disable_web_page_preview": True,
+                        # Para las pruebas de noche: AVISOS_SILENCIO=1 lo manda sin sonido.
+                        "disable_notification": os.environ.get("AVISOS_SILENCIO") == "1"}).encode()
     peticion = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage", data=datos,
         headers={"Content-Type": "application/json"})

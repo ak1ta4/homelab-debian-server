@@ -3,10 +3,8 @@
 > **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open, Wazuh 4.14.11 (manager, indexer, dashboard y agente).
 
 **Estado (2026-12-06):**
-- Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3), ClamAV en el panel (paso 4), y del paso 6 la retención de 30 días, el resumen para el informe y el aviso de versiones. El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata. Decisiones: [ADR 0022](../decisiones/0022-deteccion-con-suricata-y-wazuh.md).
-- Pendiente:
-  - las alertas graves de Wazuh a Telegram, con el dueño (paso 5; el panel ya está en la LAN y la tailnet);
-  - el afinado de Suricata y la revisión al mes (paso 7).
+- Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3), ClamAV en el panel (paso 4), el panel en la LAN y la tailnet y las alertas graves de Wazuh a Telegram (paso 5), y del paso 6 la retención de 30 días, el resumen para el informe y el aviso de versiones. Comprobado también que la tarjeta no junta paquetes ante Suricata (4.10). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata. Decisiones: [ADR 0022](../decisiones/0022-deteccion-con-suricata-y-wazuh.md).
+- Pendiente: el afinado de Suricata y la revisión al mes (paso 7).
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -279,7 +277,7 @@ En el panel: **Threat Hunting**, filtrando por `rule.groups: clamav`.
 
 Lo hace `instalar.sh` (se puede repetir):
 - **Retención de 30 días:** la política ISM `wazuh-retencion-30d` (`config/retencion-30d.json`) borra los índices de alertas, archivo, monitorización y estadísticas con más de 30 días. Los nuevos la toman solos por su `ism_template`, y a los que ya existen se les pone al instalar. Los `wazuh-states-*` (inventario y vulnerabilidades) no entran: son el estado de ahora, no un histórico. Hoy, las alertas ocupan unos 3 MB al día.
-- **Resumen cada 15 minutos** (`resumen.py`, `homelab-wazuh-resumen.timer`): las alertas de 24 h por nivel, las graves, la última nota CIS y si el agente está conectado, en `/var/lib/homelab-wazuh/resultado.json`. No cuenta el agente 000, que es el propio contenedor del manager: su CIS es de otra distribución.
+- **Resumen cada 5 minutos** (`resumen.py`, `homelab-wazuh-resumen.timer`; antes, cada 15): las alertas de 24 h por nivel, las graves, la última nota CIS y si el agente está conectado, en `/var/lib/homelab-wazuh/resultado.json`. No cuenta el agente 000, que es el propio contenedor del manager: su CIS es de otra distribución.
   - Fila **Detección (Wazuh)** en el informe de las 9:00 y en `/seguridad`.
   - Avisos: si el resumen deja de hacerse, si el indexer no responde o si el agente se desconecta. Los contenedores parados ya los avisa el avisador de siempre.
 - **Versiones:** el informe dice "Wazuh 4.x.y (a mano)" cuando sale una nueva en GitHub. No entra en el actualizador automático.
@@ -290,6 +288,75 @@ Ver la retención de un índice:
 sudo bash -c 'grep ^WAZUH_INDEXER_PASSWORD= /srv/wazuh/.env | cut -d= -f2- | sed "s/^/user = \"admin:/; s/$/\"/" | docker exec -i wazuh-indexer curl -sk -K - "https://localhost:9200/_plugins/_ism/explain/wazuh-alerts-*?pretty"' | grep policy_id
 ```
 **Resultado:** `wazuh-retencion-30d` en cada índice de alertas.
+
+### 4.9 Alertas graves a Telegram (paso 5)
+
+**En sencillo:** cuando Wazuh da una alerta de nivel 12 o más, llega al móvil por el bot de siempre en menos de 10 minutos. El token del bot no entra en Wazuh. Pedido y autorizado por el dueño el 2026-12-06.
+
+Cómo funciona:
+1. `resumen.py`, cada 5 minutos, pide al indexer las alertas de nivel 12 o más de la última hora y media que no había visto. Las recuerda por su identificador, no por la hora, porque pueden llegar desordenadas. El registro está en `/var/lib/homelab-wazuh/graves-vistas.json` (root, `600`).
+2. Las nuevas forman una **tanda**, agrupada por regla, que se queda una hora en `resultado.json` (`tandas_graves`).
+3. El avisador manda cada tanda una sola vez. Si Telegram falla, la reintenta en sus pasadas siguientes mientras dure la tanda.
+
+Quedan fuera:
+- el agente 000, que es el propio manager;
+- las detecciones del antivirus (grupo `clamav`), porque esas ya las avisa el antivirus por su lado.
+
+La primera pasada solo toma nota de lo que ya había, sin avisar de ello.
+
+Así llega:
+```text
+Aviso
+• Wazuh: 1 alerta grave, de nivel 12 o más:
+• System user successfully logged to the system: nobody (desde <USUARIO_ADMIN>) (nivel 12)
+Detalle en Wazuh: Threat Hunting.
+```
+
+Probarlo de verdad:
+```bash
+sudo runuser -u nobody -- true
+```
+Abre una sesión de `nobody`, que dispara la regla 40101 («System user successfully logged to the system», nivel 12).
+
+**Resultado:** en menos de 10 minutos llega el aviso de arriba.
+
+Para probarlo de noche sin sonido, se lanza el resumen y el avisador a mano con `AVISOS_SILENCIO=1`, que manda el mensaje con `disable_notification`:
+```bash
+sudo systemctl start homelab-wazuh-resumen.service
+```
+```bash
+sudo systemd-run --wait --pipe \
+  -p User=homelab-avisos -p Group=homelab-avisos \
+  -p StateDirectory=homelab-avisos -p StateDirectoryMode=0700 \
+  -p LoadCredential=telegram_token:/etc/homelab/avisos/telegram_token \
+  -p LoadCredential=hc_ping:/etc/homelab/avisos/hc_ping_url \
+  -E AVISOS_SILENCIO=1 /usr/local/lib/homelab-avisos/avisador.py
+```
+**Resultado:** sale sin texto y con código 0. El mensaje llega sin sonar.
+
+Ojo: `runuser` o `su` hacia `nobody`, `daemon`, `bin` y otros usuarios clásicos de la lista `SYS_USERS` de Wazuh disparan la 40101 de verdad. Por eso el instalador del panel usa `setpriv`, que no abre sesión.
+
+### 4.10 La tarjeta de red (offloads)
+
+**En sencillo:** algunas tarjetas juntan varios paquetes en uno grande antes de que Suricata los vea (GRO y LRO), y eso puede confundirle. Aquí no pasa: Suricata los desactiva él solo al arrancar y los devuelve al parar. Es su opción `capture.disable-offloading`, activada por defecto, y puede hacerlo porque tiene `NET_ADMIN`. No hace falta ninguna unidad ni tocar NetworkManager.
+
+Comprobado el 2026-12-06 con `ethtool`, que se instaló para esto, parando y arrancando Suricata:
+
+| Momento | GRO | LRO |
+|---|---|---|
+| Suricata en marcha | `off` | `off [fixed]` |
+| Suricata parado | `on` | `off [fixed]` |
+| Suricata de nuevo en marcha | `off` | `off [fixed]` |
+
+- LRO no existe en esta tarjeta (Realtek, driver `r8169`): sale `[fixed]`.
+- SG, TSO y GSO vienen apagados de serie con este driver.
+- `suricatasc -c "iface-stat eno1"` dio, a los pocos minutos, 14.912 paquetes, 0 perdidos y 0 con checksum inválido.
+
+Mirarlo:
+```bash
+sudo ethtool -k eno1 | grep -E 'generic-receive|large-receive'
+```
+**Resultado:** `generic-receive-offload: off` y `large-receive-offload: off [fixed]`, con Suricata en marcha.
 
 ## 5. Verificación
 
@@ -302,6 +369,8 @@ sudo bash -c 'grep ^WAZUH_INDEXER_PASSWORD= /srv/wazuh/.env | cut -d= -f2- | sed
 - Wazuh: los ocho `BIEN` del instalador (además de lo anterior: las reglas propias, la retención en todos los índices de alertas y el resumen), la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
 - Agente: `agent_control -l` en el manager lo da `Active`, y las cuatro pruebas reales llegan al indexer.
 - Antivirus (2026-12-06): el EICAR de `--prueba` llega como regla 100202, nivel 12, y `wazuh-logtest` da las reglas 100201 (nivel 3) y 100203 (nivel 7) con sus textos.
+- Telegram (2026-12-06): con la alerta de prueba de 4.9, la pasada del resumen da `n_graves_nuevas: 1` y una tanda. El avisador la manda (`--prueba` enseña el texto, y el envío real, en silencio, sale con código 0) y en la pasada siguiente dice «nada nuevo que avisar».
+- Tarjeta de red (2026-12-06): la tabla de 4.10, con 0 paquetes perdidos.
 - **Memoria** al terminar: Wazuh unos 2,3 GB, el agente unos 380 MB. **Sin procesos muertos**, pero la swap pasó de 0,5 a 4,3 GB: el arranque de Wazuh coincidió con el primer análisis completo del antivirus. Hay que vigilarla los próximos días.
 
 ## 6. Errores frecuentes
@@ -316,6 +385,8 @@ sudo bash -c 'grep ^WAZUH_INDEXER_PASSWORD= /srv/wazuh/.env | cut -d= -f2- | sed
 | El instalador da `MAL: las reglas propias cargadas` con `Procesos del manager en marcha: 0` | Se probó antes de que el manager recreado arrancara | El instalador espera ahora a que estén en marcha |
 | El instalador fallaría con `MAL: admin y kibanaserver...` tras crear un usuario propio | La prueba pedía exactamente esos dos usuarios | Ahora comprueba que estén y que no haya usuarios de demostración: los propios del dueño valen |
 | `pkill -f instalar-agente` corta la propia orden | `-f` también encuentra la línea de órdenes que lo lanza | Buscar el PID con `pgrep` y matar ese |
+| No llega a Telegram una alerta grave que sí está en Wazuh | Es del antivirus (va por su aviso propio), es del agente 000, o la pasada que la vio falló | Mira `n_graves_nuevas` y `tandas_graves` en `/var/lib/homelab-wazuh/resultado.json` y `journalctl -u homelab-avisos` |
+| Avisos de «System user successfully logged» tras una prueba | `runuser` o `su` a `nobody` u otro usuario de `SYS_USERS` | Usar `setpriv` en las pruebas |
 | gitleaks bloquea el `HOME_NET` con la red privada de clase C | La regla de IPs de la casa no distingue rangos genéricos | No escribir ese rango: el `HOME_NET` de la imagen ya lo incluye |
 
 ## 7. Cómo revertirlo

@@ -311,7 +311,7 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
-### 5.9 Detección: Suricata y Wazuh (pasos 1 a 4 y parte del 6 hechos, 2026-12-05 y 2026-12-06)
+### 5.9 Detección: Suricata y Wazuh (pasos 1 a 6 hechos, 2026-12-05 y 2026-12-06; afinado en curso)
 
 Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 
@@ -327,10 +327,14 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Comprobado:** los ocho `BIEN` del instalador; la vista previa del informe da la fila con la nota CIS (45 %) y el agente conectado.
 - **Afinado de Suricata, primera pasada (2026-12-06):** fuera lo que hace el propio servidor (DNS cifrado de AdGuard, STUN de Tailscale, apt) y Discord y Spotify. Quedan las consultas de IP externa, Mega y los dominios raros, para revisarlos en una semana.
 - **Panel en la LAN y la tailnet (2026-12-06, con el dueño en casa):** `https://homelab.home.arpa:8443`, limitado en `DOCKER-USER` con `homelab-wazuh-lan.service`, y en Homepage (grupo Seguridad). `instalar.sh` comprueba ahora que solo el 8443 sale de `127.0.0.1` y que su regla está puesta. Script `cambiar-clave-admin.sh` para la contraseña de `admin` (el panel no deja: es un usuario reservado).
+- **Paso 5, Telegram (2026-12-06, autorizado por el dueño antes de irse a dormir):** el resumen de Wazuh pasa a cada 5 minutos y deja en tandas las alertas de nivel 12 o más que no había visto (por su identificador en el indexer). El avisador manda cada tanda una vez y la reintenta si Telegram falla. Sin el agente 000 ni el antivirus, que ya avisa solo. El token no entra en Wazuh. `AVISOS_SILENCIO=1` manda sin sonido, para pruebas de noche.
+- **Comprobado:** una alerta real de prueba (`runuser -u nobody -- true`, regla 40101) llega al indexer en 5 s. La pasada siguiente da una tanda, el avisador la manda en silencio (código 0) y en la siguiente no la repite. La primera pasada solo tomó nota de las 15 graves que ya había.
+- **Tarjeta de red (2026-12-06):** no hace falta tocarla. Suricata desactiva GRO al arrancar y lo devuelve al parar (comprobado con `ethtool`, parándolo y arrancándolo). LRO no existe en esta Realtek. 0 paquetes perdidos.
+- **Las alertas graves del 2026-12-06 de madrugada eran del agente:** la prueba `runuser -u nobody` del instalador del panel (9, regla 40101; ahora usa `setpriv`), Pillow (6, ya quitado) y el EICAR (1).
 - **Siguiente:**
   - la revisión de la semana de afinado (hacia el 2026-12-12).
 
-  Con el dueño: los *offloads* de la tarjeta, Telegram y añadir `tcp:8443`, `tcp:9696`, `tcp:7878` y `tcp:8989` a la política de Tailscale para entrar desde fuera.
+  Con el dueño: `tcp:8800` en la política de Tailscale para el panel propio desde fuera (`tcp:8443` ya está).
 - **Idea del dueño para más adelante:** usar el servidor como firewall o router de la casa, para que Suricata vea todos los equipos.
 
 ### Snapshots y salud de los discos (hecho, 2026-12-05)

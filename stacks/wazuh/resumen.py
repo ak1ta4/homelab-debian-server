@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Homelab: resumen de Wazuh cada 15 minutos (Fase 5.9.6).
+"""Homelab: resumen de Wazuh cada 5 minutos (Fase 5.9.5 y 5.9.6).
 
 Pregunta al indexer (con docker exec, la contraseña por la entrada estándar,
 nunca en la línea de órdenes) y al manager, y deja en
 /var/lib/homelab-wazuh/resultado.json:
 - las alertas de los agentes en las últimas 24 h por nivel (12 o más, de 7 a 11, menos de 7),
   las graves, las más repetidas de nivel 7 o más y la última nota CIS;
-- el estado de los agentes y de los tres contenedores, y la versión.
-Lo leen el avisador, el informe y /seguridad del bot. Las alertas graves a
-Telegram son el paso 5, con el dueño.
+- el estado de los agentes y de los tres contenedores, y la versión;
+- las alertas de nivel 12 o más que no se habían visto, en tandas que el
+  avisador manda a Telegram (5.9.5). Así el token del bot no entra en Wazuh.
+Lo leen el avisador, el informe, /seguridad del bot y el panel.
 """
 
 import json
@@ -20,6 +21,11 @@ import time
 ENV = "/srv/wazuh/.env"
 ESTADO = "/var/lib/homelab-wazuh"
 RESULTADO = f"{ESTADO}/resultado.json"
+VISTAS = f"{ESTADO}/graves-vistas.json"
+TANDA = 3600  # cada tanda de graves se ofrece al avisador durante una hora
+# Las detecciones del antivirus (reglas 1002xx, grupo clamav) ya las avisa el
+# avisador por su cuenta: aquí no se repiten.
+SIN_TELEGRAM = ["clamav"]
 CONTENEDORES = ["wazuh-manager", "wazuh-indexer", "wazuh-dashboard"]
 
 
@@ -81,6 +87,66 @@ def alertas():
             "frecuentes": lista(a["frecuentes"]["r"]["buckets"])}
 
 
+def detalle(s):
+    """Lo que distingue una alerta de otra de la misma regla: usuario, IP o archivo."""
+    d = s.get("data") or {}
+    if d.get("dstuser"):
+        return d["dstuser"] + (f" (desde {d['srcuser']})" if d.get("srcuser") else "")
+    return d.get("srcip") or d.get("dstip") or (s.get("syscheck") or {}).get("path")
+
+
+def graves_para_telegram():
+    """Las alertas de nivel 12 o más que no se habían visto, en tandas para el avisador.
+
+    Se recuerdan por su identificador en el indexer, no por la hora, porque
+    pueden llegar desordenadas. Cada tanda se ofrece al avisador una hora: él la
+    manda una vez y, si Telegram falla, la reintenta. La primera vez solo se
+    toma nota, sin avisar de lo que ya había.
+    """
+    try:
+        with open(VISTAS) as f:
+            previo = json.load(f)
+    except (FileNotFoundError, ValueError):
+        previo = None
+    ahora = time.time()
+    # Se mira hacia atrás hora y media, o más si alguna pasada no se hizo (hasta 24 h).
+    minutos = int(min(24 * 60, max(90, (ahora - (previo or {}).get("pasada", ahora)) / 60 + 30)))
+    hits = buscar({
+        "size": 500, "sort": [{"timestamp": "asc"}],
+        "_source": ["rule.id", "rule.level", "rule.description", "data.srcuser", "data.dstuser",
+                    "data.srcip", "data.dstip", "syscheck.path"],
+        "query": {"bool": {"must": [{"range": {"timestamp": {"gte": f"now-{minutos}m"}}},
+                                    {"range": {"rule.level": {"gte": 12}}}],
+                           "must_not": [{"term": {"agent.id": "000"}},
+                                        {"terms": {"rule.groups": SIN_TELEGRAM}}]}},
+        "aggs": {"x": {"value_count": {"field": "rule.id"}}}})["hits"]["hits"]  # buscar() pide aggs
+    vistas = dict((previo or {}).get("ids", {}))
+    nuevas = [h for h in hits if h["_id"] not in vistas] if previo is not None else []
+    for h in hits:
+        vistas.setdefault(h["_id"], ahora)
+    grupos = {}
+    for h in nuevas:
+        regla = h["_source"]["rule"]
+        g = grupos.setdefault(regla["id"], {"regla": regla["description"], "nivel": regla["level"],
+                                            "n": 0, "otras": 0, "detalle": detalle(h["_source"])})
+        g["n"] += 1
+        g["nivel"] = max(g["nivel"], regla["level"])
+        if regla["description"] != g["regla"]:
+            g["otras"] += 1  # p. ej., varias CVE de la misma regla
+    tandas = [t for t in (previo or {}).get("tandas", []) if ahora - t["hora"] < TANDA]
+    if nuevas:
+        tandas.append({"hora": ahora, "n": len(nuevas),
+                       "grupos": sorted(grupos.values(), key=lambda g: (-g["nivel"], -g["n"]))[:10]})
+    estado = {"pasada": ahora, "tandas": tandas,
+              # 25 h: más que la ventana más larga (24 h), para no avisar dos veces.
+              "ids": {i: t for i, t in vistas.items() if ahora - t < 25 * 3600}}
+    with open(VISTAS + ".tmp", "w") as f:
+        json.dump(estado, f)
+    os.chmod(VISTAS + ".tmp", 0o600)
+    os.replace(VISTAS + ".tmp", VISTAS)
+    return {"n_graves_nuevas": len(nuevas), "tandas_graves": tandas}
+
+
 def agentes():
     r = orden("docker", "exec", "wazuh-manager", "/var/ossec/bin/agent_control", "-l")
     salida = []
@@ -92,6 +158,7 @@ def agentes():
 
 def main():
     resultado = {"hora": time.time(), "ok": True, "contenedores": {}}
+    os.makedirs(ESTADO, exist_ok=True)
     for c in CONTENEDORES:
         r = orden("docker", "inspect", "-f", "{{.State.Status}}|{{.Config.Image}}", c)
         estado, _, imagen = r.stdout.strip().partition("|")
@@ -101,9 +168,9 @@ def main():
     try:
         resultado["agentes"] = agentes()
         resultado.update(alertas())
+        resultado.update(graves_para_telegram())
     except (RuntimeError, ValueError, KeyError, OSError, subprocess.TimeoutExpired) as e:
         resultado.update(ok=False, error=str(e)[-200:])
-    os.makedirs(ESTADO, exist_ok=True)
     with open(RESULTADO + ".tmp", "w") as f:
         json.dump(resultado, f, ensure_ascii=False)
     os.chmod(RESULTADO + ".tmp", 0o644)
