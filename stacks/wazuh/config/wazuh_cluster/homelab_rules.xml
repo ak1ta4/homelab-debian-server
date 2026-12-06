@@ -1,0 +1,36 @@
+<!--
+  Homelab: reglas propias de Wazuh (Fase 5.9.4).
+  El manager las copia al arrancar desde /wazuh-config-mount/etc/rules/.
+  Identificadores del 100200 al 100299: antivirus.
+  Probar sin reiniciar: docker exec -it wazuh-manager /var/ossec/bin/wazuh-logtest
+-->
+<group name="homelab,clamav,">
+
+  <!-- Base: las líneas de /var/lib/homelab-antivirus/detecciones.json -->
+  <rule id="100200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="homelab">^antivirus$</field>
+    <description>Antivirus (ClamAV) del homelab</description>
+  </rule>
+
+  <rule id="100201" level="3">
+    <if_sid>100200</if_sid>
+    <field name="evento">^analisis$</field>
+    <description>ClamAV: análisis ($(modo)) terminado: $(archivos) archivos, $(n_infectados) detecciones</description>
+  </rule>
+
+  <!-- Nivel 12: lo que más adelante irá a Telegram (5.9.5) -->
+  <rule id="100202" level="12">
+    <if_sid>100200</if_sid>
+    <field name="evento">^deteccion$</field>
+    <description>ClamAV: $(firma) en $(archivo)</description>
+    <group>virus,</group>
+  </rule>
+
+  <rule id="100203" level="7">
+    <if_sid>100200</if_sid>
+    <field name="evento">^error$</field>
+    <description>ClamAV: el análisis ha fallado</description>
+  </rule>
+
+</group>

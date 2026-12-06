@@ -2,10 +2,9 @@
 
 > **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open, Wazuh 4.14.11 (manager, indexer, dashboard y agente).
 
-**Estado (2026-12-05):**
-- Hecho: Suricata (paso 1), Wazuh en local (paso 2) y su agente en el servidor (paso 3). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
+**Estado (2026-12-06):**
+- Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3) y ClamAV en el panel (paso 4). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
 - Pendiente:
-  - ClamAV en el panel (paso 4);
   - Telegram y el panel en la LAN y la tailnet con el firewall, con el dueño (paso 5);
   - la retención de 30 días y las copias (paso 6).
 
@@ -139,13 +138,14 @@ sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
 1. Repositorio oficial de Wazuh. Comprueba que la clave es la de firma de Wazuh (huella `0DCF CA55 47B1 9D2A 6099 5060 96B3 EE5F 2911 1145`).
 2. Instala `wazuh-agent` en la **misma versión que el manager**, la retiene (`apt-mark hold`) y desactiva el repositorio, como recomienda Wazuh.
 3. **Respuesta activa desactivada también en el agente** (la suya viene activada de serie).
-4. Añade un bloque propio (`agente.conf`) para leer el `eve.json` de Suricata. El journal (SSH, sudo, Docker y los servicios) y `dpkg` ya los lee de serie. También trae de serie: integridad de archivos (FIM), CIS de Debian 13 (SCA), inventario y vulnerabilidades.
+4. Añade un bloque propio (`agente.conf`) para leer el `eve.json` de Suricata y los eventos del antivirus (4.7). El journal (SSH, sudo, Docker y los servicios) y `dpkg` ya los lee de serie. También trae de serie: integridad de archivos (FIM), CIS de Debian 13 (SCA), inventario y vulnerabilidades.
 5. **Pruebas reales**, después de que el agente termine su primer escaneo:
    - un intento de SSH falso escrito en el journal con `logger`, sin tocar SSH;
    - la regla 9000001 de Suricata;
-   - un archivo nuevo en `/etc/homelab`.
+   - un archivo nuevo en `/etc/homelab`;
+   - si está el antivirus, su prueba con EICAR (4.7).
 
-   **Resultado:** las tres llegan al indexer como alertas (`BIEN`).
+   **Resultado:** las cuatro llegan al indexer como alertas (`BIEN`).
 
 ### 4.6 Entrar al panel
 
@@ -176,6 +176,49 @@ Para cambiar una contraseña, sigue la [guía oficial para Docker](https://docum
 
 **Actualizar Wazuh es a mano:** el manager, el indexer, el dashboard y el agente van a la par, y el agente nunca por delante del manager.
 
+### 4.7 El antivirus en Wazuh (paso 4)
+
+La documentación de Wazuh lee ClamAV del syslog de su demonio, `clamd`, que aquí no se usa (gastaría más de 1 GB de RAM todo el día). En su lugar:
+
+1. `antivirus.py` escribe **una línea JSON por evento** en `/var/lib/homelab-antivirus/detecciones.json` (640, solo root):
+   - `deteccion`: el archivo y la firma, una línea por cada uno;
+   - `analisis`: el fin de cada análisis, con los archivos vistos y las detecciones;
+   - `error`: si el análisis falla.
+
+   Si no puede escribir, el análisis sigue: el resultado de siempre (`resultado.json`, que leen el avisador y el informe) manda. Se rota cada mes (`/etc/logrotate.d/homelab-antivirus`), con 12 meses.
+2. El agente lo lee con `log_format json` (`agente.conf`).
+3. **Reglas propias** en el manager, en `stacks/wazuh/config/wazuh_cluster/homelab_rules.xml`. El contenedor las copia a `/var/ossec/etc/rules/` al arrancar, desde `/wazuh-config-mount`, igual que su `ossec.conf`:
+
+   | Regla | Nivel | Cuándo |
+   |---|---|---|
+   | 100200 | 0 | Base: cualquier línea con `"homelab": "antivirus"` |
+   | 100201 | 3 | Análisis terminado |
+   | 100203 | 7 | El análisis ha fallado |
+   | 100202 | 12 | **Detección**: "ClamAV: firma en archivo". Es lo que irá a Telegram en el paso 5 |
+
+Para aplicarlo:
+```bash
+sudo bash /opt/homelab/stacks/avisos/actualizar.sh
+```
+```bash
+sudo bash /opt/homelab/stacks/wazuh/instalar.sh
+```
+```bash
+sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
+```
+El primero instala el script y la rotación. El segundo recrea el manager con las reglas y comprueba con `wazuh-logtest` que la 100202 está cargada. El tercero pone el bloque en el agente y hace la prueba de punta a punta: el EICAR del antivirus (`--prueba`) llega al indexer como alerta de nivel 12.
+
+Para probar una regla a mano, sin reiniciar nada, pega una línea en `wazuh-logtest`:
+```bash
+sudo docker exec -it wazuh-manager /var/ossec/bin/wazuh-logtest
+```
+```
+{"homelab":"antivirus","evento":"deteccion","archivo":"/x","firma":"Prueba"}
+```
+**Resultado:** `id: '100202'`, `level: '12'` y `description: 'ClamAV: Prueba en /x'`.
+
+En el panel: **Threat Hunting**, filtrando por `rule.groups: clamav`.
+
 ## 5. Verificación
 
 - `PRUEBA BIEN` en el instalador: la regla 9000001 salta con tráfico real de `eno1`.
@@ -184,8 +227,9 @@ Para cambiar una contraseña, sigue la [guía oficial para Docker](https://docum
 - El proceso corre como `homelab-suricata` (`docker top suricata`), con unos 450 MB.
 - El actualizador lee la versión (8.0.8, al día) y su prueba por el socket acierta cuando debe y falla cuando debe.
 - Fila **Red (Suricata)** en el informe y en `/seguridad`.
-- Wazuh: los cinco `BIEN` del instalador, la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
-- Agente: `agent_control -l` en el manager lo da `Active`, y las tres pruebas reales llegan al indexer.
+- Wazuh: los seis `BIEN` del instalador (el sexto, las reglas propias), la API del manager responde 200 a `wazuh-wui` y `filebeat test output` da `talk to server... OK`.
+- Agente: `agent_control -l` en el manager lo da `Active`, y las cuatro pruebas reales llegan al indexer.
+- Antivirus (2026-12-06): el EICAR de `--prueba` llega como regla 100202, nivel 12, y `wazuh-logtest` da las reglas 100201 (nivel 3) y 100203 (nivel 7) con sus textos.
 - **Memoria** al terminar: Wazuh unos 2,3 GB, el agente unos 380 MB. **Sin procesos muertos**, pero la swap pasó de 0,5 a 4,3 GB: el arranque de Wazuh coincidió con el primer análisis completo del antivirus. Hay que vigilarla los próximos días.
 
 ## 6. Errores frecuentes
@@ -197,6 +241,7 @@ Para cambiar una contraseña, sigue la [guía oficial para Docker](https://docum
 | La prueba con `testmynids.org` no da alerta | El dominio está aparcado y ya no devuelve el texto de prueba | La regla propia 9000001 |
 | Tras el instalador, `reglas.sh` da "Permission denied" | Reglas bajadas como root | El instalador devuelve las carpetas a `homelab-suricata` |
 | Las pruebas del agente no llegan nada más instalarlo | Al conectarse, el agente se reinicia solo para aplicar la configuración del manager, y su primer escaneo de integridad toma de base lo que haya | El instalador espera a que termine el primer escaneo |
+| El instalador da `MAL: las reglas propias cargadas` con `Procesos del manager en marcha: 0` | Se probó antes de que el manager recreado arrancara | El instalador espera ahora a que estén en marcha |
 | `pkill -f instalar-agente` corta la propia orden | `-f` también encuentra la línea de órdenes que lo lanza | Buscar el PID con `pgrep` y matar ese |
 | gitleaks bloquea el `HOME_NET` con la red privada de clase C | La regla de IPs de la casa no distingue rangos genéricos | No escribir ese rango: el `HOME_NET` de la imagen ya lo incluye |
 
@@ -223,6 +268,8 @@ sudo apt-mark unhold wazuh-agent && sudo apt purge wazuh-agent
 ```bash
 sudo rm /etc/apt/sources.list.d/wazuh.list /usr/share/keyrings/wazuh.gpg
 ```
+Solo el antivirus en Wazuh (paso 4): quita el bloque de `detecciones.json` de `agente.conf` y la línea de `homelab_rules.xml` de `compose.yaml`, y vuelve a lanzar `instalar.sh` e `instalar-agente.sh`. `antivirus.py` puede seguir escribiendo el archivo: no molesta.
+
 Wazuh (deja sus datos en volúmenes de Docker):
 ```bash
 sudo docker compose -f /srv/wazuh/compose.yaml down
@@ -251,3 +298,5 @@ Borrar los volúmenes (`down -v`) o `/srv/wazuh` es borrar datos: con confirmaci
 - [Ajuste del rendimiento](https://docs.suricata.io/en/latest/performance/tuning-considerations.html)
 - [eve.json](https://docs.suricata.io/en/latest/output/eve/eve-json-output.html)
 - [Imagen jasonish/docker-suricata](https://github.com/jasonish/docker-suricata)
+- [Wazuh: sintaxis de las reglas](https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html) y [reglas propias](https://documentation.wazuh.com/current/user-manual/ruleset/rules/custom.html)
+- [Wazuh: leer registros JSON](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/configuration.html)

@@ -39,6 +39,7 @@ if [ -d /usr/local/lib/homelab-snapshots ]; then  # snapshots
 fi
 if [ -d /usr/local/lib/homelab-antivirus ]; then  # 5.7
   install -m 755 "$raiz/antivirus/antivirus.py" /usr/local/lib/homelab-antivirus/
+  install -m 644 "$raiz/antivirus/logrotate" /etc/logrotate.d/homelab-antivirus
   install -m 644 "$raiz"/antivirus/homelab-antivirus.service "$raiz"/antivirus/homelab-antivirus.timer \
     /etc/systemd/system/
 fi

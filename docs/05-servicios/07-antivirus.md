@@ -15,6 +15,7 @@
   - archivos de hasta 500 MB (y 1 GB descomprimido).
 - **Root con una sola capacidad** (`CAP_DAC_READ_SEARCH`, leer cualquier archivo), todo en solo lectura salvo su estado, sin red, sin dispositivos y con prioridad baja de CPU y disco. Con otro usuario no sirve: `clamscan` comprueba los permisos con `access()`, que no tiene en cuenta las capacidades, y da "Access denied".
 - El resultado, con rutas y nombres de firma, en `/var/lib/homelab-antivirus/resultado.json`. Lo leen el avisador, el informe y `/seguridad`.
+- Desde el 2026-12-06, también una línea JSON por detección, por análisis y por fallo en `detecciones.json`, que lee Wazuh ([detección, 4.7](09-deteccion.md#47-el-antivirus-en-wazuh-paso-4)).
 
 ## 2. Conceptos previos
 
@@ -93,7 +94,7 @@ cat /var/lib/homelab-antivirus/resultado.json
 sudo systemctl disable --now homelab-antivirus.timer
 ```
 ```bash
-sudo rm /etc/systemd/system/homelab-antivirus.* && sudo rm -r /usr/local/lib/homelab-antivirus /var/lib/homelab-antivirus && sudo systemctl daemon-reload
+sudo rm /etc/systemd/system/homelab-antivirus.* /etc/logrotate.d/homelab-antivirus && sudo rm -r /usr/local/lib/homelab-antivirus /var/lib/homelab-antivirus && sudo systemctl daemon-reload
 ```
 ```bash
 sudo apt purge clamav clamav-freshclam clamav-base

@@ -20,6 +20,7 @@ echo; echo "== 2. Script y unidades =="
 install -d -m 755 "$lib"
 install -m 755 "$origen/antivirus.py" "$lib/"
 install -m 644 "$origen/homelab-antivirus.service" "$origen/homelab-antivirus.timer" /etc/systemd/system/
+install -m 644 "$origen/logrotate" /etc/logrotate.d/homelab-antivirus
 systemctl daemon-reload
 
 echo; echo "== 3. Prueba con EICAR, con la misma protección que la unidad =="

@@ -15,7 +15,9 @@ en cuenta las capacidades de otro usuario.
   detecta. No guarda resultado.
 
 El resultado, con rutas y nombres de firma, en
-/var/lib/homelab-antivirus/resultado.json.
+/var/lib/homelab-antivirus/resultado.json. Además, una línea JSON por evento
+(cada detección, el fin de cada análisis y los fallos) en detecciones.json, que
+lee el agente de Wazuh (Fase 5.9.4).
 """
 
 import json
@@ -27,6 +29,7 @@ import time
 
 ESTADO = "/var/lib/homelab-antivirus"
 RESULTADO = f"{ESTADO}/resultado.json"
+DETECCIONES = f"{ESTADO}/detecciones.json"
 RUTAS = ["/srv/datos/archivos", "/srv/datos/immich/upload", "/srv/datos/immich/library",
          "/srv/datos/Videos/descargas"]
 VENTANA = 50 * 3600
@@ -65,6 +68,25 @@ def recientes():
     return lista
 
 
+def registrar(evento, **datos):
+    """Una línea JSON para Wazuh. Si falla, el análisis sigue: el resultado manda."""
+    linea = {"homelab": "antivirus", "evento": evento,
+             "hora": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **datos}
+    try:
+        os.makedirs(ESTADO, exist_ok=True)
+        fd = os.open(DETECCIONES, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o640)
+        with os.fdopen(fd, "a") as f:
+            f.write(json.dumps(linea, ensure_ascii=False) + "\n")
+    except OSError as e:
+        print(f"No se pudo escribir en {DETECCIONES}: {e}", file=sys.stderr)
+
+
+def separar(infectado):
+    """'/ruta/archivo: Firma' -> ('/ruta/archivo', 'Firma')."""
+    archivo, _, firma = infectado.rpartition(": ")
+    return (archivo, firma) if archivo else (infectado, "")
+
+
 def resumen(salida):
     infectados = [l[:-len(" FOUND")] for l in salida.splitlines() if l.endswith(" FOUND")]
     n = re.search(r"^Scanned files: (\d+)", salida, re.M)
@@ -83,6 +105,8 @@ def prueba():
     infectados, _, _ = resumen(r.stdout)
     print(r.stdout.strip())
     if r.returncode == 1 and any("eicar" in i.lower() for i in infectados):
+        archivo, firma = separar(infectados[0])
+        registrar("deteccion", archivo=archivo, firma=firma, modo="prueba")
         print("PRUEBA BIEN: detecta EICAR")
         return 0
     print(f"LA PRUEBA FALLA: código {r.returncode}")
@@ -121,6 +145,13 @@ def main():
             resultado.update(ok=False, error=(r.stderr or r.stdout).strip()[-300:])
     resultado.update(archivos=analizados, errores=errores, infectados=infectados[:50],
                      n_infectados=len(infectados), duracion=round(time.time() - inicio))
+    for i in infectados[:200]:
+        archivo, firma = separar(i)
+        registrar("deteccion", archivo=archivo, firma=firma, modo=resultado["modo"])
+    registrar("analisis", modo=resultado["modo"], archivos=analizados, errores=errores,
+              n_infectados=len(infectados), duracion=resultado["duracion"])
+    if not resultado["ok"]:
+        registrar("error", modo=resultado["modo"], error=resultado["error"])
     os.makedirs(ESTADO, exist_ok=True)
     with open(RESULTADO + ".tmp", "w") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=1)

@@ -21,7 +21,8 @@ install -d -m 700 "$dir" "$dir/config" "$dir/config/wazuh_cluster" \
   "$dir/config/wazuh_indexer" "$dir/config/wazuh_dashboard"
 install -m 644 "$origen/compose.yaml" "$origen/generate-indexer-certs.yml" "$dir/"
 install -m 644 "$origen/config/certs.yml" "$dir/config/"
-install -m 644 "$origen/config/wazuh_cluster/wazuh_manager.conf" "$dir/config/wazuh_cluster/"
+install -m 644 "$origen/config/wazuh_cluster/wazuh_manager.conf" "$origen/config/wazuh_cluster/homelab_rules.xml" \
+  "$dir/config/wazuh_cluster/"
 install -m 644 "$origen/config/wazuh_indexer/wazuh.indexer.yml" "$dir/config/wazuh_indexer/"
 install -m 644 "$origen/config/wazuh_dashboard/opensearch_dashboards.yml" "$dir/config/wazuh_dashboard/"
 
@@ -102,6 +103,11 @@ for _ in $(seq 72); do
   [ "$(entra admin "$(leer WAZUH_INDEXER_PASSWORD)")" = 200 ] && break
   sleep 5
 done
+echo "Esperando al manager (hasta 3 min)..."
+for _ in $(seq 36); do
+  [ "$(docker exec wazuh-manager /var/ossec/bin/wazuh-control status 2>/dev/null | grep -c 'is running')" -ge 8 ] && break
+  sleep 5
+done
 
 echo; echo "== 5. Pruebas =="
 fallos=0
@@ -118,6 +124,9 @@ comprueba "sin respuesta activa en el manager" "$activas" 0
 fuera=$(docker ps --filter label=com.docker.compose.project=wazuh --format '{{.Ports}}' | \
   tr ',' '\n' | grep -- '->' | grep -vc '127\.0\.0\.1:' || true)
 comprueba "ningún puerto fuera de 127.0.0.1" "$fuera" 0
+reglas=$(printf '%s\n' '{"homelab":"antivirus","evento":"deteccion","archivo":"/x","firma":"Prueba"}' | \
+  docker exec -i wazuh-manager /var/ossec/bin/wazuh-logtest 2>&1 | grep -o "id: '100202'" | head -1 || true)
+comprueba "las reglas propias cargadas (antivirus, 100202)" "$reglas" "id: '100202'"
 docker exec wazuh-manager /var/ossec/bin/wazuh-control status | grep -c 'is running' | \
   xargs -I{} echo "Procesos del manager en marcha: {}"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' wazuh-manager wazuh-indexer wazuh-dashboard

@@ -311,7 +311,7 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
-### 5.9 Detección: Suricata y Wazuh (pasos 1 a 3 hechos, 2026-12-05)
+### 5.9 Detección: Suricata y Wazuh (pasos 1 a 4 hechos, 2026-12-05 y 2026-12-06)
 
 Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 
@@ -321,8 +321,9 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Pasos 2 y 3, adelantados a petición del dueño:** Wazuh 4.14.11 de un solo nodo, solo en `127.0.0.1:8443`, con contraseñas propias, sin usuarios de demostración ni respuesta activa. El agente 4.14.11 en el servidor, desde el repositorio de Wazuh, retenido y con el repositorio desactivado. Lee Suricata, el journal y dpkg, y trae FIM, CIS de Debian 13 y vulnerabilidades.
 - **Comprobado:** un SSH falso, la regla 9000001 y un archivo nuevo en `/etc` llegan al indexer. La contraseña de serie no entra.
 - **Memoria:** sin procesos muertos, pero la swap pasó de 0,5 a 4,3 GB, porque el arranque coincidió con el primer análisis del antivirus. A vigilar.
+- **Paso 4 (2026-12-06):** ClamAV en Wazuh sin `clamd`. `antivirus.py` escribe una línea JSON por evento en `detecciones.json`, que lee el agente, y hay reglas propias en el manager: 100202 (detección, nivel 12), 100201 (análisis terminado) y 100203 (fallo).
+- **Comprobado:** el EICAR de la prueba llega al indexer como regla 100202, y `wazuh-logtest` da las otras dos. El instalador de Wazuh comprueba ahora que las reglas propias están cargadas.
 - **Siguiente:**
-  - ClamAV en el panel;
   - la retención de 30 días y las copias;
   - el afinado de Suricata.
 

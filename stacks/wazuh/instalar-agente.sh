@@ -4,11 +4,12 @@
 #   2911 1145), la MISMA versión que el manager, retenida, y el repositorio
 #   desactivado después (lo recomienda Wazuh: nada de subidas por accidente).
 # - Respuesta activa desactivada también en el agente.
-# - Lee además el eve.json de Suricata (agente.conf). El journal y dpkg ya los
-#   lee su configuración por defecto.
+# - Lee además el eve.json de Suricata y los eventos del antivirus (agente.conf).
+#   El journal y dpkg ya los lee su configuración por defecto.
 # - Pruebas reales: el agente aparece activo; un intento de SSH falso (escrito
 #   en el journal con logger, sin tocar SSH), la regla 9000001 de Suricata y un
-#   archivo nuevo en /etc llegan al indexer como alertas.
+#   archivo nuevo en /etc llegan al indexer como alertas. Si está el antivirus,
+#   también su prueba con EICAR (regla propia 100202, nivel 12).
 # Ejecutar con: sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
 set -eu
 
@@ -53,6 +54,9 @@ os.replace(conf + ".tmp", conf)
 print(f"respuesta activa desactivada ({n} cambio{'s' if n != 1 else ''}), bloque propio puesto")
 PY
 chown root:wazuh "$conf"
+# El archivo del antivirus existe desde el principio (sin vaciarlo si ya está).
+av=/var/lib/homelab-antivirus/detecciones.json
+[ ! -d /var/lib/homelab-antivirus ] || [ -e "$av" ] || install -m 640 /dev/null "$av"
 grep -A1 '<active-response>' "$conf" | grep -q '<disabled>yes</disabled>' || { echo "MAL: respuesta activa"; exit 1; }
 
 echo; echo "== 3. Arrancar =="
@@ -91,10 +95,15 @@ busca() {  # $1 consulta (query_string): ¿cuántas alertas en los últimos 15 m
     -d "{\"query\":{\"bool\":{\"must\":[{\"query_string\":{\"query\":\"$1\"}},{\"range\":{\"timestamp\":{\"gte\":\"now-15m\"}}}]}}}" | \
     python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("count", 0))'
 }
+pruebas=("SSH falso|data.srcuser:\\\"$marca\\\" OR full_log:*$marca*"
+         "Suricata 9000001|data.alert.signature_id:9000001"
+         "FIM, archivo nuevo en /etc/homelab|syscheck.path:\\\"/etc/homelab/$marca\\\"")
+if [ -x /usr/local/lib/homelab-antivirus/antivirus.py ]; then
+  /usr/local/lib/homelab-antivirus/antivirus.py --prueba >/dev/null
+  pruebas+=("Antivirus, EICAR (regla 100202)|rule.id:100202 AND data.modo:prueba")
+fi
 fallos=0
-for prueba in "SSH falso|data.srcuser:\\\"$marca\\\" OR full_log:*$marca*" \
-              "Suricata 9000001|data.alert.signature_id:9000001" \
-              "FIM, archivo nuevo en /etc/homelab|syscheck.path:\\\"/etc/homelab/$marca\\\""; do
+for prueba in "${pruebas[@]}"; do
   nombre=${prueba%%|*}; consulta=${prueba#*|}
   n=0
   for _ in $(seq 40); do n=$(busca "$consulta"); [ "$n" -gt 0 ] && break; sleep 6; done
@@ -102,4 +111,4 @@ for prueba in "SSH falso|data.srcuser:\\\"$marca\\\" OR full_log:*$marca*" \
 done
 rm -f "/etc/homelab/$marca"
 [ "$fallos" = 0 ] || { echo "ALGUNA PRUEBA FALLA"; exit 1; }
-echo "HECHO: agente $version conectado, con Suricata, journal y FIM."
+echo "HECHO: agente $version conectado, con Suricata, antivirus, journal y FIM."
