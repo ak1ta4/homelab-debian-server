@@ -419,7 +419,8 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 0024](decisiones/0024-vaultwarden-por-tailscale-serve.md). El dueño lo quiere en local y eligió la opción B: solo por la tailnet, con Tailscale Serve en el 9443 y su certificado de Let's Encrypt, sin dominio.
 
 - **Hecho (2026-12-06):** Vaultwarden 1.37.5 en `/srv/vaultwarden`, usuario `vaultwarden`, solo en `127.0.0.1:8000`. Probado: sano, `/admin` desactivada y el registro rechazado con el alta cerrada.
-- **Falta, el dueño:** activar HTTPS en la consola de Tailscale, `tcp:9443` en la política y Tailscale en el PC y el iPad. Luego `instalar.sh altas`, crear su cuenta, cerrar el alta, pasar el almacén desde Bitwarden y cambiar las apps.
+- **Hecho con el dueño (2026-12-07):** HTTPS en Tailscale, `tcp:9443` en la política y Tailscale en el PC, firmado con Tailnet Lock desde el servidor y conectado directo por la LAN. Cuenta creada; el alta se cerró sola a los segundos y se comprobó.
+- **Falta, el dueño:** pasar el almacén desde Bitwarden, cambiar las apps y Tailscale en el iPad.
 - **La clave de restic, también en papel:** si solo estuviera en Vaultwarden y el servidor muriera, no se podría abrir ninguna copia.
 
 ## Mantenimiento

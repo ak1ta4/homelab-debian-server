@@ -21,7 +21,7 @@
 
 - Copias nocturnas funcionando (Fase 6): `/srv/vaultwarden` entra en el repositorio `sistema`, con la base volcada en coherente.
 - MagicDNS activado en la tailnet.
-- Tailscale instalado en cada dispositivo que use el almacén. Hoy solo lo tiene el iPhone: **faltan el PC y el iPad.**
+- Tailscale instalado en cada dispositivo que use el almacén: el iPhone y el PC (2026-12-07). **Falta el iPad.** Con Tailnet Lock, cada equipo nuevo sale como *Locked out* hasta que se firma en el servidor: `sudo tailscale lock status` da su `nodekey` y `sudo tailscale lock sign nodekey:…` lo firma ([acceso remoto, 4.6](../03-acceso-remoto.md)).
 - La cuenta de Bitwarden en la nube, con el almacén que se va a pasar.
 
 ## 4. Pasos
@@ -81,9 +81,11 @@ Cópiala a mano, guárdala con los códigos de Tailscale y luego, también, en e
 - [x] El contenedor está sano y solo escucha en `127.0.0.1:8000` (2026-12-06).
 - [x] `/admin` responde "The admin panel is disabled" (2026-12-06).
 - [x] Con el alta cerrada, un intento de registro da "Registration not allowed" (2026-12-06).
-- [ ] `tailscale serve status` muestra el 9443 "(tailnet only)", sin Funnel.
-- [ ] Desde el iPhone con datos y Tailscale, la web abre con el candado normal.
-- [ ] El panel sigue abriendo por la tailnet en el 443.
+- [x] `tailscale serve status` muestra el 9443 "(tailnet only)", sin Funnel (2026-12-07).
+- [x] La web abre por HTTPS válido desde el PC: el dueño creó su cuenta, lo que no funciona sin contexto seguro (2026-12-07).
+- [x] Alta cerrada a los segundos de crear la cuenta, y el registro vuelve a rechazarse (2026-12-07).
+- [x] El panel sigue abriendo por la tailnet en el 443, desde el iPhone (2026-12-07).
+- [x] El PC llega directo por la LAN (`tailscale ping`, 3 ms), no por los servidores de Tailscale (2026-12-07).
 - [ ] Sin Tailscale, la dirección no responde.
 - [ ] La copia de las 3:00 incluye `/srv/vaultwarden` y su base volcada.
 
@@ -94,6 +96,8 @@ Cópiala a mano, guárdala con los códigos de Tailscale y luego, también, en e
 | `instalar.sh`: "Faltan los certificados HTTPS" | No está activado en la consola | Paso 4.1 |
 | La app dice que no encuentra el servidor | Tailscale apagado en ese dispositivo, o falta `tcp:9443` en la política | Activarlo; revisar la política |
 | La web abre pero no deja crear la cuenta | El alta está cerrada | `sudo bash instalar.sh altas`, crearla y volver a cerrarla |
+| Un equipo nuevo sale *Locked out* en la consola | Tailnet Lock: falta firmarlo | `sudo tailscale lock sign nodekey:…` en el servidor |
+| Tras activar Tailscale en el PC, las webs tardan en abrir la primera vez | Fue pasajero el 2026-12-07 (caché de DNS de Windows y un speedtest a la vez); AdGuard respondía en 0,1-4 ms | Si vuelve: prueba A/B con **Use Tailscale DNS settings** apagado y con Tailscale desconectado |
 | La web avisa de contexto inseguro | Se abrió por `http://` o por la IP | Usar siempre `https://homelab.<NOMBRE_TAILNET>:9443` |
 
 ## 7. Cómo revertirlo
