@@ -150,7 +150,7 @@ Guía: [`03-acceso-remoto.md`](03-acceso-remoto.md). Decisión: [ADR 0009](decis
 - Incidente: al conectar, Tailscale puso su DNS y el agente se quedó sin conexión (su filtro bloquea `100.64.0.0/10`). Lo corrigió el dueño con `tailscale set --accept-dns=false`.
 - **Comprobado** desde el iPhone con datos: Jellyfin y Moonlight (iPhone emparejado en Sunshine). Por el repetidor de Madrid, 40 ms.
 - Pendiente:
-  - Tailscale en el PC y el iPad.
+  - Tailscale en el iPad. El PC no lo necesita: es un sobremesa y siempre entra por la red de casa (decidido por el dueño el 2026-12-06).
   - La prueba de reinicio.
   - Tailnet Lock, como mejora.
 
