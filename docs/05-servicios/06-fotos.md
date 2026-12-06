@@ -163,6 +163,20 @@ sudo bash /opt/homelab/stacks/immich/aceleracion.sh
 
 Solo afecta a los vídeos nuevos. Los 215 ya convertidos (22 GB en `encoded-video`) se quedan.
 
+### 4.8 Búsqueda en español (2026-12-06)
+
+El modelo de búsqueda de serie (`ViT-B-32__openai`) entiende sobre todo inglés. Se cambió por **`ViT-B-16-SigLIP2__webli`**, que entiende la búsqueda en cualquier idioma. En la tabla de la documentación de Immich para español, acierta un 83,6 %, frente al 85,5 % del mejor, con menos memoria y mucho más rápido.
+
+Lo hace el dueño, con su cuenta:
+1. **Administración → Ajustes → Aprendizaje automático → Búsqueda inteligente**: en **Modelo CLIP**, `ViT-B-16-SigLIP2__webli`, y **Guardar**. Immich ajusta solo la base de datos (de 512 a 768 dimensiones) y borra los vectores viejos.
+2. **Administración → Trabajos → Búsqueda inteligente → Todos**, para volver a analizarlo todo. Hasta que acaba, la búsqueda solo encuentra lo ya analizado.
+
+**Resultado (2026-12-06):** 4.518 fotos y vídeos en unos 13 minutos, sin errores. Unos 1,1 GB de memoria y al menos 6,9 GB libres en todo momento. El modelo se descarga solo la primera vez (1,8 GB en `ml-model-cache`).
+
+**Límite de 2 núcleos** (`cpus: 2` en el `compose.yaml`): ese análisis usó 3 núcleos y llevó la CPU a 99 °C, con aviso de temperatura en Telegram. Con el límite va algo más lento, pero se calienta menos. Las pocas fotos del día no lo notan.
+
+Para volver al modelo de serie, se pone otra vez `ViT-B-32__openai` y se repite el paso 2.
+
 ## 5. Verificación
 
 - [x] `{"res":"pong"}` y los cuatro contenedores con el usuario `immich`.

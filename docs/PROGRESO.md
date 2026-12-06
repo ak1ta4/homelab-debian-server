@@ -51,7 +51,7 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
   - **La sesión del agente** no vuelve sola: hay que relanzarla (Fase 7, ADR 0006).
 - **Cambio pedido por el dueño:** sin pantalla de bloqueo, ni al entrar ni por inactividad (ADR 0006, al final).
 - **Pendiente:** que Moonlight funcione sin tocar nada en el próximo reinicio.
-- **Aviso «Servidor reiniciado»:** `homelab-avisos-arranque` lo mandó a las 21:07, con código 0. Falta que el dueño confirme que le llegó.
+- **Aviso «Servidor reiniciado»:** `homelab-avisos-arranque` lo mandó a las 21:07, con código 0, y al dueño le llegó.
 
 ### Paso 2: SSH de emergencia
 

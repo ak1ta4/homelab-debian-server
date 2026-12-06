@@ -51,6 +51,9 @@ services:
       - .env
     environment:
       MACHINE_LEARNING_MODEL_REVISION: v2
+    # Como mucho 2 núcleos: el análisis completo al cambiar el modelo de búsqueda
+    # usó 3 y llevó la CPU a 99 °C (2026-12-06). Va algo más lento, pero más frío.
+    cpus: 2
     healthcheck:
       disable: false
 
