@@ -380,7 +380,8 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 - Secciones 00 a 07: estado y avisos, accesos a cada servicio, rendimiento (1 h, 24 h, 7 d y 30 d, elegido en su cabecera), temperaturas (también la RTX 3050 sin despertarla, SMART, ventiladores y batería), contenedores con reiniciar, parar y arrancar, tareas con «ejecutar ahora», seguridad y copias. Orden pedido por el dueño el 2026-12-06: los accesos arriba y el periodo junto a las gráficas.
 - El QR del TOTP lo dibuja `qrencode`. `python3-qrcode` arrastraba Pillow, con CVE sin arreglo en Debian, y se quitó (2026-12-06). El instalador va sin paquetes recomendados.
 - **Comprobado:** las 12 pruebas de `instalar.sh`. Con una copia de prueba y un usuario desechable: entrada (contraseña mala, sin Origin, código repetido), acciones de verdad (Dozzle reiniciado, resumen de Suricata) y rechazos (contenedor inexistente, `../`, tarea fuera de la lista, sin cabecera). Capturas a 1440 y 390 px.
-- **Pendiente:** que el dueño cree su usuario (`usuario.sh`), `tcp:8800` en Tailscale y, cuando lo dé por bueno, el 80 en lugar de Homepage.
+- **Hecho con el dueño:** entra con su usuario desde el PC y el iPhone. En el iPhone, la barra de arriba llega bajo la hora y la isla (`viewport-fit=cover` y márgenes `safe-area`), sin la franja por la que se veía pasar la página.
+- **Pendiente:** `tcp:8800` en Tailscale y, cuando lo dé por bueno, el 80 en lugar de Homepage.
 
 ## Mantenimiento
 

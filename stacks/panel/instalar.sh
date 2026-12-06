@@ -83,7 +83,9 @@ import json, socket, sys
 c = socket.socket(socket.AF_UNIX); c.connect(sys.argv[1]); c.sendall(sys.stdin.buffer.read())
 print(len(json.loads(c.makefile().readline())["contenedores"]))' "$s")
 comprueba "el ayudante ve los contenedores" "$([ "$n" -gt 0 ] && echo si || echo "no ($n)")" si
-otro=$(runuser -u nobody -- python3 -I -c '
+# setpriv y no runuser: runuser abre una sesión PAM de nobody, que Wazuh avisa como
+# grave (regla 40101, «System user successfully logged»).
+otro=$(setpriv --reuid=nobody --regid=nogroup --clear-groups -- python3 -I -c '
 import socket, sys
 try:
     c = socket.socket(socket.AF_UNIX); c.connect(sys.argv[1]); print("entra")

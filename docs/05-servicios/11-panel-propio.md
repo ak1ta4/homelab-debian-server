@@ -169,6 +169,8 @@ journalctl -u homelab-panel-ayudante | grep ACCIÓN
 | «Demasiados intentos» | Cinco fallos en 15 minutos desde esa IP | Espera 15 minutos. Los fallos están en `journalctl -u homelab-panel` |
 | Contenedores sin datos | El ayudante no responde | `systemctl restart homelab-panel-ayudante` |
 | La RTX sale «en reposo» con Jellyfin en marcha | Jellyfin y Sunshine usan la gráfica AMD | Es lo normal |
+| En el iPhone se ve pasar la página por encima de la barra | Falta `viewport-fit=cover` o el margen `safe-area-inset-top` en la barra | Ya está puesto desde el 2026-12-06; recarga la página |
+| Wazuh avisa «System user successfully logged» tras instalar | Una prueba con `runuser` abre una sesión PAM de un usuario del sistema | El instalador usa `setpriv`, que no abre sesión |
 
 ## 7. Cómo revertirlo
 
