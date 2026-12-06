@@ -3,11 +3,6 @@
     {"nombre": "Jellyfin", "url": "http://homelab.home.arpa:8096", "puerto": 8096, "que": "Películas y series"},
     {"nombre": "Immich", "url": "http://homelab.home.arpa:2283", "puerto": 2283, "que": "Fotos"}
   ]},
-  {"grupo": "Descargas", "servicios": [
-    {"nombre": "Radarr", "url": "http://homelab.home.arpa:7878", "puerto": 7878, "que": "Películas"},
-    {"nombre": "Sonarr", "url": "http://homelab.home.arpa:8989", "puerto": 8989, "que": "Series"},
-    {"nombre": "Prowlarr", "url": "http://homelab.home.arpa:9696", "puerto": 9696, "que": "Fuentes de Radarr y Sonarr"}
-  ]},
   {"grupo": "Archivos", "servicios": [
     {"nombre": "Syncthing", "url": "https://homelab.home.arpa:8384", "puerto": 8384, "que": "Copia del PC (solo desde el PC y la tailnet)"},
     {"nombre": "Carpeta de red", "url": "smb://homelab.home.arpa/pc", "puerto": 445, "que": "Samba: pc (lectura) y subidas"}

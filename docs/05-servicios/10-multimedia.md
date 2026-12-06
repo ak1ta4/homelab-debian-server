@@ -2,6 +2,8 @@
 
 > **Versiones usadas:** qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 (imágenes de linuxserver.io, fijadas por digest), Docker Engine 29.10.1, Compose 5.8.1. Jellyfin 12.4.
 
+> **En pausa desde el 2026-12-06.** El dueño quiere replantear el plan. Los cuatro contenedores y sus imágenes están quitados; la configuración sigue en `/srv/multimedia`. Qué se guardó y cómo retomarlo: [README del stack](../../stacks/multimedia/README.md#en-pausa).
+
 ## 1. Qué vamos a hacer y por qué
 
 **En sencillo:** pedir una película o una serie y que el servidor la busque, la descargue, le ponga nombre y la coloque en la biblioteca de Jellyfin, sin tocar nada a mano. La idea final es pedirla desde la app de Jellyfin de la tele (pendiente: 4.4).

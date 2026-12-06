@@ -38,8 +38,8 @@
 | AdGuard | `compose.yaml` (con digest) | `conf/` y `work/` | resuelve `example.com` y HTTP en `:3000` | 3 min |
 | Immich | `IMMICH_VERSION` en `.env` | la carpeta de Postgres | `/api/server/ping` dice `pong` | 15 min |
 | Álbumes de Immich (desde el 2026-12-05) | `compose.yaml` de Immich (con digest) | ninguno | Immich sigue diciendo `pong` | 2 min |
-| qBittorrent (desde el 2026-12-05) | `compose.yaml` de multimedia (con digest) | `qbittorrent/` | `/api/v2/app/version` por su IP interna | 3 min |
-| Prowlarr, Radarr y Sonarr (desde el 2026-12-05) | `compose.yaml` de multimedia (con digest) | su carpeta | `/ping` dice `OK`, por su IP interna | 5 min |
+| qBittorrent (del 2026-12-05; en pausa desde el 2026-12-06, se lo salta) | `compose.yaml` de multimedia (con digest) | `qbittorrent/` | `/api/v2/app/version` por su IP interna | 3 min |
+| Prowlarr, Radarr y Sonarr (del 2026-12-05; en pausa desde el 2026-12-06, se los salta) | `compose.yaml` de multimedia (con digest) | su carpeta | `/ping` dice `OK`, por su IP interna | 5 min |
 
 **Varias entradas en un mismo compose** (2026-12-05):
 - cada entrada dice su carpeta (`carpeta`) y qué contenedores para y arranca (`servicios`). Así, actualizar los álbumes no para Immich, y cada pieza de multimedia va por separado;

@@ -360,10 +360,11 @@ Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020
 - **Comprobado:** cambios a propósito en `/etc/homelab` (otros) y en `/root/.ssh` (crítico); un archivo sin commit en `/opt/homelab` (otros); un cambio crítico simulado da el aviso grave, sin enviarlo.
 - Pendiente: la primera comprobación con actualizaciones de apt de por medio.
 
-### 5.10 Catálogo y descargas para Jellyfin (piezas internas, 2026-12-05)
+### 5.10 Catálogo y descargas para Jellyfin (en pausa desde 2026-12-06)
 
 Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 0021](decisiones/0021-catalogo-y-descargas.md). Plan de viabilidad del 2026-12-01, aprobado por el dueño (sin VPN, sin puertos, después de las copias).
 
+- **En pausa (2026-12-06):** el dueño quiere replantearlo. Quitados los cuatro contenedores, su red y sus imágenes, y el grupo Descargas de Homepage y del panel. La configuración sigue en `/srv/multimedia`; qué se guardó y cómo retomarlo, en el [README del stack](../stacks/multimedia/README.md#en-pausa).
 - qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 de linuxserver.io, sin root (`multimedia`), sin capacidades y **sin puertos publicados**. qBittorrent sin UPnP ni NAT-PMP.
 - Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
 - Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. Los añade él.

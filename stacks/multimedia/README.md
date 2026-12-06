@@ -4,6 +4,24 @@
 
 La guía completa, con el porqué, está en [`docs/05-servicios/10-multimedia.md`](../../docs/05-servicios/10-multimedia.md). Aquí, solo los archivos del stack.
 
+## En pausa
+
+Desde el 2026-12-06, a petición del dueño, que quiere replantear el plan.
+
+- **Quitado:** los cuatro contenedores, su red y sus imágenes (`docker compose down --rmi all`), y el grupo Descargas de Homepage y del panel propio.
+- **Guardado, sin tocar:**
+  - la configuración de cada uno en `/srv/multimedia/<servicio>/` y el `.env`;
+  - el compose, como `/srv/multimedia/compose.yaml.en-pausa`. Sin `compose.yaml`, el actualizador se los salta;
+  - el usuario `multimedia`, las carpetas de descargas, la ACL de `Películas` y la película de prueba.
+- **Sigue activa** `homelab-multimedia-lan.service`. Sus reglas en `DOCKER-USER` no afectan a nada sin los contenedores, y quitarla es un cambio de firewall: se hará con el dueño.
+- **Suricata** sigue sin el grupo `emerging-p2p`. Si el catálogo no vuelve, se puede reactivar.
+
+**Para retomarlo:**
+
+1. Quita el compose apartado: `sudo rm /srv/multimedia/compose.yaml.en-pausa`.
+2. Reinstala: `sudo bash /opt/homelab/stacks/multimedia/instalar.sh`. Vuelve a poner el compose y descarga las imágenes; la configuración guardada se respeta.
+3. Devuelve el grupo Descargas a Homepage y al panel. Está en el commit «feat(paneles): Wazuh, Prowlarr, Radarr y Sonarr en la LAN y la tailnet».
+
 ## Archivos
 
 - [`compose.yaml`](compose.yaml): va en `/srv/multimedia/`. Cuatro contenedores con el usuario `multimedia` (modo non-root de linuxserver), sin capacidades y con `no-new-privileges`. Publica los paneles de Prowlarr, Radarr y Sonarr, limitados a la LAN y la tailnet; qBittorrent, no.

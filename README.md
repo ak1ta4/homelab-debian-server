@@ -20,10 +20,6 @@
 ![Wazuh 4.14.11](https://img.shields.io/badge/Wazuh-4.14.11-3595F9)
 ![btrbk 0.32.6](https://img.shields.io/badge/btrbk-0.32.6-555555)
 ![smartmontools 7.4](https://img.shields.io/badge/smartmontools-7.4-555555)
-![qBittorrent 5.3.1](https://img.shields.io/badge/qBittorrent-5.3.1-2F67BA?logo=qbittorrent&logoColor=white)
-![Prowlarr 3.1.0](https://img.shields.io/badge/Prowlarr-3.1.0-555555)
-![Radarr 7.0.3](https://img.shields.io/badge/Radarr-7.0.3-FFC230)
-![Sonarr 4.0.20](https://img.shields.io/badge/Sonarr-4.0.20-35C5F4)
 ![Starlette 0.46.1](https://img.shields.io/badge/Starlette-0.46.1-555555)
 ![Uvicorn 0.32.0](https://img.shields.io/badge/Uvicorn-0.32.0-555555)
 ![uPlot 1.6.32](https://img.shields.io/badge/uPlot-1.6.32-555555)
@@ -52,7 +48,7 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Archivos | Syncthing del PC al servidor + Samba |
 | Notas | Obsidian con Self-hosted LiveSync (CouchDB, cifrado de extremo a extremo) |
 | Fotos | Immich, con álbumes por carpeta y vídeos convertidos con la AMD |
-| Películas y series | Jellyfin; Prowlarr, Radarr, Sonarr y qBittorrent para pedir y descargar, sin puertos abiertos |
+| Películas y series | Jellyfin. Pedir y descargar (Prowlarr, Radarr, Sonarr y qBittorrent): en pausa, el dueño lo replantea |
 | Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
 | Panel | Panel propio (gráficas, temperaturas, contenedores y acciones de lista cerrada), Homepage, Beszel y Dozzle |
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |

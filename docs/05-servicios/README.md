@@ -14,7 +14,7 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 7. Antivirus con ClamAV (archivos del PC, Immich y descargas) | [`07-antivirus.md`](07-antivirus.md) | Hecho |
 | 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |
 | 9. Detección: Suricata (solo IDS) y Wazuh, con ClamAV y AIDE en su panel | [`09-deteccion.md`](09-deteccion.md) | Hecho: Suricata, Wazuh con su agente, ClamAV y AIDE en el panel, retención de 30 días y panel en la LAN y la tailnet. Falta Telegram para Wazuh, con el dueño. Falco, descartado |
-| 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | Piezas internas hechas y probadas; paneles en la LAN y la tailnet. Faltan Seerr y la tele, con el dueño |
+| 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | En pausa (2026-12-06): el dueño lo replantea. Contenedores quitados; su configuración, guardada |
 | 11. Panel propio: gráficas, temperaturas, contenedores, tareas, seguridad y copias, con acciones | [`11-panel-propio.md`](11-panel-propio.md) | Pedido y aprobado por el dueño (2026-12-06). Instalado y probado. Falta que el dueño cree su usuario y, cuando lo dé por bueno, pasarlo al 80 |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

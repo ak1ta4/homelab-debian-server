@@ -13,10 +13,6 @@ layout:
     style: row
     columns: 2
     icon: mdi-play-box-multiple-outline
-  Descargas:
-    style: row
-    columns: 3
-    icon: mdi-download-outline
   Archivos:
     style: row
     columns: 2

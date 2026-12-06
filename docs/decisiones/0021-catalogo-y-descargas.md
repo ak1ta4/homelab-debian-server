@@ -1,6 +1,6 @@
 # ADR 0021: catálogo y descargas con Prowlarr, Radarr, Sonarr y qBittorrent, sin VPN ni puertos
 
-- **Estado:** aceptada (2026-12-05). Las piezas internas, hechas. Los paneles, Seerr y la tele, pendientes con el dueño.
+- **Estado:** en pausa (2026-12-06): el dueño quiere replantearlo. Se aceptó el 2026-12-05 y las piezas internas se hicieron y probaron. Ahora los contenedores están quitados y su configuración, guardada ([README del stack](../../stacks/multimedia/README.md#en-pausa)).
 - **Decide:** el dueño: pedir desde la app de Jellyfin de la tele, sin VPN y sin abrir puertos, después de las copias.
 
 ## Contexto
