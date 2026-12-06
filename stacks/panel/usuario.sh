@@ -22,7 +22,8 @@ unset otra
 
 export USUARIO_PANEL="$usuario" CLAVE_PANEL="$clave" ESTADO_PANEL="$estado"
 unset clave
-python3 -I - <<'PY'
+# El programa va en -c, no por la entrada estándar: así input() lee del teclado.
+programa=$(cat <<'PY'
 import json, os, pwd, sqlite3
 import pyotp, qrcode
 from argon2 import PasswordHasher
@@ -35,8 +36,13 @@ qr = qrcode.QRCode(border=2)
 qr.add_data(uri)
 qr.print_ascii(invert=True)
 print("Si no puedes escanearlo, mete esta clave a mano:", secreto)
+print("No compartas el QR ni la clave con nadie, tampoco con un agente de IA.")
 for intento in range(3):
-    codigo = input("\nCódigo de 6 cifras que muestra la app: ").strip()
+    try:
+        codigo = input("\nCódigo de 6 cifras que muestra la app: ").strip()
+    except EOFError:
+        print("\nNo se ha guardado nada.")
+        raise SystemExit(1)
     if pyotp.TOTP(secreto).verify(codigo, valid_window=1):
         break
     print("No coincide. Revisa la hora del móvil y prueba otra vez.")
@@ -62,3 +68,5 @@ if os.path.exists(bd):
 print(f"\nHECHO: usuario {usuario} guardado y sesiones cerradas.")
 print("Guarda la contraseña en Bitwarden. Entra en https://homelab.home.arpa:8800")
 PY
+)
+python3 -I -c "$programa"

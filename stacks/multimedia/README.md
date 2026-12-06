@@ -12,7 +12,8 @@ Desde el 2026-12-06, a petición del dueño, que quiere replantear el plan.
 - **Guardado, sin tocar:**
   - la configuración de cada uno en `/srv/multimedia/<servicio>/` y el `.env`;
   - el compose, como `/srv/multimedia/compose.yaml.en-pausa`. Sin `compose.yaml`, el actualizador se los salta;
-  - el usuario `multimedia`, las carpetas de descargas, la ACL de `Películas` y la película de prueba.
+  - el usuario `multimedia`, las carpetas de descargas y la ACL de `Películas`.
+- **La película de prueba** se borró el 2026-12-06, con el dueño: sus dos copias y su torrent en qBittorrent. Radarr aún la tiene en su lista; al retomarlo, quítala de ahí.
 - **Sigue activa** `homelab-multimedia-lan.service`. Sus reglas en `DOCKER-USER` no afectan a nada sin los contenedores, y quitarla es un cambio de firewall: se hará con el dueño.
 - **Suricata** sigue sin el grupo `emerging-p2p`. Si el catálogo no vuelve, se puede reactivar.
 
