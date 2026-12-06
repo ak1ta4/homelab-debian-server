@@ -372,6 +372,7 @@ sudo ethtool -k eno1 | grep -E 'generic-receive|large-receive'
 - Telegram (2026-12-06): con la alerta de prueba de 4.9, la pasada del resumen da `n_graves_nuevas: 1` y una tanda. El avisador la manda (`--prueba` enseña el texto, y el envío real, en silencio, sale con código 0) y en la pasada siguiente dice «nada nuevo que avisar».
 - Tarjeta de red (2026-12-06): la tabla de 4.10, con 0 paquetes perdidos.
 - **Memoria** al terminar: Wazuh unos 2,3 GB, el agente unos 380 MB. **Sin procesos muertos**, pero la swap pasó de 0,5 a 4,3 GB: el arranque de Wazuh coincidió con el primer análisis completo del antivirus. Hay que vigilarla los próximos días.
+  - Noche del 2026-12-06: el análisis completo de las 4:30 (una hora, 14.819 archivos, sin detecciones) subió la swap de 2,0 a 5,0 GB y la dejó en 3,8 GB al acabar. La memoria disponible no bajó de 5,4 GB y ningún proceso se cerró por falta de memoria. La swap guarda páginas que no se usan: lo que importaría es quedarse sin memoria disponible.
 
 ## 6. Errores frecuentes
 
