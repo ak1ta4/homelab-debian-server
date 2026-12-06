@@ -89,7 +89,18 @@ Desactivadas el primer día:
 | 2033966, 2033967, 2071627, 2071628 (Telegram) | Es el bot de avisos del servidor |
 | 2200121 (`SURICATA Ethertype unknown`) | Tramas de la LAN que Suricata no reconoce |
 
-Pendiente de la semana de afinado: `ET INFO Spotify P2P Client` (2027397), el anuncio de Spotify de algún equipo de casa.
+Primera pasada del afinado (2026-12-06), mirando qué equipo dispara cada una. Quedan 53.572 reglas, 0 fallidas:
+
+| Qué | Por qué |
+|---|---|
+| 2048911 (DNS cifrado a Quad9) | Es AdGuard, en el propio servidor, preguntando a su servidor de DNS |
+| 2016149, 2016150 (STUN) | Tailscale, para atravesar el NAT |
+| 2013504 (apt) | Las actualizaciones del propio servidor |
+| 2035465, 2035466, 2060502, 2060503 (Discord) y 2027397 (Spotify) | Uso normal de la casa, sin valor de seguridad |
+
+**Se quedan a propósito**, para la revisión de la semana: las consultas de IP externa (ipapi, ipwho, ipify), Mega y los dominios `.top`, `.to`, `.tk` y `.zip`. Casi todas salen de clientes de torrents del PC, pero también son lo que hace el software malicioso. Una sola regla desactivada no se puede ajustar a un equipo concreto sin poner su IP en el repositorio, y eso lo impide gitleaks.
+
+Las alertas de Suricata también se ven en Wazuh, con el grupo `ids`.
 
 ### 4.3 Mirar a mano
 

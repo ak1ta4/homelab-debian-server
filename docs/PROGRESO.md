@@ -325,8 +325,9 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Comprobado:** el EICAR de la prueba llega al indexer como regla 100202, y `wazuh-logtest` da las otras dos. El instalador de Wazuh comprueba ahora que las reglas propias están cargadas.
 - **Paso 6 (2026-12-06):** retención de 30 días con ISM, resumen cada 15 minutos con la fila **Detección (Wazuh)** en el informe y en `/seguridad`, avisos si el agente se desconecta o el indexer no responde, y aviso de versión nueva de Wazuh ("a mano"). Las copias ya cubrían `/srv/wazuh`. [ADR 0022](decisiones/0022-deteccion-con-suricata-y-wazuh.md).
 - **Comprobado:** los ocho `BIEN` del instalador; la vista previa del informe da la fila con la nota CIS (45 %) y el agente conectado.
+- **Afinado de Suricata, primera pasada (2026-12-06):** fuera lo que hace el propio servidor (DNS cifrado de AdGuard, STUN de Tailscale, apt) y Discord y Spotify. Quedan las consultas de IP externa, Mega y los dominios raros, para revisarlos en una semana.
 - **Siguiente:**
-  - el afinado de Suricata.
+  - la revisión de la semana de afinado (hacia el 2026-12-12).
 
   Con el dueño en casa: los *offloads* de la tarjeta, el firewall del panel y Telegram.
 - **Idea del dueño para más adelante:** usar el servidor como firewall o router de la casa, para que Suricata vea todos los equipos.
