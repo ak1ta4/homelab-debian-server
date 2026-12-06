@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060606">
+<meta name="robots" content="noindex">
+<title>Homelab · panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060606'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ebebec' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='7' r='2' fill='%23ebebec'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/estatico/vendor/uPlot.min.css">
+<link rel="stylesheet" href="/estatico/panel.css">
+<script src="/estatico/vendor/uPlot.iife.min.js" defer></script>
+<script src="/estatico/panel.js" defer></script>
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="#estado" aria-label="Homelab, inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width=".6" opacity=".5"/><circle cx="12" cy="3.5" r="1.6" fill="currentColor"/></svg>
+    HOMELAB
+  </a>
+  <nav class="indice" aria-label="Secciones">
+    <a href="#rendimiento"><span>01</span>Rendimiento</a>
+    <a href="#temperaturas"><span>02</span>Temperaturas</a>
+    <a href="#contenedores"><span>03</span>Contenedores</a>
+    <a href="#tareas"><span>04</span>Tareas</a>
+    <a href="#seguridad"><span>05</span>Seguridad</a>
+    <a href="#copias"><span>06</span>Copias</a>
+    <a href="#accesos"><span>07</span>Accesos</a>
+  </nav>
+  <div class="derecha">
+    <div class="rango" role="group" aria-label="Rango de las gráficas">
+      <button type="button" data-rango="1h" aria-pressed="true">1H</button>
+      <button type="button" data-rango="24h" aria-pressed="false">24H</button>
+      <button type="button" data-rango="7d" aria-pressed="false">7D</button>
+      <button type="button" data-rango="30d" aria-pressed="false">30D</button>
+    </div>
+    <span class="reloj" id="reloj">--:--:--</span>
+    <button type="button" class="boton-fantasma" id="salir">Salir</button>
+  </div>
+</header>
+<div class="cinta" aria-hidden="true"><div class="cinta-pista" id="cinta"></div></div>
+
+<main>
+  <section id="estado" class="heroe">
+    <div class="revelar">
+      <span class="etiqueta">00 — Estado</span>
+      <h1 id="titular">Leyendo<em>…</em></h1>
+      <p class="sub" id="subtitulo">Servidor Debian 13 en un portátil. Datos cada 2 segundos.</p>
+      <ul class="avisos" id="avisos" aria-live="polite"></ul>
+      <div class="datos-rapidos">
+        <div><span class="etiqueta">Carga</span><b id="d-carga">—</b></div>
+        <div><span class="etiqueta">Frecuencia</span><b id="d-frec">—</b></div>
+        <div><span class="etiqueta">Batería</span><b id="d-bat">—</b></div>
+        <div><span class="etiqueta">Contenedores</span><b id="d-cont">—</b></div>
+      </div>
+    </div>
+    <div class="apertura revelar" role="img" aria-label="Anillos de CPU, RAM y temperatura de la CPU" id="apertura">
+      <svg viewBox="0 0 300 300">
+        <defs>
+          <radialGradient id="esfera" cx="42%" cy="36%" r="70%">
+            <stop offset="0" stop-color="#1d1d1e"/>
+            <stop offset=".7" stop-color="#0a0a0b"/>
+            <stop offset="1" stop-color="#060606"/>
+          </radialGradient>
+          <linearGradient id="borde" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ebebec" stop-opacity=".9"/>
+            <stop offset=".35" stop-color="#ebebec" stop-opacity=".05"/>
+            <stop offset="1" stop-color="#ebebec" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="haz" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#ebebec" stop-opacity="0"/>
+            <stop offset="1" stop-color="#ebebec" stop-opacity=".9"/>
+          </linearGradient>
+          <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        </defs>
+        <g opacity=".55">
+          <path class="haz" d="M-120 20 C 20 60, 80 110, 150 150"/>
+          <path class="haz" d="M-120 280 C 10 240, 90 190, 150 150"/>
+          <path class="haz" d="M420 40 C 300 70, 220 110, 150 150"/>
+          <path class="haz" d="M420 260 C 300 230, 220 190, 150 150"/>
+          <path class="haz" d="M150 -120 C 140 0, 145 80, 150 150"/>
+          <path class="haz" d="M-60 150 C 40 150, 100 150, 150 150"/>
+        </g>
+        <circle cx="150" cy="150" r="70" fill="url(#esfera)"/>
+        <circle cx="150" cy="150" r="70" fill="none" stroke="url(#borde)" stroke-width="1"/>
+        <circle class="pista" cx="150" cy="150" r="130"/>
+        <circle class="pista" cx="150" cy="150" r="112"/>
+        <circle class="pista" cx="150" cy="150" r="94"/>
+        <circle class="arco" id="arco-cpu" cx="150" cy="150" r="130" transform="rotate(-90 150 150)"/>
+        <circle class="arco" id="arco-ram" cx="150" cy="150" r="112" transform="rotate(-90 150 150)"/>
+        <circle class="arco" id="arco-temp" cx="150" cy="150" r="94" transform="rotate(-90 150 150)"/>
+        <text x="143" y="23" text-anchor="end"><tspan class="rotulo">CPU </tspan><tspan class="rotulo-valor" id="t-cpu">—</tspan></text>
+        <text x="143" y="41" text-anchor="end"><tspan class="rotulo">RAM </tspan><tspan class="rotulo-valor" id="t-ram">—</tspan></text>
+        <text x="143" y="59" text-anchor="end"><tspan class="rotulo">CPU </tspan><tspan class="rotulo-valor" id="t-temp">—</tspan></text>
+        <g class="orbita">
+          <circle cx="150" cy="4" r="3.5" fill="#ebebec" filter="url(#brillo)" opacity=".7"/>
+          <circle cx="150" cy="4" r="1.3" fill="#ebebec"/>
+        </g>
+        <text class="centro-valor" id="centro" x="150" y="156" text-anchor="middle">—</text>
+        <text class="centro-et" x="150" y="174" text-anchor="middle">ENCENDIDO</text>
+      </svg>
+    </div>
+  </section>
+
+  <section id="rendimiento">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">01 — Rendimiento</span><h2>Rendimiento</h2></div>
+      <p class="nota">CPU, memoria, red y disco. En 1H, una lectura cada 2 s; en el resto, medias por minuto (24H), cada 10 min (7D) o por hora (30D). Pasa el ratón para ver cada momento.</p>
+    </div>
+    <div class="rejilla r2">
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab"><span class="etiqueta">CPU</span><span class="resumen" id="res-cpu"></span></div>
+        <div class="valor" id="v-cpu">—</div>
+        <div class="grafica" id="g-cpu"></div>
+      </article>
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab"><span class="etiqueta">Memoria</span><span class="resumen" id="res-ram"></span></div>
+        <div class="valor" id="v-ram">—</div>
+        <div class="grafica" id="g-ram"></div>
+      </article>
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab"><span class="etiqueta">Red · cable (eno1)</span><span class="resumen" id="res-red"></span></div>
+        <div class="valor" id="v-red">—</div>
+        <div class="leyenda"><span><i></i>Entrada · arriba</span><span class="b"><i></i>Salida · abajo</span></div>
+        <div class="grafica" id="g-red"></div>
+      </article>
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab"><span class="etiqueta">Disco · todos</span><span class="resumen" id="res-io"></span></div>
+        <div class="valor" id="v-io">—</div>
+        <div class="leyenda"><span><i></i>Lectura · arriba</span><span class="b"><i></i>Escritura · abajo</span></div>
+        <div class="grafica" id="g-io"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="temperaturas">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">02 — Temperaturas</span><h2>Temperaturas</h2></div>
+      <p class="nota">Sensores del portátil, la RTX 3050 y los discos. La RTX se apaga sola cuando nadie la usa; el panel no la despierta para mirarla.</p>
+    </div>
+    <div class="rejilla r3" id="sensores"></div>
+  </section>
+
+  <section id="contenedores">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">03 — Contenedores</span><h2 id="titulo-cont">Contenedores</h2></div>
+      <div class="filtros">
+        <button type="button" class="chip" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-filtro="marcha" aria-pressed="false">En marcha</button>
+        <button type="button" class="chip" data-filtro="problemas" aria-pressed="false">Con problemas</button>
+        <input class="buscar" id="buscar" type="search" placeholder="Buscar…" aria-label="Buscar contenedor">
+      </div>
+    </div>
+    <div class="tarjeta revelar desliza">
+      <table class="lista">
+        <thead><tr><th>Estado</th><th>Contenedor</th><th class="ocultable">Imagen</th><th title="Como docker stats: 100 % = un núcleo entero">CPU · núcleo</th><th>RAM</th><th class="ocultable">En marcha</th><th><span class="sr">Acciones</span></th></tr></thead>
+        <tbody id="tabla-cont"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tareas">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">04 — Tareas</span><h2>Tareas programadas</h2></div>
+      <p class="nota">Lo que el servidor hace solo. «Ejecutar ahora» la lanza en el momento; sigue en su horario de siempre.</p>
+    </div>
+    <div class="tarjeta revelar desliza">
+      <table class="lista">
+        <thead><tr><th>Resultado</th><th>Tarea</th><th>Última</th><th class="ocultable">Duración</th><th>Próxima</th><th><span class="sr">Acciones</span></th></tr></thead>
+        <tbody id="tabla-tareas"></tbody>
+      </table>
+    </div>
+    <div class="tarjeta revelar" id="caja-acciones">
+      <div class="tarjeta-cab"><span class="etiqueta">Acciones desde el panel</span></div>
+      <ul class="top" id="historial-acciones"></ul>
+    </div>
+  </section>
+
+  <section id="seguridad">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">05 — Seguridad</span><h2>Seguridad</h2></div>
+      <p class="nota">Wazuh, Suricata, el antivirus, AIDE, Fail2ban y las actualizaciones pendientes.</p>
+    </div>
+    <div class="rejilla r3" id="cajas-seguridad"></div>
+  </section>
+
+  <section id="copias">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">06 — Copias y discos</span><h2>Copias y discos</h2></div>
+      <p class="nota">Copias con restic, snapshots del disco de datos, salud SMART y espacio libre.</p>
+    </div>
+    <div class="rejilla r3" id="cajas-copias"></div>
+  </section>
+
+  <section id="accesos">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">07 — Accesos</span><h2>Accesos</h2></div>
+      <p class="nota">Cada servicio con su dirección. El punto dice si responde ahora mismo.</p>
+    </div>
+    <div id="accesos-grupos"></div>
+  </section>
+</main>
+
+<footer>
+  <span class="etiqueta">Homelab · panel propio · solo red de casa y tailnet</span>
+  <span class="etiqueta" id="pie">—</span>
+</footer>
+
+<dialog id="confirmar">
+  <span class="etiqueta" id="conf-etiqueta">Confirmar</span>
+  <h3 id="conf-titulo"></h3>
+  <p id="conf-texto"></p>
+  <div class="botones">
+    <button type="button" class="boton-fantasma" id="conf-no">Cancelar</button>
+    <button type="button" class="boton-accion" id="conf-si">Confirmar</button>
+  </div>
+</dialog>
+<div class="aviso-toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

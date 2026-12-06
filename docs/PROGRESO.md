@@ -371,6 +371,15 @@ Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 00
 - **Paneles en la LAN y la tailnet (2026-12-06, con el dueño):** Prowlarr (9696), Radarr (7878) y Sonarr (8989), limitados en `DOCKER-USER` con `homelab-multimedia-lan.service`, y en Homepage (grupo Descargas). **Comprobado:** desde una IP de fuera de la LAN se descartan; desde el servidor responden. Falta que el dueño cree su usuario en cada uno la primera vez.
 - **Pendiente, con el dueño:** Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
 
+### 5.11 Panel propio (instalado, 2026-12-06)
+
+Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [ADR 0023](decisiones/0023-panel-propio.md). Pedido y aprobado por el dueño: estilo desmodus.co, acciones de contenedores y tareas con TOTP al entrar, y el 8800 hasta pasarlo al 80.
+
+- `https://homelab.home.arpa:8800`, solo para la LAN y la tailnet (UFW). Servicio del sistema, como `panel`, con Starlette y Uvicorn de Debian, y un ayudante root con cinco verbos fijos por socket Unix.
+- Secciones 00 a 07: estado y avisos, rendimiento (1 h, 24 h, 7 d y 30 d), temperaturas (también la RTX 3050 sin despertarla, SMART, ventiladores y batería), contenedores con reiniciar, parar y arrancar, tareas con «ejecutar ahora», seguridad, copias y accesos.
+- **Comprobado:** las 12 pruebas de `instalar.sh`. Con una copia de prueba y un usuario desechable: entrada (contraseña mala, sin Origin, código repetido), acciones de verdad (Dozzle reiniciado, resumen de Suricata) y rechazos (contenedor inexistente, `../`, tarea fuera de la lista, sin cabecera). Capturas a 1440 y 390 px.
+- **Pendiente:** que el dueño cree su usuario (`usuario.sh`), `tcp:8800` en Tailscale y, cuando lo dé por bueno, el 80 en lugar de Homepage.
+
 ## Mantenimiento
 
 ### 2026-11-29: corte de luz e internet y actualizaciones

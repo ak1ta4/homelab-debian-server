@@ -24,6 +24,9 @@
 ![Prowlarr 3.1.0](https://img.shields.io/badge/Prowlarr-3.1.0-555555)
 ![Radarr 7.0.3](https://img.shields.io/badge/Radarr-7.0.3-FFC230)
 ![Sonarr 4.0.20](https://img.shields.io/badge/Sonarr-4.0.20-35C5F4)
+![Starlette 0.46.1](https://img.shields.io/badge/Starlette-0.46.1-555555)
+![Uvicorn 0.32.0](https://img.shields.io/badge/Uvicorn-0.32.0-555555)
+![uPlot 1.6.32](https://img.shields.io/badge/uPlot-1.6.32-555555)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -51,9 +54,9 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Fotos | Immich, con álbumes por carpeta y vídeos convertidos con la AMD |
 | Películas y series | Jellyfin; Prowlarr, Radarr, Sonarr y qBittorrent para pedir y descargar, sin puertos abiertos |
 | Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
-| Panel | Homepage, Beszel y Dozzle |
+| Panel | Panel propio (gráficas, temperaturas, contenedores y acciones de lista cerrada), Homepage, Beszel y Dozzle |
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
-| Integridad | AIDE cada día; IDS (Suricata y Falco), pendiente |
+| Integridad y detección | AIDE cada día, ClamAV, Suricata (solo IDS) y Wazuh |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
 | IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
 

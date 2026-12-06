@@ -1,0 +1,197 @@
+# Fase 5, paso 11: panel propio
+
+> **Versiones usadas:** Python 3.13, Starlette 0.46.1 y Uvicorn 0.32.0 de Debian 13; uPlot 1.6.32; Geist 1.9.2 e IBM Plex Sans 5.3.0. Docker Engine 29.10.1.
+
+## 1. Qué vamos a hacer y por qué
+
+**En sencillo:** una web propia en `https://homelab.home.arpa:8800` con todo el servidor en una página:
+
+- las gráficas;
+- las temperaturas;
+- los contenedores, con botones para reiniciarlos;
+- las tareas programadas, con un botón para lanzarlas ya;
+- la seguridad, las copias y los enlaces a cada servicio.
+
+Solo se abre desde la red de casa y la tailnet, y se entra con usuario, contraseña y el código del móvil.
+
+**Secciones:**
+
+| N.º | Sección | Qué enseña |
+|---|---|---|
+| 00 | Estado | Si todo va bien o qué pide atención, con enlace a su sección. Anillos de CPU, RAM y temperatura, carga, batería y contenedores |
+| 01 | Rendimiento | CPU, memoria, red (entrada arriba, salida abajo) y disco. Rangos de 1 h (cada 2 s), 24 h, 7 d y 30 d |
+| 02 | Temperaturas | CPU, RTX 3050, gráfica integrada, NVMe, placa, disco de datos (SMART), ventiladores y batería |
+| 03 | Contenedores | Estado, salud, imagen, CPU (100 % = un núcleo, como `docker stats`), RAM y tiempo en marcha. Reiniciar, parar y arrancar |
+| 04 | Tareas | Los temporizadores `homelab-*` con su resultado. «Ejecutar ahora» y el historial de acciones |
+| 05 | Seguridad | Wazuh, Suricata, antivirus, AIDE, Fail2ban y actualizaciones pendientes |
+| 06 | Copias y discos | restic, snapshots, SMART y espacio libre |
+| 07 | Accesos | Cada servicio, con un punto que dice si responde |
+
+**Estilo:** inspirado en desmodus.co, sin copiar sus logos ni sus textos:
+
+- casi negro con un tinte azul violeta y tinta blanca rota;
+- reglas finísimas y etiquetas en Geist Mono;
+- secciones numeradas y un anillo de luz.
+
+Los colores verde, ámbar y rojo se reservan para los estados, siempre con su texto.
+
+**Por qué propio:** ver la decisión en el [ADR 0023](../decisiones/0023-panel-propio.md).
+
+## 2. Cómo está hecho
+
+```text
+PC (LAN o tailnet) --HTTPS 8800--> homelab-panel (usuario panel, sin sudo)
+                                     |  lee /proc, /sys, nvidia-smi, /var/lib/homelab-*/resultado.json
+                                     |  SQLite: historial, sesiones, acciones
+                                     '--socket Unix--> homelab-panel-ayudante (root, verbos fijos)
+                                                          '--> API de Docker, smartctl, systemctl start homelab-*
+```
+
+- **El panel** no puede hacer nada por sí mismo con root. Para los contenedores, los SMART y las acciones pregunta al ayudante.
+- **El ayudante** solo acepta al usuario `panel` (lo comprueba con `SO_PEERCRED`) y solo entiende sus cinco verbos. Una acción pide un contenedor que exista o una tarea de su lista; cualquier otra cosa se rechaza.
+- **La RTX 3050** se apaga sola cuando nadie la usa (estado `suspended`). `nvidia-smi` la despertaría, así que el panel solo le pregunta si ya está encendida.
+- **Avisos de la sección 00:**
+
+  | Qué | Aviso | Grave |
+  |---|---|---|
+  | CPU | 80 °C o más | 90 °C o más |
+  | RTX | 85 °C o más | |
+  | NVMe | 70 °C o más | |
+  | RAM | menos del 8 % libre | |
+  | Swap | más del 60 % | |
+  | Disco | más del 90 % | más del 95 % |
+  | Corriente | | sin corriente (va con batería) |
+  | Contenedores | sin pasar su comprobación de salud | parado |
+  | Tareas | ha fallado | |
+  | Copias | más de 36 h sin copia | una copia ha fallado |
+
+  También avisan el antivirus, AIDE, Suricata, Wazuh y SMART.
+
+## 3. Antes de empezar
+
+- La regla de UFW la confirmó el dueño el 2026-12-06. Solo añade un permiso de entrada, no puede dejar a nadie fuera, y el instalador guarda antes una copia de las reglas.
+- Homepage no se toca: sigue en el 80.
+
+## 4. Instalación
+
+### 4.1 Instalar o actualizar
+
+```bash
+sudo bash /opt/homelab/stacks/panel/instalar.sh
+```
+
+**Resultado:** doce líneas `BIEN`, tres `INFO` (la RTX en `suspended` y el aislamiento de los dos servicios) y `HECHO: panel en https://homelab.home.arpa:8800`. La primera vez sale también `FALTA: crea tu usuario...`.
+
+### 4.2 Crear tu usuario
+
+En una terminal del servidor, con el móvil a mano:
+
+```bash
+sudo bash /opt/homelab/stacks/panel/usuario.sh
+```
+
+1. Pide el nombre de usuario y la contraseña dos veces, sin enseñarla. La contraseña debe tener 14 caracteres o más; mejor una de Bitwarden.
+2. Enseña un QR. Escanéalo con la app de códigos que usas para el SSH. Si no puedes escanearlo, mete a mano la clave que sale debajo.
+3. Escribe el código de 6 cifras que muestra la app.
+
+**Resultado:** `HECHO: usuario ... guardado y sesiones cerradas.` Guarda la contraseña en Bitwarden.
+
+Para cambiar la contraseña o el móvil, repite el script: cierra todas las sesiones abiertas.
+
+### 4.3 Primera entrada desde el PC
+
+1. Abre `https://homelab.home.arpa:8800`.
+2. El navegador avisa del certificado, porque es propio. En Firefox: **Avanzado** y **Aceptar el riesgo y continuar**.
+3. Escribe el usuario, la contraseña y el código del móvil.
+
+**Resultado:** el panel, con las gráficas moviéndose cada 2 s.
+
+Para comprobar que es tu certificado, mira su huella SHA-256 en el navegador. Debe coincidir con la que escribe `instalar.sh` en el paso 4.
+
+### 4.4 Desde fuera de casa
+
+Añade `"tcp:8800"` a la política de Tailscale, junto a los otros paneles.
+
+### 4.5 Pasarlo al 80 (cuando el dueño lo dé por bueno)
+
+Pendiente. Homepage deja el 80 y el panel lo ocupa. Se hará con el dueño, con su propia regla.
+
+## 5. Verificación
+
+Las pruebas de `instalar.sh`, comprobadas el 2026-12-06:
+
+| Prueba | Resultado |
+|---|---|
+| El socket del ayudante | `660 root:panel` |
+| El ayudante | Ve los 20 contenedores |
+| Otro usuario (`nobody`) | No llega al ayudante |
+| Una acción fuera de la lista | Rechazada |
+| `/entrar` | 200 por HTTPS |
+| `/api/estado` sin sesión | 401 |
+| `/api/accion` sin sesión | 401 |
+| Cabeceras | Llevan CSP |
+| Usuario del proceso | `panel` |
+| Puerto | Solo IPv4 |
+| UFW | Las dos reglas puestas |
+| RTX 3050 | Sigue en `suspended` con el panel en marcha |
+
+**Comprobado también con una copia de prueba,** en `127.0.0.1`, con un usuario desechable que después se borró:
+
+- **Entrada:**
+  - una contraseña mala da 401;
+  - sin `Origin` da 400;
+  - la buena da 200, con la cookie `HttpOnly; Secure; SameSite=strict`;
+  - repetir el mismo código TOTP da 401.
+- **Acciones:**
+  - lanzar el resumen de Suricata da 200;
+  - reiniciar Dozzle da 200, y Docker confirma un arranque nuevo;
+  - un contenedor que no existe, un nombre con `../`, una tarea fuera de la lista y un POST sin la cabecera propia se rechazan;
+  - todas quedan en el historial y las hechas, en el journal del ayudante.
+- **Vista:** capturas con Firefox sin pantalla a 1440 px y a 390 px, sin desbordes.
+
+Para mirarlo a mano:
+
+```bash
+systemctl status homelab-panel homelab-panel-ayudante
+journalctl -u homelab-panel-ayudante | grep ACCIÓN
+```
+
+## 6. Errores comunes
+
+| Qué pasa | Por qué | Qué hacer |
+|---|---|---|
+| La página no abre desde el PC | Falta la regla de UFW, o el PC no está en `<RED_LAN>` | `sudo ufw status \| grep 8800`; repite `instalar.sh` |
+| «Falta crear el usuario» | No se ha ejecutado `usuario.sh` | 4.2 |
+| «Usuario, contraseña o código incorrectos» con todo bien | La hora del móvil va mal, o el código ya se usó | Espera al siguiente código; revisa la hora automática del móvil |
+| «Demasiados intentos» | Cinco fallos en 15 minutos desde esa IP | Espera 15 minutos. Los fallos están en `journalctl -u homelab-panel` |
+| Contenedores sin datos | El ayudante no responde | `systemctl restart homelab-panel-ayudante` |
+| La RTX sale «en reposo» con Jellyfin en marcha | Jellyfin y Sunshine usan la gráfica AMD | Es lo normal |
+
+## 7. Cómo revertirlo
+
+```bash
+sudo systemctl disable --now homelab-panel homelab-panel-ayudante
+sudo rm /etc/systemd/system/homelab-panel*.service
+sudo systemctl daemon-reload
+sudo ufw delete allow from <RED_LAN> to any port 8800 proto tcp
+sudo ufw delete allow in on tailscale0 to any port 8800 proto tcp
+sudo rm -r /usr/local/lib/homelab-panel* /etc/homelab-panel
+sudo rm -r /var/lib/homelab-panel
+sudo deluser --system panel
+```
+
+Copia de las reglas de UFW antes del cambio: `/var/backups/homelab-ufw-<fecha>/`.
+
+Para volver a la versión anterior del código: `/usr/local/lib/homelab-panel.anterior`.
+
+Borrar `/var/lib/homelab-panel` borra el historial y el usuario: pregunta antes.
+
+## 8. Fuentes
+
+- Starlette: <https://www.starlette.io/>. Uvicorn, ajustes y HTTPS: <https://www.uvicorn.org/settings/>.
+- API de Docker Engine (`/containers/json`, `/stats` y `/restart`): <https://docs.docker.com/reference/api/engine/>.
+- systemd, aislamiento de servicios: <https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html>.
+- smartctl, `-n standby`: <https://www.smartmontools.org/browser/trunk/smartmontools/smartctl.8.in>.
+- Cookies `__Host-` y CSP: <https://developer.mozilla.org/docs/Web/HTTP/Cookies> y <https://developer.mozilla.org/docs/Web/HTTP/CSP>.
+- TOTP (RFC 6238) con pyotp: <https://pyauth.github.io/pyotp/>. Argon2 con argon2-cffi: <https://argon2-cffi.readthedocs.io/>.
+- uPlot: <https://github.com/leeoniya/uPlot>. Geist: <https://vercel.com/font>. IBM Plex: <https://github.com/IBM/plex>.
