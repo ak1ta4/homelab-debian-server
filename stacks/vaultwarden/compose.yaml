@@ -1,0 +1,31 @@
+# Homelab: Vaultwarden, gestor de contraseñas compatible con las apps de Bitwarden.
+# Solo escucha en 127.0.0.1: a la tailnet sale por Tailscale Serve, con HTTPS y
+# certificado de Let's Encrypt (lo pone instalar.sh). Los valores de este equipo,
+# en .env.
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+    container_name: vaultwarden
+    user: "${VAULTWARDEN_UID}:${VAULTWARDEN_GID}"
+    environment:
+      DOMAIN: ${VAULTWARDEN_DOMINIO}  # la dirección por Tailscale, con su puerto
+      ROCKET_PORT: "8080"  # por encima de 1024: no necesita capacidades
+      SIGNUPS_ALLOWED: ${VAULTWARDEN_ALTAS:-false}  # true solo al crear la cuenta del dueño
+      INVITATIONS_ALLOWED: "false"
+      PASSWORD_HINTS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      IP_HEADER: X-Forwarded-For  # lo pone Tailscale Serve
+      LOG_LEVEL: warn
+      # Sin ADMIN_TOKEN: la página /admin queda desactivada.
+    ports:
+      - "127.0.0.1:8000:8080/tcp"
+    volumes:
+      - ./datos:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

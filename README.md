@@ -3,7 +3,7 @@
 ![Debian 13.7](https://img.shields.io/badge/Debian-13.7-A81D33?logo=debian&logoColor=white)
 ![Docker Engine 29.10.1](https://img.shields.io/badge/Docker%20Engine-29.10.1-2496ED?logo=docker&logoColor=white)
 ![Compose 5.8.1](https://img.shields.io/badge/Compose-5.8.1-2496ED?logo=docker&logoColor=white)
-![Tailscale 1.104.7](https://img.shields.io/badge/Tailscale-1.104.7-242424?logo=tailscale&logoColor=white)
+![Tailscale 1.106.4](https://img.shields.io/badge/Tailscale-1.106.4-242424?logo=tailscale&logoColor=white)
 
 ![AdGuard Home v1.0.1](https://img.shields.io/badge/AdGuard%20Home-v1.0.1-68BC71?logo=adguard&logoColor=white)
 ![Jellyfin 12.4](https://img.shields.io/badge/Jellyfin-12.4-00A4DC?logo=jellyfin&logoColor=white)
@@ -13,6 +13,7 @@
 ![Homepage v2.9.1](https://img.shields.io/badge/Homepage-v2.9.1-FE8019)
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
 ![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
+![Vaultwarden 1.37.5](https://img.shields.io/badge/Vaultwarden-1.37.5-175DDC?logo=vaultwarden&logoColor=white)
 ![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
 ![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
 ![ClamAV 1.4.6](https://img.shields.io/badge/ClamAV-1.4.6-555555)

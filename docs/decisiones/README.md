@@ -27,6 +27,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0021](0021-catalogo-y-descargas.md) | Catálogo y descargas con Prowlarr, Radarr, Sonarr y qBittorrent, sin VPN ni puertos; sin indexadores de serie | En pausa |
 | [0022](0022-deteccion-con-suricata-y-wazuh.md) | Detección con Suricata 8 y Wazuh de un solo nodo, solo detectar y sin nada expuesto | Aceptada |
 | [0023](0023-panel-propio.md) | Panel propio, con acciones de lista cerrada y un ayudante con root aparte | Aceptada |
+| [0024](0024-vaultwarden-por-tailscale-serve.md) | Vaultwarden en el servidor, solo por la tailnet con Tailscale Serve | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

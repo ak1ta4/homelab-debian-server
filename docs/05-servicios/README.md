@@ -16,5 +16,6 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 9. Detección: Suricata (solo IDS) y Wazuh, con ClamAV y AIDE en su panel | [`09-deteccion.md`](09-deteccion.md) | Hecho: Suricata, Wazuh con su agente, ClamAV y AIDE en el panel, retención de 30 días y panel en la LAN y la tailnet. Falta Telegram para Wazuh, con el dueño. Falco, descartado |
 | 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | En pausa (2026-12-06): el dueño lo replantea. Contenedores quitados; su configuración, guardada |
 | 11. Panel propio: gráficas, temperaturas, contenedores, tareas, seguridad y copias, con acciones | [`11-panel-propio.md`](11-panel-propio.md) | Pedido y aprobado por el dueño (2026-12-06). Instalado y probado. Falta que el dueño cree su usuario y, cuando lo dé por bueno, pasarlo al 80 |
+| 12. Gestor de contraseñas: Vaultwarden, solo por la tailnet | [`12-vaultwarden.md`](12-vaultwarden.md) | Elegido por el dueño (2026-12-06). Contenedor instalado y probado; falta activar HTTPS en Tailscale, crear la cuenta y pasar el almacén |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

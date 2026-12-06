@@ -414,6 +414,14 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 - **Al 443 (2026-12-06, el dueño lo dio por bueno y pidió todo por HTTPS):** `https://homelab.home.arpa`, sin puerto. El 80 solo redirige a él, Homepage queda de respaldo en el 8880 y se quitaron las reglas sin uso: las del 8800 y `homelab-multimedia-lan.service` (catálogo en pausa). Las 14 pruebas de `instalar.sh` bien, y por la IP de la LAN y la de la tailnet: el panel da 200, el 80 un 308 al panel y Homepage 200.
 - **Comprobado por el dueño (2026-12-06):** `tcp:443` y `tcp:8880` en la política de Tailscale; el panel abre desde el PC y desde el iPhone con datos móviles y Tailscale.
 
+### 5.12 Gestor de contraseñas: Vaultwarden (en curso, 2026-12-06)
+
+Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 0024](decisiones/0024-vaultwarden-por-tailscale-serve.md). El dueño lo quiere en local y eligió la opción B: solo por la tailnet, con Tailscale Serve en el 9443 y su certificado de Let's Encrypt, sin dominio.
+
+- **Hecho (2026-12-06):** Vaultwarden 1.37.5 en `/srv/vaultwarden`, usuario `vaultwarden`, solo en `127.0.0.1:8000`. Probado: sano, `/admin` desactivada y el registro rechazado con el alta cerrada.
+- **Falta, el dueño:** activar HTTPS en la consola de Tailscale, `tcp:9443` en la política y Tailscale en el PC y el iPad. Luego `instalar.sh altas`, crear su cuenta, cerrar el alta, pasar el almacén desde Bitwarden y cambiar las apps.
+- **La clave de restic, también en papel:** si solo estuviera en Vaultwarden y el servidor muriera, no se podría abrir ninguna copia.
+
 ## Mantenimiento
 
 ### 2026-11-29: corte de luz e internet y actualizaciones
@@ -443,7 +451,7 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 
 ## Próximo
 
-- **Fase 5.2, lo que queda por probar:** el aviso "Servidor reiniciado" en el próximo reinicio, y que el bot no contesta a otra cuenta de Telegram.
+- **Fase 5.2, lo que queda por probar:** que el bot no contesta a otra cuenta de Telegram. El aviso "Servidor reiniciado" llegó (2026-12-06).
 - **GPU para contenedores (preparado, sin ejecutar):** script con `nvidia-container-toolkit-base` 1.20.2-1 y CDI. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
 - **Fase 7, en el futuro:**
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);

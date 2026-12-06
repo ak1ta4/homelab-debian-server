@@ -25,6 +25,7 @@ Las guías nunca muestran valores reales. Usan estos marcadores; los valores de 
 | `<TOKEN_TELEGRAM>` | Token del bot. **Secreto:** solo en el gestor de contraseñas y en la base de datos de Beszel |
 | `<IP_TAILSCALE_SERVIDOR>` | IP del servidor en la tailnet (`100.x.y.z`) |
 | `<DOMINIO>` | Dominio propio (aplazado) |
+| `<NOMBRE_TAILNET>` | Nombre DNS de la tailnet (`tailXXXX.ts.net`). Sale en los registros públicos de certificados, pero no va al repositorio |
 | `<CIUDAD>`, `<LATITUD>`, `<LONGITUD>` | Pueblo del servidor y sus coordenadas con dos decimales (las del pueblo, no las de la casa), para el tiempo del panel |
 | `<DNS_OPERADOR>` | Los dos DNS del operador, separados por coma, tal como los repartía el router |
 | `<RED_LAN_REGEX>`, `<IP_PUBLICA_REGEX>`, `<OTROS_NOMBRES>` | Valores reales escritos como expresión regular, solo en la configuración local de gitleaks |
