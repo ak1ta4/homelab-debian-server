@@ -30,6 +30,24 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
 | 8. Docker | Hecho (2026-11-15). Falta la prueba de reinicio |
 | 9. Resto de la base | Hecho (2026-11-15). Termius, resuelto el 2026-11-29 |
 
+### Prueba de reinicio (2026-12-06, con el dueño)
+
+- **Antes:** fuera los núcleos 6.12.107 y 6.12.111 y los restos de la 6.12.113, solo esos 6 paquetes (`autoremove` se llevaba además Python y Samba). Quedan la 6.12.118 y la 6.12.117 de reserva, las dos con el módulo de NVIDIA y en GRUB.
+- **Volvió igual que antes:**
+  - el núcleo;
+  - los 16 contenedores, con su comprobación de salud;
+  - los servicios `homelab-*` y sus temporizadores;
+  - los puertos, UFW y `DOCKER-USER`;
+  - la RTX en reposo.
+
+  Se comparó con `~/homelab-reinicio/estado.sh`.
+- **Falló y se arregló:**
+  - **Moonlight:** Sunshine arranca a los 5 s de la sesión automática, antes que la pantalla, y la captura no se recupera. Ya pasó el 2026-11-23. Ahora espera 15 s (guía del escritorio remoto).
+  - **`clamav-freshclam`:** el servicio `clamav-freshclam-once` arranca al encender y le quita el bloqueo del log. Desactivado también el servicio, no solo el temporizador.
+  - **La sesión del agente** no vuelve sola: hay que relanzarla (Fase 7, ADR 0006).
+- **Cambio pedido por el dueño:** sin pantalla de bloqueo, ni al entrar ni por inactividad (ADR 0006, al final).
+- **Pendiente:** que Moonlight funcione sin tocar nada en el próximo reinicio.
+
 ### Paso 2: SSH de emergencia
 
 - OpenSSH 10.0 de Debian 13 con configuración propia en `/etc/ssh/sshd_config.d/10-homelab.conf`: solo el grupo `sshusers`, sin root, `AuthenticationMethods publickey,keyboard-interactive` y sin reenvíos.
