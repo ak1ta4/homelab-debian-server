@@ -37,6 +37,7 @@ Las actualizaciones de seguridad se aplican solas con `unattended-upgrades` (pas
 
 Tras la prueba de reinicio, el dueño pidió quitar la pantalla de bloqueo: la veía al conectar por Moonlight y no la quiere.
 - El programa de inicio se renombró a `~/.config/autostart/bloquear-al-entrar.desktop.desactivado`. Para volver, se le quita el `.desactivado`.
-- El bloqueo por inactividad, apagado: `gsettings set org.gnome.desktop.screensaver lock-enabled false`, en la sesión del dueño. La pantalla se sigue apagando a los 15 minutos, pero sin pedir contraseña. Para volver, `true`.
+- El bloqueo por inactividad, apagado: `gsettings set org.gnome.desktop.screensaver lock-enabled false`, en la sesión del dueño. Para volver, `true`.
+- La pantalla ya no se apaga por inactividad (`idle-delay 0`). Apagada, Sunshine no puede capturarla y Moonlight da 503.
 - **Riesgo aceptado por el dueño:** quien tenga el portátil delante entra en su escritorio sin contraseña. El disco ya va sin cifrar, así que el acceso físico ya daba acceso a los datos. El acceso remoto no cambia: SSH con clave y TOTP, y Sunshine solo para equipos emparejados.
 - En la misma prueba, Moonlight no conectó tras reiniciar: no era el bloqueo, sino que Sunshine arrancaba antes que la pantalla. Se arregló con una espera de 15 s ([escritorio remoto](../02-escritorio-remoto.md)).

@@ -42,11 +42,16 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
 
   Se comparó con `~/homelab-reinicio/estado.sh`.
 - **Falló y se arregló:**
-  - **Moonlight:** Sunshine arranca a los 5 s de la sesión automática, antes que la pantalla, y la captura no se recupera. Ya pasó el 2026-11-23. Ahora espera 15 s (guía del escritorio remoto).
+  - **Moonlight, dos causas:**
+    - Sunshine arrancaba a los 5 s de la sesión automática, antes que la pantalla, y la captura no se recuperaba (ya pasó el 2026-11-23). Ahora espera 15 s.
+    - GNOME apagaba la pantalla a los 15 minutos sin uso, y apagada no se puede capturar (503). Ahora no se apaga nunca, con el brillo al mínimo.
+
+    Comprobado: el dueño conecta. Detalle en la guía del escritorio remoto.
   - **`clamav-freshclam`:** el servicio `clamav-freshclam-once` arranca al encender y le quita el bloqueo del log. Desactivado también el servicio, no solo el temporizador.
   - **La sesión del agente** no vuelve sola: hay que relanzarla (Fase 7, ADR 0006).
 - **Cambio pedido por el dueño:** sin pantalla de bloqueo, ni al entrar ni por inactividad (ADR 0006, al final).
 - **Pendiente:** que Moonlight funcione sin tocar nada en el próximo reinicio.
+- **Comprobado por el dueño:** le llegó el aviso «Servidor reiniciado» (lo mandó `homelab-avisos-arranque` a las 21:07).
 
 ### Paso 2: SSH de emergencia
 

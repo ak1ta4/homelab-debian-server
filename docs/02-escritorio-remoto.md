@@ -28,6 +28,7 @@
   ExecStartPre=/bin/sleep 15
   ```
   Se aplica con `systemctl --user daemon-reload` en la sesión del dueño, o al reiniciar.
+- **La pantalla del portátil no se apaga nunca** (desde el 2026-12-06): `gsettings set org.gnome.desktop.session idle-delay 0` en la sesión del dueño. Sunshine solo captura una pantalla encendida y lo comprueba al conectar, antes de ejecutar nada, así que no puede despertarla. El brillo está al mínimo y el portátil no se suspende.
 - Puertos abiertos solo a `<RED_LAN>` en UFW ([paso 7](01-base-y-endurecimiento/07-firewall.md)).
 
 ## 4. Pasos
@@ -117,7 +118,7 @@ Sunshine captura la pantalla interna por KMS: con la tapa cerrada se apaga y no 
 - [x] Solo el PC y el iPad emparejados. El iPhone se emparejó después, en la [Fase 3](03-acceso-remoto.md).
 - [x] Moonlight y una película de Jellyfin a la vez, con la tele por cable, sin cortes.
 - [ ] Reiniciar Sunshine y comprobar que el panel ya no muestra el aviso de arranque.
-- [ ] Tras un reinicio del servidor, Moonlight funciona sin tocar nada. El 2026-12-06 falló (la captura, ver errores) y se arregló con la espera de 15 s: falta comprobarlo en el próximo reinicio.
+- [ ] Tras un reinicio del servidor, Moonlight funciona sin tocar nada. El 2026-12-06 falló dos veces (ver errores) y se arregló con la espera de 15 s y la pantalla siempre encendida. El dueño conectó después. Falta comprobarlo en el próximo reinicio.
 
 ## 6. Errores frecuentes
 
@@ -125,6 +126,7 @@ Sunshine captura la pantalla interna por KMS: con la tapa cerrada se apaga y no 
 |---|---|---|
 | Tras reiniciar el servidor, Moonlight no conecta. En el journal: `Unable to initialize capture method` a los pocos segundos de entrar, y al conectar `Failed to gain CAP_SYS_ADMIN` | Sunshine arranca con la sesión automática antes de que la pantalla esté lista. La captura KMS falla y, como Sunshine ya ha soltado `cap_sys_admin`, no se recupera al conectar (pasó el 2026-11-23 y el 2026-12-06) | Desde el 2026-12-06 espera 15 s antes de arrancar (abajo). En caliente: `systemctl --user restart app-dev.lizardbyte.app.Sunshine` |
 | `WARNING … nv_drm_revoke_modeset_permission` en el núcleo al conectar Moonlight | Al empezar una sesión, Sunshine abre todas las pantallas por KMS, también la de la NVIDIA, y el driver 550 se queja al soltarla | Sin efecto visible. No se tocan los drivers; se investiga solo si coincide con cortes o cuelgues |
+| Moonlight: error 503 y, en el journal de Sunshine, `Couldn't find monitor [0]`. `/sys/class/drm/card0-eDP-1/enabled` da `disabled` | GNOME apagó la pantalla por inactividad (pasó el 2026-12-06, con `idle-delay` de 15 min) | `idle-delay 0` (arriba). Para despertarla en el momento: `gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.SetActive false` en la sesión del dueño |
 | Pantalla negra en Moonlight | Tapa cerrada | Entreabrirla |
 | Moonlight: `failed to initialize video capture/encoding` (503) | La pantalla del portátil está desactivada: había una tele en el HDMI, que va por la NVIDIA, y GNOME solo usaba esa. Se ve en `/sys/class/drm/card0-eDP-1/enabled` | Quitar el HDMI, que la pantalla del portátil vuelva a encenderse (si no, **Windows + P**) y `systemctl --user restart app-dev.lizardbyte.app.Sunshine` |
 | Moonlight satura la red | Velocidad de vídeo al máximo en el cliente (se midieron 450 Mbit/s) | En Moonlight, 50-100 Mbit/s bastan para el escritorio |
