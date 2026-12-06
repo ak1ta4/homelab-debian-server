@@ -15,6 +15,6 @@
     {"nombre": "Wazuh", "url": "https://homelab.home.arpa:8443", "puerto": 8443, "que": "Alertas, CIS y vulnerabilidades"},
     {"nombre": "Beszel", "url": "http://homelab.home.arpa:8090", "puerto": 8090, "que": "Gráficas e historial"},
     {"nombre": "Dozzle", "url": "http://homelab.home.arpa:8080", "puerto": 8080, "que": "Registros de los contenedores"},
-    {"nombre": "Homepage", "url": "http://homelab.home.arpa", "puerto": 80, "que": "El panel de antes"}
+    {"nombre": "Homepage", "url": "http://homelab.home.arpa:8880", "puerto": 8880, "que": "El panel de antes, de respaldo"}
   ]}
 ]

@@ -9,7 +9,7 @@ La guía completa, con el porqué, está en la [Fase 5, paso 11](../../docs/05-s
 - [`instalar.sh`](instalar.sh): paquetes, usuario `panel`, código, certificado, servicios, regla de UFW y pruebas. Se puede repetir.
 - [`usuario.sh`](usuario.sh): crea o cambia el usuario del panel (nombre, contraseña y TOTP). Lo ejecuta el dueño; el agente no ve nada de lo que se escribe.
 - [`ayudante.py`](ayudante.py) y [`homelab-panel-ayudante.service`](homelab-panel-ayudante.service): el ayudante, con root y una lista cerrada de verbos, por un socket Unix solo para `panel`.
-- [`arranque.py`](arranque.py), [`panel/`](panel/) y [`homelab-panel.service`](homelab-panel.service): el panel (Uvicorn con HTTPS en el 8800), como `panel` y con el sandbox de systemd.
+- [`arranque.py`](arranque.py), [`panel/`](panel/) y [`homelab-panel.service`](homelab-panel.service): el panel (Uvicorn con HTTPS en el 443, y en el 80 una redirección a él), como `panel` y con el sandbox de systemd.
   - `panel/recolector.py`: lecturas cada 2 s de `/proc`, `/sys` y `nvidia-smi`;
   - `panel/app.py`: entrada, sesiones, historial, avisos, acciones y cabeceras de seguridad.
 - [`servicios.json`](servicios.json): los enlaces de la sección Accesos.
@@ -28,9 +28,10 @@ La guía completa, con el porqué, está en la [Fase 5, paso 11](../../docs/05-s
 
 | Puerto | Qué | Quién llega |
 |---|---|---|
-| 8800 TCP | El panel, por HTTPS | `<RED_LAN>` y la tailnet por `tailscale0` (UFW) |
+| 443 TCP | El panel, por HTTPS | `<RED_LAN>` y la tailnet por `tailscale0` (UFW) |
+| 80 TCP | Solo redirige a `https://` con el mismo nombre y ruta (308) | Igual |
 
-Es un servicio del sistema, no de Docker: lo filtra UFW, no `DOCKER-USER`. Desde fuera de casa hace falta además `tcp:8800` en la política de Tailscale.
+Es un servicio del sistema, no de Docker: lo filtra UFW, no `DOCKER-USER`. Desde fuera de casa hacen falta además `tcp:443` y `tcp:80` en la política de Tailscale. Hasta el 2026-12-06 estuvo en el 8800, sin regla ya.
 
 ## Verbos del ayudante
 

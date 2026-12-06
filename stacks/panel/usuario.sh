@@ -65,7 +65,7 @@ if os.path.exists(bd):
         if os.path.exists(f):
             os.chown(f, p.pw_uid, p.pw_gid)
 print(f"\nHECHO: usuario {usuario} guardado y sesiones cerradas.")
-print("Guarda la contraseña en Bitwarden. Entra en https://homelab.home.arpa:8800")
+print("Guarda la contraseña en Bitwarden. Entra en https://homelab.home.arpa")
 PY
 )
 python3 -I -c "$programa"

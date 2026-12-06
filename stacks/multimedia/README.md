@@ -14,7 +14,7 @@ Desde el 2026-12-06, a petición del dueño, que quiere replantear el plan.
   - el compose, como `/srv/multimedia/compose.yaml.en-pausa`. Sin `compose.yaml`, el actualizador se los salta;
   - el usuario `multimedia`, las carpetas de descargas y la ACL de `Películas`.
 - **La película de prueba** se borró el 2026-12-06, con el dueño: sus dos copias y su torrent en qBittorrent. Radarr aún la tiene en su lista; al retomarlo, quítala de ahí.
-- **Sigue activa** `homelab-multimedia-lan.service`. Sus reglas en `DOCKER-USER` no afectan a nada sin los contenedores, y quitarla es un cambio de firewall: se hará con el dueño.
+- **Quitada (2026-12-06, a petición del dueño)** `homelab-multimedia-lan.service`: puertos sin uso. Su copia está en `/var/backups/homelab-puertos-<fecha>/`. Para retomar el catálogo, se vuelve a crear como dice el apartado de abajo, antes de `docker compose up -d`.
 - **Suricata** sigue sin el grupo `emerging-p2p`. Si el catálogo no vuelve, se puede reactivar.
 
 **Para retomarlo:**

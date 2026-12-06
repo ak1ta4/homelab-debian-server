@@ -5,13 +5,16 @@
 # - Usuario de sistema `panel`, código en /usr/local/lib/homelab-panel (de root).
 # - Certificado propio en /etc/homelab-panel (si no hay o caduca en menos de 30 días).
 # - Ayudante (root) y panel (panel), con su sandbox de systemd.
-# - UFW: el 8800 solo desde la red de casa y la tailnet (confirmado por el dueño).
+# - UFW: el 443 (panel) y el 80 (redirección al 443) solo desde la red de casa y la
+#   tailnet (confirmado por el dueño). Quita las reglas del 8800, el puerto de antes.
 # - Pruebas al final.
 set -eu
 origen=$(cd "$(dirname "$0")" && pwd)
 destino=/usr/local/lib/homelab-panel
 certs=/etc/homelab-panel
-puerto=8800
+puerto=443
+redireccion=80
+antiguo=8800
 [ "$(id -u)" = 0 ] || { echo "Ejecútalo con sudo."; exit 1; }
 
 echo "== 1. Paquetes =="
@@ -68,9 +71,13 @@ red=$(ip -4 -o route show dev eno1 scope link | awk '{print $1}' | head -1)
 copia=/var/backups/homelab-ufw-$(date +%Y%m%d-%H%M%S)
 install -d -m 700 "$copia"; cp -a /etc/ufw/user.rules /etc/ufw/user6.rules "$copia/"
 echo "copia de las reglas en $copia"
-ufw status | grep -Eq "^$puerto/tcp +ALLOW( IN)? +$red" || ufw allow from "$red" to any port "$puerto" proto tcp comment 'Panel desde casa' >/dev/null
-ufw status | grep -Eq "^$puerto/tcp on tailscale0 +ALLOW( IN)? " || ufw allow in on tailscale0 to any port "$puerto" proto tcp comment 'Panel tailnet' >/dev/null
-ufw status | grep "$puerto" | sed -E "s#$red#<RED_LAN>#"
+for p in "$puerto" "$redireccion"; do
+  ufw status | grep -Eq "^$p/tcp +ALLOW( IN)? +$red" || ufw allow from "$red" to any port "$p" proto tcp comment 'Panel desde casa' >/dev/null
+  ufw status | grep -Eq "^$p/tcp on tailscale0 +ALLOW( IN)? " || ufw allow in on tailscale0 to any port "$p" proto tcp comment 'Panel tailnet' >/dev/null
+done
+ufw delete allow from "$red" to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
+ufw delete allow in on tailscale0 to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
+ufw status | grep -E "^($puerto|$redireccion|$antiguo)[/ ]" | sed -E "s#$red#<RED_LAN>#"
 
 echo "== 7. Pruebas =="
 fallos=0
@@ -102,8 +109,10 @@ comprueba "sin sesión no hay acciones" "$(curl -sk -o /dev/null -w '%{http_code
 comprueba "cabecera CSP" "$(curl -sk -D - -o /dev/null "https://127.0.0.1:$puerto/entrar" | grep -ci '^content-security-policy: default-src .self.')" 1
 comprueba "el panel corre como panel" "$(ps -o user= -p "$(systemctl show -p MainPID --value homelab-panel.service)")" panel
 comprueba "solo IPv4 en el $puerto" "$(ss -ltnH "sport = :$puerto" | awk '{print $4}' | sort -u | tr '\n' ' ')" "0.0.0.0:$puerto "
-comprueba "regla UFW de la red de casa" "$(ufw status | grep -Ec "^$puerto/tcp +ALLOW( IN)? +$red")" 1
-comprueba "regla UFW de la tailnet" "$(ufw status | grep -Ec "^$puerto/tcp on tailscale0 +ALLOW( IN)? ")" 1
+comprueba "el $redireccion redirige al panel" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: homelab.home.arpa' "http://127.0.0.1:$redireccion/x")" "308 https://homelab.home.arpa/x"
+comprueba "reglas UFW de la red de casa (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp +ALLOW( IN)? +$red")" 2
+comprueba "reglas UFW de la tailnet (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp on tailscale0 +ALLOW( IN)? ")" 2
+comprueba "sin reglas del $antiguo" "$(ufw status | grep -Ec "^$antiguo/tcp")" 0
 gpu=$(ls -d /sys/bus/pci/drivers/nvidia/0000:* 2>/dev/null | head -1)
 if [ -n "$gpu" ]; then
   sleep 6
@@ -114,4 +123,4 @@ for u in homelab-panel.service homelab-panel-ayudante.service; do
 done
 [ -f /var/lib/homelab-panel/usuario.json ] || echo "FALTA: crea tu usuario con sudo bash $origen/usuario.sh"
 [ "$fallos" = 0 ] || { echo "ALGUNA PRUEBA FALLA: mira journalctl -u homelab-panel -u homelab-panel-ayudante"; exit 1; }
-echo "HECHO: panel en https://homelab.home.arpa:$puerto"
+echo "HECHO: panel en https://homelab.home.arpa"

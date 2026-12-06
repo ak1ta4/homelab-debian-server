@@ -1,7 +1,7 @@
 # ADR 0023: panel propio, con acciones de lista cerrada y un ayudante con root aparte
 
 - **Estado:** aceptada (2026-12-06).
-- **Decide:** el dueño. Pidió una web con todo: gráficas, temperaturas, contenedores y poder manejar cosas desde ella, al estilo de desmodus.co. Eligió las acciones (contenedores y tareas, TOTP solo al entrar) y el puerto (8800, y el 80 cuando lo dé por bueno).
+- **Decide:** el dueño. Pidió una web con todo: gráficas, temperaturas, contenedores y poder manejar cosas desde ella, al estilo de desmodus.co. Eligió las acciones (contenedores y tareas, TOTP solo al entrar) y el puerto (8800, y al darlo por bueno el 443, con el 80 redirigiendo).
 
 ## Contexto
 
@@ -32,7 +32,7 @@ Homepage enlaza a todo, pero no enseña gráficas propias ni deja hacer nada, y 
   - el TOTP no se puede reutilizar;
   - 5 intentos fallidos por IP cada 15 minutos.
 - **La RTX 3050 no se despierta:** solo se le pregunta a `nvidia-smi` si ya está encendida.
-- **Puerto:** el 8800, abierto en UFW a la LAN y a la tailnet. Homepage sigue en el 80 hasta que el dueño dé el panel por bueno.
+- **Puerto:** el 8800 al principio. Desde el 2026-12-06, con el panel dado por bueno y a petición del dueño ("full HTTPS"), el **443**, y el **80 solo redirige** a él. Los dos, en UFW solo para la LAN y la tailnet. El panel lo hace sin root, con `CAP_NET_BIND_SERVICE`. Homepage queda de respaldo en el 8880 ([ADR 0013](0013-panel-con-homepage.md)).
 
 ## Consecuencias
 

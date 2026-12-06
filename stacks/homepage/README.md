@@ -30,7 +30,7 @@ Homepage relee los YAML y `custom.css` al recargar la página. Al arrancar crea 
 
 | Fuera (servidor) | Dentro | Para qué | Quién llega |
 |---|---|---|---|
-| 80 TCP | 3000 | El panel | `<RED_LAN>` y la tailnet por `tailscale0` |
+| 8880 TCP | 3000 | El panel, de respaldo (en el 80 hasta el 2026-12-06; ahí está ahora la redirección al [panel propio](../panel/README.md)) | `<RED_LAN>` y la tailnet por `tailscale0` |
 
 El filtro está en `DOCKER-USER`, con `homelab-homepage-lan.service` ([guía, apartado 4.3](../../docs/05-servicios/01-panel.md#43-reglas-en-docker-user)).
 

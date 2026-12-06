@@ -334,7 +334,7 @@ Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
 - **Siguiente:**
   - la revisión de la semana de afinado (hacia el 2026-12-12).
 
-  Con el dueño: `tcp:8800` en la política de Tailscale para el panel propio desde fuera (`tcp:8443` ya está).
+  Con el dueño: nada más de Tailscale para la 5.9 (`tcp:8443` ya está).
 - **Idea del dueño para más adelante:** usar el servidor como firewall o router de la casa, para que Suricata vea todos los equipos.
 
 ### Snapshots y salud de los discos (hecho, 2026-12-05)
@@ -381,14 +381,15 @@ Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 00
 
 ### 5.11 Panel propio (instalado, 2026-12-06)
 
-Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [ADR 0023](decisiones/0023-panel-propio.md). Pedido y aprobado por el dueño: estilo desmodus.co, acciones de contenedores y tareas con TOTP al entrar, y el 8800 hasta pasarlo al 80.
+Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [ADR 0023](decisiones/0023-panel-propio.md). Pedido y aprobado por el dueño: estilo desmodus.co, acciones de contenedores y tareas con TOTP al entrar, y el 8800 hasta pasarlo al 443 (hecho el 2026-12-06, con el 80 redirigiendo).
 
-- `https://homelab.home.arpa:8800`, solo para la LAN y la tailnet (UFW). Servicio del sistema, como `panel`, con Starlette y Uvicorn de Debian, y un ayudante root con cinco verbos fijos por socket Unix.
+- `https://homelab.home.arpa` (en el 8800 hasta el 2026-12-06), solo para la LAN y la tailnet (UFW). Servicio del sistema, como `panel`, con Starlette y Uvicorn de Debian, y un ayudante root con cinco verbos fijos por socket Unix.
 - Secciones 00 a 07: estado y avisos, accesos a cada servicio, rendimiento (1 h, 24 h, 7 d y 30 d, elegido en su cabecera), temperaturas (también la RTX 3050 sin despertarla, SMART, ventiladores y batería), contenedores con reiniciar, parar y arrancar, tareas con «ejecutar ahora», seguridad y copias. Orden pedido por el dueño el 2026-12-06: los accesos arriba y el periodo junto a las gráficas.
 - El QR del TOTP lo dibuja `qrencode`. `python3-qrcode` arrastraba Pillow, con CVE sin arreglo en Debian, y se quitó (2026-12-06). El instalador va sin paquetes recomendados.
 - **Comprobado:** las 12 pruebas de `instalar.sh`. Con una copia de prueba y un usuario desechable: entrada (contraseña mala, sin Origin, código repetido), acciones de verdad (Dozzle reiniciado, resumen de Suricata) y rechazos (contenedor inexistente, `../`, tarea fuera de la lista, sin cabecera). Capturas a 1440 y 390 px.
 - **Hecho con el dueño:** entra con su usuario desde el PC y el iPhone. En el iPhone, la barra de arriba llega bajo la hora y la isla (`viewport-fit=cover` y márgenes `safe-area`), sin la franja por la que se veía pasar la página.
-- **Pendiente:** `tcp:8800` en Tailscale y, cuando lo dé por bueno, el 80 en lugar de Homepage.
+- **Al 443 (2026-12-06, el dueño lo dio por bueno y pidió todo por HTTPS):** `https://homelab.home.arpa`, sin puerto. El 80 solo redirige a él, Homepage queda de respaldo en el 8880 y se quitaron las reglas sin uso: las del 8800 y `homelab-multimedia-lan.service` (catálogo en pausa). Las 14 pruebas de `instalar.sh` bien, y por la IP de la LAN y la de la tailnet: el panel da 200, el 80 un 308 al panel y Homepage 200.
+- **Pendiente del dueño:** `tcp:443` y `tcp:8880` en la política de Tailscale (`tcp:8800` ya sobra), y probarlo desde el PC y el iPhone.
 
 ## Mantenimiento
 

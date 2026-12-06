@@ -59,7 +59,7 @@ SERVICIOS = {
                "pruebas": [("http", "http://127.0.0.1:8080/", None)]},
     "homepage": {"repo": "gethomepage/homepage", "imagenes": ["ghcr.io/gethomepage/homepage"],
                  "datos": ["config"], "espera": 180,
-                 "pruebas": [("http", "http://127.0.0.1:80/", None)]},
+                 "pruebas": [("http", "http://127.0.0.1:8880/", None)]},
     "beszel": {"repo": "henrygd/beszel", "imagenes": ["henrygd/beszel"],
                "datos": ["datos"], "espera": 180,
                "pruebas": [("http", "http://127.0.0.1:8090/api/health", None)]},
