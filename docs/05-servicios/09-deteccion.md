@@ -179,7 +179,25 @@ sudo bash /opt/homelab/stacks/wazuh/instalar-agente.sh
 
    El agente se llama `servidor`. El `wazuh.manager` es el propio contenedor y usa otra política CIS, porque su base es otra distribución.
 
-Para cambiar una contraseña, sigue la [guía oficial para Docker](https://documentation.wazuh.com/current/deployment-options/docker/changing-default-password.html):
+**Desde el PC, sin abrir el firewall:** un túnel por el SSH de siempre (clave y TOTP), por la LAN o la tailnet. En PowerShell, con el usuario y el nombre con los que entras por SSH:
+```
+ssh -L 8443:127.0.0.1:8443 <usuario>@<servidor>
+```
+Con esa sesión abierta, en el navegador del PC: `https://localhost:8443`. Al cerrar la sesión SSH, se cierra el túnel. Abrir el panel a la LAN y la tailnet sin túnel es el paso 5, con el firewall.
+
+**Tu propio usuario** (recomendado para el día a día, con la contraseña que quieras): en el panel, menú → **Indexer management** → **Security** → **Internal users** → **Create internal user**. Después, en **Roles** → `all_access` → **Mapped users** → **Manage mapping**, añádelo. `admin` queda como cuenta de rescate. Sobrevive a los reinicios: el indexer no vuelve a cargar los usuarios desde el archivo al arrancar.
+
+**Cambiar la contraseña de `admin`:** el panel no deja, porque es un usuario reservado. Con el script, que la pide sin mostrarla:
+```bash
+sudo bash /opt/homelab/stacks/wazuh/cambiar-clave-admin.sh
+```
+1. Pide la nueva dos veces. Exige 16 caracteres o más, con mayúscula, minúscula, número y símbolo, y sin espacios ni `$ ' " ` \`. Si no cumple, no cambia nada.
+2. La cambia en el indexer con el certificado de administrador, el único que puede tocar un usuario reservado.
+3. Pone la misma en `.env` e `internal_users.yml`, y recrea el manager y el panel, que la usan por dentro.
+
+**Resultado:** `BIEN` en tres pruebas: la nueva entra, la anterior no y el manager vuelve a enviar alertas al indexer. Guárdala en Bitwarden.
+
+El script sigue la [guía oficial para Docker](https://documentation.wazuh.com/current/deployment-options/docker/changing-default-password.html), cambiando por la API en vez de con `securityadmin.sh`, que sustituiría todos los usuarios por los del archivo y borraría los que crees en el panel. El procedimiento a mano:
 1. el hash nuevo en `internal_users.yml`;
 2. el valor en `.env`;
 3. recrear los contenedores;
