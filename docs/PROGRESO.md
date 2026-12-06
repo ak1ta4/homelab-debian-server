@@ -467,6 +467,7 @@ Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 
     - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
+- **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute.
 - Sesión en persona:
   - Pruebas físicas del paso 4.
   - Arranque con el disco de datos conectado y desconectado.

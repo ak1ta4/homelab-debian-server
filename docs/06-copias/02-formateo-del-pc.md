@@ -1,0 +1,136 @@
+# Formatear el PC principal sin perder nada
+
+> **Estado:** planificado (2026-12-07). Lo pidió el dueño: formateo desde el instalador de Windows, salvando proyectos, fotos, conversaciones con Claude y todo lo demás, **sin margen de fallo**.
+
+## 1. Qué vamos a hacer y por qué
+
+**En sencillo:** antes de formatear, todo el PC queda copiado **dos veces** en el servidor y **comprobado archivo por archivo**. Solo entonces se formatea. Después se recupera lo necesario y el PC vuelve a conectarse con el servidor como un equipo nuevo.
+
+**La regla de oro:** no se formatea hasta pasar las 7 comprobaciones del paso 5. Si falta una, se para.
+
+## 2. Qué está ya a salvo y qué no
+
+| Qué | Dónde está | ¿Se pierde al formatear? |
+|---|---|---|
+| Fotos del iPhone (Immich) | Servidor | No: no dependen del PC |
+| Documentos, Imágenes y Vídeos del PC | Servidor, por Syncthing. Comprobado al 100 % el 2026-12-07: 13.972 archivos, 91 GB | No. El servidor es de **solo recibir**, guarda 1 año lo borrado, tiene snapshots cada hora y la copia de las 3:00 |
+| Conversaciones de claude.ai y de la app de escritorio | La cuenta de Anthropic, en la nube | No |
+| Conversaciones y memoria de **Claude Code** | `%USERPROFILE%\.claude` y `.claude.json` | **Sí, si no se copian** |
+| Proyectos, sobre todo lo no subido a Git y los `.env` | Donde estén en el PC | **Sí, si no se copian** |
+| Clave SSH del servidor | `%USERPROFILE%\.ssh` | **Sí.** Sin ella, para volver a entrar por SSH hay que pasar otra vez por el servidor |
+| Escritorio, Descargas y configuración de programas | El perfil | **Sí, si no se copian** |
+
+**El único peligro para el servidor:** restaurar la configuración vieja de Syncthing (`%LOCALAPPDATA%\Syncthing`) sin los archivos. Syncthing creería que se borró todo y lo borraría también en el servidor. **Nunca se restaura esa carpeta.**
+
+## 3. Paso 1: inventario (el dueño, 10 minutos)
+
+Un script que **solo lee**. Dice qué hay en el PC, cuánto ocupa, dónde están los proyectos y si tienen cambios sin subir. También señala lo que suele olvidarse: claves, certificados, correo, máquinas virtuales, WSL y archivos solo en OneDrive. No copia contraseñas ni claves.
+
+En PowerShell normal, sin administrador:
+```powershell
+powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\subidas\formateo-pc\inventario.ps1"
+```
+**Resultado:** "Informe guardado en …". Deja en esa carpeta del servidor `inventario-<fecha>.txt`, `programas-<fecha>.txt` y `apps-<fecha>.json`. El agente los lee y, con ellos, cierra la lista exacta de qué copiar.
+
+## 4. Paso 2: preparar (el agente y el dueño)
+
+**El agente, en el servidor:**
+- Crea el recurso de Samba `formateo`, en `/srv/datos/respaldo-pc`, que solo puede escribir el dueño. Queda fuera de la copia nocturna, que llenaría el nvme, y fuera de las snapshots horarias.
+- Comprueba que cabe todo con margen: hoy hay 1,7 TB libres en el disco de datos.
+
+**El dueño, en el PC:**
+1. **Git:** en cada proyecto con cambios, commit y `git push --all` y `git push --tags`. Los `stash` y los `.env` no se suben, pero van en la copia del perfil.
+2. **BitLocker:** si algún disco que **no** se formatea está cifrado, guarda su clave de recuperación en Bitwarden y en papel (`manage-bde -protectors -get D:`, como administrador).
+3. **Licencias:** apunta las claves de los programas de pago. La de Windows suele ir ligada a la placa o a la cuenta de Microsoft; el inventario dice cuál es.
+4. **Navegador:** la sincronización activada, o los marcadores exportados.
+5. **Drivers:** descarga en un USB el driver de la tarjeta de red. El inventario dice el modelo. Sin él, el Windows nuevo puede quedarse sin internet.
+6. **WSL**, si el inventario muestra distribuciones: `wsl --shutdown` y, por cada una, `wsl --export <nombre> \\<IP_SERVIDOR>\formateo\wsl-<nombre>.tar`.
+
+## 5. Paso 3: copiar y comprobar
+
+**Con todos los programas cerrados** (Claude Code, VS Code, navegadores, Docker), salvo Syncthing.
+
+### 5.1 Copia 1: el perfil entero al servidor (el dueño)
+
+```powershell
+robocopy "$env:USERPROFILE" "\\<IP_SERVIDOR>\formateo\perfil" /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /MT:16 /NP /XD "$env:LOCALAPPDATA\Temp" /UNILOG:"\\<IP_SERVIDOR>\formateo\perfil-robocopy.log" /TEE
+```
+- Copia el perfil entero, `AppData` incluida, para que nada se quede fuera aunque no esté en ninguna lista.
+- `/XJ` salta las uniones, que harían bucles. `/R:1 /W:1` no se atasca en los archivos bloqueados.
+- Fallarán siempre unos pocos archivos abiertos por Windows, como `NTUSER.DAT` y `UsrClass.dat`. Es normal. El agente revisa el registro y confirma que solo fallan esos.
+
+Lo mismo con cada carpeta que el inventario encuentre **fuera** del perfil y que esté en el disco que se formatea, por ejemplo `C:\proyectos` → `\\<IP_SERVIDOR>\formateo\c-proyectos`.
+
+### 5.2 Huellas: comprobación archivo por archivo (el dueño y el agente)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\formateo\huellas.ps1" -Origen "$env:USERPROFILE" -Nombre perfil -Fuera "$env:LOCALAPPDATA\Temp"
+```
+Calcula en el PC la huella SHA-256 de cada archivo. El agente calcula en el servidor las de la copia y las compara una a una. **Resultado:** 0 archivos distintos y 0 que falten, salvo los bloqueados de 5.1 y los que los programas abiertos cambiaron entre medias, que el agente revisa uno por uno.
+
+### 5.3 Copia 2 (el agente)
+
+La copia 1 se duplica en otro disco: el HDD de la base AISENS, o el nvme si cabe. Se comprueba con las mismas huellas.
+
+### 5.4 Justo antes de formatear (el agente)
+
+- Syncthing: las tres carpetas **al día** desde el servidor.
+- Snapshot manual de solo lectura de los datos del PC en el servidor (`antes-formateo-pc`). No la borra la rotación horaria.
+- El PC, **en pausa** en el Syncthing del servidor.
+
+### 5.5 Las 7 comprobaciones
+
+- [ ] 1. Inventario revisado por los dos: no queda nada fuera de la lista de copia.
+- [ ] 2. Copia 1 hecha, con un registro de robocopy sin fallos salvo los bloqueados.
+- [ ] 3. Huellas de la copia 1: todo igual.
+- [ ] 4. Copia 2 hecha y con huellas iguales.
+- [ ] 5. Syncthing al día, el PC en pausa y la snapshot `antes-formateo-pc` hecha.
+- [ ] 6. El dueño abre desde la copia del servidor 3 cosas críticas: un proyecto, `.ssh` y `.claude\projects`.
+- [ ] 7. El USB tiene el driver de red, y la contraseña maestra de Bitwarden y las claves de BitLocker están a mano.
+
+## 6. Paso 4: formatear (el dueño)
+
+1. Si el PC tiene más de un disco, **desconecta físicamente los que no se formatean**. Así es imposible borrar el que no es.
+2. Arranca desde el USB de Windows. Borra **solo** las particiones del disco del sistema; el inventario da su modelo y tamaño.
+3. **Usa el mismo nombre de usuario de Windows.** Las rutas quedan iguales y Claude Code reconoce sus conversaciones y proyectos.
+
+## 7. Paso 5: recuperar (el dueño, con el agente)
+
+1. Driver de red y Windows Update.
+2. Desde `\\<IP_SERVIDOR>\formateo\perfil`, con robocopy y **carpeta a carpeta**:
+   - las carpetas personales (Escritorio, Documentos, Descargas, Imágenes, Vídeos, Música);
+   - los proyectos;
+   - `.ssh`, `.claude`, `.claude.json`, `.gitconfig` y las demás de IA y desarrollo del inventario.
+
+   `AppData` **no** se copia entera, porque rompería programas recién instalados. Solo la configuración que haga falta, programa a programa.
+3. Permisos de la clave SSH, porque OpenSSH rechaza claves con permisos abiertos:
+   ```powershell
+   icacls "$env:USERPROFILE\.ssh\*" /inheritance:r /grant:r "${env:USERNAME}:F"
+   ```
+   Prueba: `ssh` al servidor con clave y TOTP.
+4. Programas: `winget import -i apps-<fecha>.json`, y el resto a mano con `programas-<fecha>.txt`.
+5. **Syncthing desde cero**, nunca con la configuración vieja, y solo **después** del punto 2:
+   1. El agente acepta el equipo nuevo en el servidor.
+   2. Las carpetas se añaden con el mismo ID, apuntando a las ya restauradas. Syncthing las compara, ve que son iguales y no transfiere nada.
+   3. El agente comprueba en el servidor que no baja ningún número de archivos, quita el equipo viejo y reanuda.
+6. **Tailscale:** entrar y aprobar el equipo nuevo, y borrar el viejo en la consola.
+7. **Moonlight:** emparejar con el PIN.
+8. **Bitwarden:** la extensión, en autoalojado.
+9. **Samba:** `net use`.
+10. **Claude Code:** instalarlo y comprobar con `/resume` que salen las conversaciones de antes.
+
+## 8. Paso 6: limpiar (no antes de 30 días)
+
+Cuando el dueño confirme que no falta nada, y con su confirmación expresa, el agente borra:
+- `/srv/datos/respaldo-pc` y la copia 2;
+- la snapshot `antes-formateo-pc`.
+
+## 9. Errores frecuentes
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| "No se puede cargar el archivo… la ejecución de scripts está deshabilitada" | Directiva de PowerShell | Usar exactamente `powershell -ExecutionPolicy Bypass -File …` |
+| Error 1219 al abrir el recurso | Ya hay una conexión con otras credenciales | `net use * /delete /y` y repetir |
+| robocopy, error 5 (acceso denegado) en `NTUSER.DAT` | Lo tiene abierto Windows | Normal, no hace falta |
+| Las huellas no coinciden en archivos de `AppData` | Un programa abierto los cambió | Cerrarlo y repetir esa carpeta |
+| Tras el formateo, `ssh` dice "UNPROTECTED PRIVATE KEY FILE" | Permisos heredados | El `icacls` del paso 7.3 |
