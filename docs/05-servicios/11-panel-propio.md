@@ -72,6 +72,7 @@ PC (LAN o tailnet) --HTTPS 443--> homelab-panel (usuario panel, sin sudo)
 
 - La regla de UFW la confirmó el dueño el 2026-12-06. Solo añade un permiso de entrada, no puede dejar a nadie fuera, y el instalador guarda antes una copia de las reglas.
 - Homepage queda de respaldo en el 8880 ([panel de inicio](01-panel.md)).
+- **Accesos (2026-12-07, pedido por el dueño):** Homepage sale de la lista de accesos del panel (sigue funcionando en el 8880) y entra Vaultwarden, en Archivos. Su enlace lleva el nombre de la tailnet, que no va al repositorio: `servicios.json` pone `{tailnet}` y `instalar.sh` lo cambia por el nombre real al instalar. El punto verde mira `127.0.0.1:8000`.
 
 ## 4. Instalación
 

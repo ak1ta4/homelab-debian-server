@@ -33,6 +33,7 @@
 | Dozzle | `compose.yaml` (con digest) | `datos/` | HTTP en `:8080` | 3 min |
 | Homepage | `compose.yaml` | `config/` | HTTP en `:80` | 3 min |
 | Beszel (hub) | `compose.yaml` (con digest) | `datos/` | `/api/health` | 3 min |
+| Vaultwarden (desde el 2026-12-07) | `compose.yaml` (con digest) | `datos/`, con el contenedor parado: la base SQLite queda coherente | `/alive` en `127.0.0.1:8000` | 3 min |
 | Syncthing | `compose.yaml` | `var/` | `/rest/noauth/health` dice `OK` | 5 min |
 | Jellyfin | `compose.yaml` (`12.4`) | `config/` | `/health` dice `Healthy` | 20 min |
 | AdGuard | `compose.yaml` (con digest) | `conf/` y `work/` | resuelve `example.com` y HTTP en `:3000` | 3 min |

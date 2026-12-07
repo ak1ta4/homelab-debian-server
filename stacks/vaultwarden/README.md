@@ -22,4 +22,4 @@ No hay regla de UFW ni de `DOCKER-USER`: nada escucha fuera de `127.0.0.1`. Tail
 
 ## Actualizar
 
-A mano, por ahora: cambiar la versión y el digest en `compose.yaml`, copia de `datos/` y `docker compose up -d`. Pasará al actualizador cuando esté en uso.
+Desde el 2026-12-07, **se actualiza solo** cada noche si la versión es compatible: para el contenedor, copia `datos/`, cambia la versión, comprueba `/alive` dos veces y, si falla, vuelve atrás ([guía](../../docs/05-servicios/02-actualizador.md)).
