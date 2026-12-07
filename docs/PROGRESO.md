@@ -335,7 +335,7 @@ Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-lo
 
   A las 3:00, con 7 diarias, 4 semanales y 12 mensuales. El actualizador y apt esperan si no ha terminado. Avisos, informe y `/copias` en el bot.
 - **6.2 Copia fuera de casa:** el dueño prefiere todo local por ahora. Quizá Google Drive, cifrado antes con restic.
-- **Discos nuevos:** los dos HDD de 1 TB de la base AISENS, revisados y formateados el 2026-12-07 ([guía](06-copias/03-discos-de-copia.md)): `hdd-copias` y `hdd-replica` en `/mnt`. Faltan `restic copy`, la réplica con `btrfs send`, el scrub y su salud en los avisos. El SSD de 1 TB llega en febrero.
+- **Discos nuevos:** los dos HDD de 1 TB de la base AISENS, revisados y formateados el 2026-12-07 ([guía](06-copias/03-discos-de-copia.md)): `hdd-copias` y `hdd-replica` en `/mnt`. Desde el mismo día, cada noche a las 4:20: `restic copy` de los dos repositorios a `hdd-copias` y réplica de `archivos`, `Videos` y las fotos de Immich a `hdd-replica`; scrub mensual de los tres discos; SMART y avisos. El SSD de 1 TB llega en febrero.
 - **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
 - Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
 
