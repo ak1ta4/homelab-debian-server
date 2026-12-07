@@ -104,7 +104,7 @@ El dueño quiere contrastar varias IAs ([ADR 0016](../decisiones/0016-instruccio
 - Lo que un agente sepa y el otro necesite, al repositorio o al archivo privado. **La memoria de cada herramienta no la ven las demás.**
 - Hasta la Fase 7, todos trabajan como `homelab-agent`, con el mismo filtro de salida y sin `sudo`. **Excepción:** el agente del PC, que solo planea lo del PC y no toca el servidor.
 
-**Coordinación** ([ADR 0019](../decisiones/0019-coordinacion-entre-agentes.md)):
+**Coordinación** ([ADR 0024](../decisiones/0024-coordinacion-entre-agentes.md)):
 - **Tablón [`en-curso.md`](en-curso.md).** Antes de empezar, `git fetch` y leerlo. Apuntar la rama, qué se hace y qué archivos se tocan en el primer commit; borrar la fila al terminar. Una fila con más de 7 días se le pregunta al dueño.
 - **Zonas.** El agente del servidor lleva el servidor (fases, `stacks/`, `scripts/`); el del PC, el PC (IA local, Kali, Windows). Lo que cruza los dos, como la Fase 7, el almacén de modelos o la red entre equipos, se escribe como plan y lo revisa el otro antes de aprobarlo.
 - **Revisión cruzada.** El dueño abre el otro agente y le pide "revisa la rama X" o "revisa el plan Y". El que revisa contesta con objeciones concretas en el propio plan o en un comentario del commit, no reescribe.

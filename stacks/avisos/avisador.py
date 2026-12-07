@@ -26,6 +26,16 @@ ESTADO_ROOT = "/run/homelab-avisos/estado.json"
 PREVIO = "/var/lib/homelab-avisos/previo.json"
 DATOS_VIEJOS = 15 * 60
 ACTUALIZADOR = "/var/lib/homelab-actualizador/resultado.json"
+COPIAS = "/var/lib/homelab-copias/resultado.json"
+COPIA_VIEJA = 36 * 3600
+AIDE = "/var/lib/homelab-aide/resultado.json"
+DISCOS = "/var/lib/homelab-discos/resultado.json"
+ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
+SNAPSHOTS = "/var/lib/homelab-snapshots/resultado.json"
+SURICATA = "/var/lib/homelab-suricata/resultado.json"
+WAZUH = "/var/lib/homelab-wazuh/resultado.json"
+TEMP_DISCO = 70
+DESGASTE = 80
 
 
 def leer_conf():
@@ -109,6 +119,116 @@ def problemas(conf):
                         f"puede estar caído{prueba}: {html.escape(s.get('motivo', '?'))}. "
                         f"{html.escape(s.get('error_vuelta', ''))}", None]
 
+    # Copias de seguridad (Fase 6): aviso si una falló o si la última es vieja.
+    cop = leer_copias()
+    for r in cop.get("repos", []):
+        if not r.get("ok"):
+            p[f"evento:copias:{r['nombre']}:{int(cop['hora'])}"] = [
+                f"La copia de seguridad {cod(r['nombre'])} ({html.escape(r.get('que', ''))}) "
+                f"falló: {html.escape(r.get('error', '?'))}", None]
+    if cop and time.time() - cop.get("hora", 0) > COPIA_VIEJA:
+        horas = int((time.time() - cop["hora"]) / 3600)
+        p["copias"] = [f"La última copia de seguridad es de hace {horas} h: revisa "
+                       f"{cod('homelab-copias.service')}",
+                       "Las copias de seguridad vuelven a estar al día"]
+
+    # Integridad (AIDE, 5.8): cambios en archivos críticos, al momento.
+    aide = leer_json(AIDE)
+    criticos = aide.get("cambios", {}).get("criticos", [])
+    if criticos and time.time() - aide.get("hora", 0) < 86400:
+        p[f"evento:aide:{int(aide['hora'])}"] = [
+            "Cambios en archivos críticos (claves, sudo, cuentas o SSH):\n"
+            + lista([cod(r) for r in criticos[:8]]), None]
+    if aide and not aide.get("ok"):
+        p[f"evento:aide-error:{int(aide['hora'])}"] = [
+            f"La comprobación de integridad (AIDE) falló: {html.escape(aide.get('error', '?'))}",
+            None]
+    if aide and time.time() - aide.get("hora", 0) > COPIA_VIEJA:
+        p["aide"] = ["La comprobación de integridad (AIDE) no se hace desde hace "
+                     f"{int((time.time() - aide['hora']) / 3600)} h",
+                     "La comprobación de integridad vuelve a hacerse"]
+
+    # Antivirus (ClamAV, 5.7): lo encontrado, al momento.
+    av = leer_json(ANTIVIRUS)
+    if av.get("n_infectados") and time.time() - av.get("hora", 0) < 86400:
+        p[f"evento:antivirus:{int(av['hora'])}"] = [
+            f"El antivirus ha encontrado {av['n_infectados']} archivo(s) sospechoso(s). "
+            "No se ha borrado nada:\n" + lista([cod(r) for r in av.get("infectados", [])[:8]]), None]
+    if av and not av.get("ok"):
+        p[f"evento:antivirus-error:{int(av['hora'])}"] = [
+            f"El antivirus falló: {html.escape(av.get('error', '?'))}", None]
+    if av and time.time() - av.get("hora", 0) > 50 * 3600:
+        p["antivirus"] = ["El antivirus no analiza desde hace "
+                          f"{int((time.time() - av['hora']) / 3600)} h",
+                          "El antivirus vuelve a analizar"]
+    if av and time.time() - av.get("firmas_hora", 0) > 3 * 86400:
+        p["antivirus-firmas"] = ["Las firmas del antivirus tienen más de 3 días "
+                                 f"(revisa {cod('clamav-freshclam')})",
+                                 "Las firmas del antivirus vuelven a estar al día"]
+
+    # Suricata (5.9): las alertas graves, al momento.
+    su = leer_json(SURICATA)
+    if su.get("n_graves_nuevas") and time.time() - su.get("hora", 0) < 3600:
+        p[f"evento:suricata:{int(su['hora'])}"] = [
+            f"Suricata: {su['n_graves_nuevas']} alerta(s) grave(s) de red:\n" + lista(
+                [f"{html.escape(g['firma'])} ({cod(g['origen'])} → {cod(g['destino'])})"
+                 for g in su.get("graves_nuevas", [])[:5]]), None]
+    if su and time.time() - su.get("hora", 0) > 3600:
+        p["suricata-resumen"] = ["El resumen de Suricata no se hace desde hace "
+                                 f"{int((time.time() - su['hora']) / 3600)} h",
+                                 "El resumen de Suricata vuelve a hacerse"]
+    if su and su.get("contenedor") != "running":
+        p["suricata"] = [f"Suricata no está en marcha ({cod(su.get('contenedor', '?'))})",
+                         "Suricata vuelve a estar en marcha"]
+    if su and time.time() - su.get("reglas_hora", 0) > 3 * 86400:
+        p["suricata-reglas"] = ["Las reglas de Suricata tienen más de 3 días "
+                                f"(revisa {cod('homelab-suricata-reglas')})",
+                                "Las reglas de Suricata vuelven a estar al día"]
+
+    # Wazuh (5.9.6): que el resumen se haga, que el indexer responda y que el
+    # agente esté conectado. Los contenedores parados ya los avisa "docker:".
+    wz = leer_json(WAZUH)
+    # Wazuh (5.9.5): las alertas de nivel 12 o más, una vez por tanda. Si Telegram
+    # falla, la tanda sigue en el resumen una hora y se reintenta.
+    for t in wz.get("tandas_graves", []):
+        if time.time() - t.get("hora", 0) < 3600:
+            grupos, n = t.get("grupos", []), t.get("n", 0)
+            p[f"evento:wazuh:{int(t['hora'])}"] = [
+                f"Wazuh: {n} {'alerta grave' if n == 1 else 'alertas graves'}, de nivel 12 o más:\n"
+                + lista([texto_grave(g) for g in grupos[:5]])
+                + (f"\n• y {len(grupos) - 5} reglas más" if len(grupos) > 5 else "")
+                + "\nDetalle en Wazuh: Threat Hunting.", None]
+    if wz and time.time() - wz.get("hora", 0) > 3600:
+        p["wazuh-resumen"] = ["El resumen de Wazuh no se hace desde hace "
+                              f"{int((time.time() - wz['hora']) / 3600)} h",
+                              "El resumen de Wazuh vuelve a hacerse"]
+    elif wz and not wz.get("ok"):
+        p["wazuh"] = [f"Wazuh no responde: {cod(wz.get('error', '?'))}", "Wazuh vuelve a responder"]
+    caidos = [a.get("nombre", "?") for a in wz.get("agentes", []) if a.get("estado") != "Active"]
+    if wz and wz.get("ok") and caidos:
+        p["wazuh-agente"] = ["Agente de Wazuh sin conexión: " + ", ".join(cod(c) for c in caidos),
+                             "Los agentes de Wazuh vuelven a estar conectados"]
+
+    # Snapshots del disco de datos (btrbk). Si falla, ya avisa "Servicio fallido".
+    sn = leer_json(SNAPSHOTS)
+    if sn and time.time() - sn.get("hora", 0) > 3 * 3600:
+        p["snapshots"] = ["No se hacen snapshots del disco de datos desde hace "
+                          f"{int((time.time() - sn['hora']) / 3600)} h",
+                          "Vuelven a hacerse snapshots del disco de datos"]
+
+    # Salud de los discos (SMART).
+    salud = leer_json(DISCOS)
+    for d in salud.get("discos", []):
+        fallos = problemas_disco(d)
+        if fallos:
+            p[f"smart:{d['nombre']}"] = [
+                f"Disco {cod(d['nombre'])} ({html.escape(d.get('modelo', '?'))}): " + "; ".join(fallos),
+                f"El disco {cod(d['nombre'])} vuelve a estar bien"]
+    if salud and time.time() - salud.get("hora", 0) > 3 * 3600:
+        p["smart"] = ["La salud de los discos (SMART) no se mira desde hace "
+                      f"{int((time.time() - salud['hora']) / 3600)} h",
+                      "La salud de los discos vuelve a mirarse"]
+
     if os.path.exists("/run/reboot-required"):
         try:
             with open("/run/reboot-required.pkgs") as f:
@@ -161,6 +281,197 @@ def problemas(conf):
     return p
 
 
+def leer_json(ruta):
+    try:
+        with open(ruta) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def leer_copias():
+    """El resultado de la última copia (Fase 6), o {} si todavía no hay."""
+    return leer_json(COPIAS)
+
+
+def resumen_antivirus(av):
+    """El último análisis en una línea."""
+    if not av:
+        return "todavía no ha analizado"
+    if not av.get("ok"):
+        return f"FALLÓ: {html.escape(av.get('error', '?'))}"
+    modo = "todo" if av.get("modo") == "completo" else "lo cambiado"
+    encontrado = (f"{av['n_infectados']} SOSPECHOSO" + ("S" if av["n_infectados"] > 1 else "")
+                  if av.get("n_infectados") else "nada")
+    hora = time.strftime("%H:%M", time.localtime(av["hora"]))
+    return f"{hora}, {modo} ({av.get('archivos', 0)} archivos): {encontrado}"
+
+
+def resumen_suricata(su):
+    """Las alertas de red de las últimas 24 h en una línea."""
+    if not su:
+        return "todavía no hay datos"
+    g = su.get("por_gravedad", {})
+    partes = [f"{su.get('total_24h', 0)} alertas en 24 h"]
+    if su.get("total_24h"):
+        partes[0] += (f" ({g.get('1', 0)} graves, {g.get('2', 0)} medias, "
+                      f"{g.get('3', 0)} leves)")
+    if su.get("frecuentes"):
+        f = su["frecuentes"][0]
+        partes.append(f"la más repetida: {html.escape(f['firma'])} ({f['n']})")
+    if su.get("contenedor") != "running":
+        partes.insert(0, f"PARADO ({html.escape(su.get('contenedor', '?'))})")
+    return "; ".join(partes)
+
+
+def texto_grave(g):
+    """Una regla de Wazuh en el aviso: qué, cuántas veces, sobre qué y el nivel."""
+    t = html.escape(str(g.get("regla", "?")).rstrip("."))
+    if g.get("otras"):
+        t += f" y {g['n'] - 1} más"
+    elif g.get("n", 1) > 1:
+        t += f" ({g['n']} veces)"
+    if g.get("detalle"):
+        t += ": " + cod(g["detalle"])
+    return t + f" (nivel {g.get('nivel', '?')})"
+
+
+def resumen_wazuh(wz):
+    """Wazuh en una línea: alertas de 24 h por nivel, las graves, CIS y el agente."""
+    if not wz:
+        return "todavía no hay datos"
+    if not wz.get("ok"):
+        return "FALLA: " + html.escape(wz.get("error", "?"))
+    n = wz.get("por_nivel", {})
+    partes = [f"{wz.get('total_24h', 0)} alertas en 24 h ({n.get('graves', 0)} graves, "
+              f"{n.get('medias', 0)} medias)"]
+    if wz.get("graves"):
+        partes.append("graves: " + ", ".join(f"{html.escape(g['regla'])} ({g['n']})"
+                                             for g in wz["graves"][:3]))
+    elif wz.get("frecuentes") and wz["frecuentes"][0]["n"] > 1:
+        f = wz["frecuentes"][0]
+        partes.append(f"la más repetida: {html.escape(f['regla'])} ({f['n']})")
+    if wz.get("cis") is not None:
+        partes.append(f"CIS {wz['cis']} %")
+    caidos = [a.get("nombre", "?") for a in wz.get("agentes", []) if a.get("estado") != "Active"]
+    partes.append("agente SIN CONEXIÓN: " + ", ".join(html.escape(c) for c in caidos)
+                  if caidos else "agente conectado")
+    return "; ".join(partes)
+
+
+def resumen_snapshots(sn):
+    """Cuántos snapshots hay de cada subvolumen y el último."""
+    if not sn:
+        return "todavía no hay"
+    partes = []
+    for nombre, s in sorted(sn.get("subvolumenes", {}).items()):
+        u = s.get("ultimo", "")
+        ultimo = f"{u[6:8]}/{u[4:6]} {u[9:11]}:{u[11:13]}" if len(u) >= 13 else "?"
+        partes.append(f"{nombre} {s['n']} (último {ultimo})")
+    return ("FALLA · " if not sn.get("ok") else "") + (" · ".join(partes) or "ninguno")
+
+
+def problemas_disco(d):
+    """Lo que está mal en un disco, según SMART."""
+    if not d.get("ok"):
+        return [html.escape(d.get("error", "no se puede leer"))]
+    fallos = []
+    if d.get("sano") is False:
+        fallos.append("SMART dice que FALLA")
+    if d.get("aviso_critico"):
+        fallos.append(f"aviso crítico del disco ({d['aviso_critico']})")
+    if d.get("errores_medio"):
+        fallos.append(f"{d['errores_medio']} errores de lectura o escritura")
+    if d.get("reserva") is not None and d.get("umbral_reserva") is not None \
+            and d["reserva"] <= d["umbral_reserva"] + 10:
+        fallos.append(f"le queda poca reserva ({d['reserva']} %)")
+    if (d.get("desgaste") or 0) >= DESGASTE:
+        fallos.append(f"gastado al {d['desgaste']} %")
+    if (d.get("temperatura") or 0) >= TEMP_DISCO:
+        fallos.append(f"a {d['temperatura']} °C")
+    return fallos
+
+
+def resumen_discos(salud):
+    """Una línea: cada disco con su estado, temperatura y desgaste."""
+    if not salud:
+        return "todavía no se mira"
+    partes = []
+    for d in salud.get("discos", []):
+        if not d.get("ok"):
+            partes.append(f"{d['nombre']} sin datos")
+            continue
+        estado = "MAL" if problemas_disco(d) else "bien"
+        extra = f", {d['desgaste']} % gastado" if d.get("desgaste") is not None else ""
+        partes.append(f"{d['nombre']} {estado} ({d.get('temperatura', '?')} °C{extra})")
+    return " · ".join(partes)
+
+
+def resumen_aide(aide):
+    """La última comprobación de integridad en una línea."""
+    if not aide:
+        return "todavía no se comprueba"
+    if not aide.get("ok"):
+        return f"FALLÓ: {html.escape(aide.get('error', '?'))}"
+    if aide.get("base_nueva"):
+        return "base de referencia creada"
+    c = aide.get("cambios", {})
+    n_criticos = len(c.get("criticos", []))
+    partes = [f"{c['actualizaciones']} de actualizaciones" if c.get("actualizaciones") else "",
+              f"{c['repositorio']} del repositorio" if c.get("repositorio") else "",
+              (f"{c['n_otros']} otro" + ("s" if c["n_otros"] > 1 else "")) if c.get("n_otros") else "",
+              (f"{n_criticos} CRÍTICO" + ("S" if n_criticos > 1 else "")) if n_criticos else ""]
+    partes = [x for x in partes if x]
+    return "sin cambios" if not partes else "archivos cambiados: " + ", ".join(partes)
+
+
+def tamano(n):
+    for unidad in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unidad == "TB":
+            return f"{n:.0f} {unidad}" if unidad in ("B", "KB") else \
+                f"{n:.1f} {unidad}".replace(".", ",")
+        n /= 1024
+
+
+def resumen_copias(cop):
+    """La última copia en una línea, para el informe."""
+    if not cop:
+        return "todavía no hay"
+    hora = time.strftime("%H:%M" if time.time() - cop["hora"] < 86400 else "%d/%m %H:%M",
+                         time.localtime(cop["hora"]))
+    malas = [r["nombre"] for r in cop.get("repos", []) if not r.get("ok")]
+    if malas:
+        return f"FALLÓ {', '.join(cod(n) for n in malas)} a las {hora}: mira /copias"
+    repos = ", ".join(f"{r['nombre']} {tamano(r.get('ocupa', 0))}" for r in cop.get("repos", []))
+    nuevo = sum(r.get("nuevo", 0) for r in cop.get("repos", []))
+    return f"bien a las {hora} ({repos}; {tamano(nuevo)} nuevos)"
+
+
+def lineas_copias(cop):
+    """La última copia, una línea por repositorio: para el bot y el informe."""
+    if not cop:
+        return ["Todavía no hay copias de seguridad"]
+    hora = time.strftime("%d/%m a las %H:%M", time.localtime(cop["hora"]))
+    minutos = round((cop.get("fin", cop["hora"]) - cop["hora"]) / 60)
+    lineas = [f"Última copia: {hora} ({minutos} min)"]
+    for r in cop.get("repos", []):
+        if r.get("ok"):
+            linea = (f"• {cod(r['nombre'])} ({html.escape(r.get('que', ''))}): "
+                     f"{tamano(r.get('copiado', 0))}, {tamano(r.get('nuevo', 0))} nuevos. "
+                     f"Ocupa {tamano(r.get('ocupa', 0))} en {cod(r.get('repo', '?'))}")
+        else:
+            linea = f"• {cod(r['nombre'])}: FALLÓ: {html.escape(r.get('error', '?'))}"
+        if r.get("aviso"):
+            linea += f". Aviso: {html.escape(r['aviso'])}"
+        if r.get("comprobado"):
+            dia = time.strftime("%d/%m", time.localtime(r["comprobado"]))
+            linea += f". Comprobada el {dia}: {html.escape(r.get('comprobacion') or '?')}"
+        lineas.append(linea)
+    if cop.get("sqlite_errores"):
+        lineas.append(f"SQLite sin volcar: {len(cop['sqlite_errores'])}")
+    return lineas
+
+
 def dns_del_router(conf):
     """DNS que da el router en la concesión DHCP del servidor ([] si no se sabe).
 
@@ -207,7 +518,9 @@ def enviar(conf, texto):
     if len(texto) > 4000:  # límite de Telegram, cortando por líneas
         texto = texto[:texto.rfind("\n", 0, 3900)] + "\n…"
     datos = json.dumps({"chat_id": conf["CHAT_ID"], "text": texto, "parse_mode": "HTML",
-                        "disable_web_page_preview": True}).encode()
+                        "disable_web_page_preview": True,
+                        # Para las pruebas de noche: AVISOS_SILENCIO=1 lo manda sin sonido.
+                        "disable_notification": os.environ.get("AVISOS_SILENCIO") == "1"}).encode()
     peticion = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage", data=datos,
         headers={"Content-Type": "application/json"})

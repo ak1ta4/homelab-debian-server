@@ -1,0 +1,10 @@
+# Homelab: snapshots del disco de datos cada hora.
+[Unit]
+Description=Homelab: snapshots cada hora
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

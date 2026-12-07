@@ -1,4 +1,4 @@
-# ADR 0019: coordinación entre agentes del servidor y del PC
+# ADR 0024: coordinación entre agentes del servidor y del PC
 
 - **Estado:** aceptada (2026-12-05). Mensajes directos entre sesiones **probados** el mismo día (ver Prueba); falta leer las condiciones vigentes.
 - **Decide:** el dueño.

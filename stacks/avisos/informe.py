@@ -54,7 +54,11 @@ REPOS = {
     "ghcr.io/gethomepage/homepage": ("Homepage", "gethomepage/homepage"),
     "syncthing/syncthing": ("Syncthing", "syncthing/syncthing"),
     "jellyfin/jellyfin": ("Jellyfin", "jellyfin/jellyfin"),
+    "wazuh/wazuh-manager": ("Wazuh", "wazuh/wazuh"),
 }
+# Fuera del actualizador: se actualizan a mano (Wazuh: sus tres piezas y el
+# agente van a la par).
+A_MANO = {"Wazuh"}
 
 
 def leer(ruta, defecto):
@@ -277,7 +281,7 @@ def adguard(conf):
 
 def informe(conf, guardar):
     ahora = time.time()
-    graves, importantes, leves, partes = [], [], [], []
+    graves, importantes, leves, filas = [], [], [], []
     root = bot.datos_root()
     diario = leer(DIARIO, {})
     conocidos = leer(CONOCIDOS, {"desde": ahora, "casa": {}, "tailnet": {}})
@@ -296,7 +300,8 @@ def informe(conf, guardar):
 
     # --- Problemas de ahora mismo (los mismos que avisa el avisador) ---
     for clave, (texto, _) in avisador.problemas(conf).items():
-        if clave.startswith(("docker:", "unidad:", "btrfs:")) or clave in ("adguard", "recolector"):
+        if clave.startswith(("docker:", "unidad:", "btrfs:", "evento:copias:", "evento:aide", "smart:", "evento:antivirus", "evento:suricata", "suricata", "wazuh")) \
+                or clave in ("adguard", "recolector", "copias"):
             graves.append(texto)
         elif not clave.startswith(("f2b:", "reinicio", "evento:actualizador:")):
             importantes.append(texto)
@@ -304,8 +309,12 @@ def informe(conf, guardar):
         if pc >= 80:
             (graves if pc >= 90 else importantes).append(
                 f"Disco {cod(punto)} al {num(pc, 0)} %: quedan {gb(libre)} GB")
-    if conf.get("COPIAS", "no") == "no":
+    copias = avisador.leer_copias()
+    if not copias:
         importantes.append("Todavía no hay copias de seguridad (Fase 6)")
+    elif copias.get("sqlite_errores"):
+        importantes.append(f"{len(copias['sqlite_errores'])} bases de datos SQLite no se "
+                           "pudieron volcar para la copia: mira /copias")
     edad = ahora - diario.get("hora", 0)
     if edad > 2 * 3600:
         importantes.append(f"Los datos del registro son de hace {hace(edad)}: "
@@ -338,45 +347,30 @@ def informe(conf, guardar):
             leves.append(f"Contenedor {cod(c['nombre'])} reiniciado hace {hace(ahora - inicio)}")
 
     # --- Actualizaciones ---
-    act = []
     instaladas = apt_instaladas(ahora)
-    if instaladas:
-        por_quien = {}
-        for paquete, ver, q in instaladas:
-            por_quien.setdefault(q, []).append(f"{paquete} {ver}")
-        for q, paquetes in por_quien.items():
-            texto = ", ".join(paquetes[:8]) + (f" y {len(paquetes) - 8} más" if len(paquetes) > 8 else "")
-            act.append(f"Instaladas {'solas' if q == 'solas' else 'por ' + cod(q)} "
-                       f"({len(paquetes)}): {html.escape(texto)}")
-            if q == "solas":
-                leves.append("1 actualización instalada sola" if len(paquetes) == 1
-                             else f"{len(paquetes)} actualizaciones instaladas solas")
-    else:
-        act.append("Instaladas en 24 h: ninguna")
+    solas = sum(1 for _, _, q in instaladas if q == "solas")
     pendientes = apt_pendientes()
     vistos = leer(PENDIENTES, {})
     vistos = {f"{p['paquete']} {p['nueva']}": vistos.get(f"{p['paquete']} {p['nueva']}", int(ahora))
               for p in pendientes}
+    for p in pendientes:
+        dias = int((ahora - vistos[f"{p['paquete']} {p['nueva']}"]) // DIA)
+        if dias >= 2:
+            importantes.append(f"{cod(p['paquete'])} lleva {dias} días sin instalarse sola")
+    seguridad = sum(1 for p in pendientes if "security" in p["origen"])
+    sistema = [f"{solas} instaladas" if solas else "nada nuevo"]
+    if len(instaladas) > solas:
+        sistema.append(f"{len(instaladas) - solas} a mano")
     if pendientes:
-        textos = []
-        for p in pendientes:
-            dias = int((ahora - vistos[f"{p['paquete']} {p['nueva']}"]) // DIA)
-            seguridad = " [seguridad]" if "security" in p["origen"] else ""
-            textos.append(f"{cod(p['paquete'])} {html.escape(p['nueva'])}{seguridad}")
-            if dias >= 2:
-                importantes.append(f"{cod(p['paquete'])} lleva {dias} días sin instalarse sola")
-        act.append(f"Pendientes ({len(pendientes)}): " + ", ".join(textos[:8])
-                   + (f" y {len(textos) - 8} más" if len(textos) > 8 else "")
-                   + ". Se instalan solas entre las 7:00 y las 8:00")
-    else:
-        act.append("Pendientes: ninguna")
+        sistema.append(f"{len(pendientes)} pendientes"
+                       + (f" ({seguridad} de seguridad)" if seguridad else ""))
     if os.path.exists("/run/reboot-required"):
         dias = (ahora - os.path.getmtime("/run/reboot-required")) / DIA
         (importantes if dias >= 1 else leves).append(
             f"Reinicio pendiente desde hace {hace(dias * DIA)}")
     # Lo que hizo el actualizador esta noche (G).
     noche = leer(ACTUALIZADOR, {})
-    motivos = {}
+    motivos, actualizados = {}, []
     if ahora - noche.get("hora", 0) < DIA:
         prueba = " (prueba)" if noche.get("prueba") else " (a mano)" if noche.get("forzado") else ""
         for s in noche.get("servicios", []):
@@ -384,11 +378,8 @@ def informe(conf, guardar):
             de, a = html.escape(str(s.get("de"))), html.escape(str(s.get("a")))
             if res == "sin cambios":
                 motivos[s["servicio"]] = s.get("motivo", "")
-            elif res != "actualizado":
-                motivos[s["servicio"]] = "no se actualizó: ver arriba"
             if res == "actualizado":
-                act.append(f"{nombre}: actualizado de {de} a {a} y comprobado{prueba}")
-                leves.append(f"{nombre} actualizado a {a}{prueba}")
+                actualizados.append(f"{nombre} {a}{prueba}")
             elif res == "vuelta-atras":
                 (leves if noche.get("prueba") else graves).append(
                     f"{nombre} no funcionó con {a} y volvió a {de}{prueba}. Lo que falló está "
@@ -398,81 +389,88 @@ def informe(conf, guardar):
                               f"{html.escape(s.get('motivo', '?'))}")
             elif res == "omitido":
                 importantes.append(f"{nombre} no se actualizó: {html.escape(s.get('motivo', '?'))}")
+    contenedores = []
+    if actualizados:
+        contenedores.append("actualizados " + ", ".join(actualizados))
     try:
         nuevas = versiones_nuevas(root.get("todos_contenedores", []))
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         nuevas = None
-        leves.append(f"No se pudo consultar GitHub ({e.__class__.__name__})")
+        contenedores.append(f"GitHub no respondió ({e.__class__.__name__})")
     if nuevas:
-        for n in nuevas:
-            # Lo que dijo el actualizador ("tiene 1 días: espera a 3"…), o el aviso de siempre.
-            motivo = motivos.get(n["servicio"].lower(), "")
-            if motivo and motivo != "al día":
-                aviso = f". {html.escape(motivo[0].upper() + motivo[1:])}"
-            else:
-                aviso = ". Versión grande: lee las notas antes" if n["grande"] else ""
-            act.append(f"{n['servicio']}: {html.escape(n['nueva'])} (tienes "
-                       f"{html.escape(n['actual'])}, salió hace {hace(n['hace'])}). "
-                       f"<a href=\"{html.escape(n['enlace'])}\">Notas</a>{aviso}")
-        leves.append(f"{len(nuevas)} contenedor{'es' if len(nuevas) > 1 else ''} "
-                     "con versión nueva")
-    elif nuevas is not None:
-        act.append("Contenedores: todos en su última versión")
-    partes.append(("Actualizaciones", act))
-
-    # --- Red ---
-    red = []
-    r = recursos(leer(MUESTRAS, []), ahora)
-    for i, nombre in zip(interfaces(conf), ("Casa", "Tailnet")):
-        if i in r["red"]:
-            baja, sube = r["red"][i]
-            red.append(f"{nombre}: baja {tam(baja)} · sube {tam(sube)} · "
-                       f"pico {num(r['pico'][i] / 1e6)} Mbit/s")
-    s = diario.get("ssh", {})
-    entradas = sorted(s.get("entradas", {}).items(), key=lambda x: -x[1])
-    if entradas:
         textos = []
-        for clave, veces in entradas[:6]:
-            usuario, ip, metodo = clave.split("|")
-            textos.append(f"{cod(usuario)} desde {quien(ip)}: {miles(veces)}")
-            try:
-                if ipaddress.ip_address(ip).is_global:  # ni casa, ni tailnet, ni local
-                    graves.append(f"Entrada por SSH desde fuera de casa y de la tailnet: "
-                                  f"{cod(usuario)} desde {cod(ip)}")
-            except ValueError:
-                pass
-        red.append("Entradas por SSH:\n" + lista(textos))
-    else:
-        red.append("Entradas por SSH: ninguna")
-    fallidas = s.get("fallidas", {})
+        for n in nuevas:
+            # "a mano" si es grande o trae cambios que rompen; "espera" si aún no tiene 3 días.
+            motivo = motivos.get(n["servicio"].lower(), "")
+            nota = " (a mano)" if n["grande"] or "a mano" in motivo or n["servicio"] in A_MANO else \
+                " (espera)" if motivo.startswith("tiene") else ""
+            textos.append(f"<a href=\"{html.escape(n['enlace'])}\">{html.escape(n['servicio'])} "
+                          f"{html.escape(n['nueva'])}</a>{nota}")
+        contenedores.append("nuevas: " + ", ".join(textos))
+    elif nuevas is not None and not actualizados:
+        contenedores.append("al día")
+    filas.append(f"<b>Actualizaciones</b>: sistema, {', '.join(sistema)}. "
+                 f"Contenedores, {'; '.join(contenedores)}")
+    filas.append(f"<b>Copias</b>: {avisador.resumen_copias(copias)}")
+    aide = avisador.leer_json(avisador.AIDE)
+    otros = aide.get("cambios", {}).get("otros", []) if ahora - aide.get("hora", 0) < DIA else []
+    if otros:
+        n = aide["cambios"].get("n_otros", len(otros))
+        importantes.append("Archivos cambiados fuera de las actualizaciones: "
+                           + ", ".join(cod(r) for r in otros[:5])
+                           + (f" y {n - 5} más" if n > 5 else ""))
+    filas.append(f"<b>Integridad</b>: {avisador.resumen_aide(aide)}")
+    filas.append(f"<b>Red (Suricata)</b>: {avisador.resumen_suricata(avisador.leer_json(avisador.SURICATA))}")
+    filas.append(f"<b>Detección (Wazuh)</b>: {avisador.resumen_wazuh(avisador.leer_json(avisador.WAZUH))}")
+    filas.append(f"<b>Antivirus</b>: {avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS))}")
+    filas.append(f"<b>Snapshots</b>: {avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS))}")
+    filas.append(f"<b>Salud de discos</b>: {avisador.resumen_discos(avisador.leer_json(avisador.DISCOS))}")
+
+    # --- SSH y red ---
+    r = recursos(leer(MUESTRAS, []), ahora)
+    s = diario.get("ssh", {})
+    por_usuario = {}
+    for clave, veces in s.get("entradas", {}).items():
+        usuario, ip, metodo = clave.split("|")
+        por_usuario[usuario] = por_usuario.get(usuario, 0) + veces
+        try:
+            if ipaddress.ip_address(ip).is_global:  # ni casa, ni tailnet, ni local
+                graves.append(f"Entrada por SSH desde fuera de casa y de la tailnet: "
+                              f"{cod(usuario)} desde {cod(ip)}")
+        except ValueError:
+            pass
+    fallidas = sum(s.get("fallidas", {}).values())
     bloqueos = diario.get("fail2ban", {}).get("bloqueos", [])
-    if fallidas or bloqueos:
-        peores = sorted(fallidas.items(), key=lambda x: -x[1])[:3]
-        red.append(f"Conexiones SSH fallidas: {miles(sum(fallidas.values()))}"
-                   + (" (" + ", ".join(f"{quien(ip)} {n}" for ip, n in peores) + ")" if peores else "")
-                   + f" · Fail2ban bloqueó {len(bloqueos)}")
-        if sum(fallidas.values()) >= 50:
-            importantes.append(f"{miles(sum(fallidas.values()))} conexiones SSH fallidas en 24 h")
-        for ip in dict.fromkeys(bloqueos):
-            veces = bloqueos.count(ip)
-            leves.append(f"Fail2ban bloqueó {quien(ip)}" + (f" ({veces} veces)" if veces > 1 else ""))
+    if fallidas >= 50:
+        importantes.append(f"{miles(fallidas)} conexiones SSH fallidas en 24 h")
+    ssh = (f"{miles(sum(por_usuario.values()))} entradas ("
+           + ", ".join(f"{cod(u)} {v}" for u, v in sorted(por_usuario.items(), key=lambda x: -x[1]))
+           + ")") if por_usuario else "ninguna entrada"
+    ssh += f", {miles(fallidas)} fallidas" if fallidas else ", sin fallos"
+    if bloqueos:
+        ssh += ". Fail2ban bloqueó " + ", ".join(quien(ip) for ip in dict.fromkeys(bloqueos))
+    filas.append(f"<b>SSH</b>: {ssh}")
+
+    red = []
+    casa_if = interfaces(conf)[0]
+    if casa_if in r["red"]:
+        baja, sube = r["red"][casa_if]
+        red.append(f"baja {tam(baja)}, sube {tam(sube)}")
     cf = diario.get("cortafuegos")
     if cf:
-        origenes = ", ".join(f"{quien(o.split('|')[0])} ({n})" for o, n in cf["origenes"][:3])
-        puertos = ", ".join(f"{html.escape(p)} ({n})" for p, n in cf["puertos"][:3])
-        red.append(f"Firewall: {miles(cf['total'])} paquetes bloqueados"
-                   + (f". Más desde: {origenes}. A los puertos: {puertos}" if cf["total"] else "")
-                   + (f". Aparte, {miles(cf['ruido'])} de difusión de la red de casa (normal)"
-                      if cf.get("ruido") else ""))
-    estado_ts, equipos_ts = bot.equipos_tailscale()
-    if equipos_ts:
-        red.append("Tailscale: " + ", ".join(f"{cod(n)} {s_}" for n, s_ in equipos_ts))
+        red.append(f"firewall {miles(cf['total'])} bloqueos")
+    if stats:
+        consultas = stats.get("num_dns_queries", 0)
+        bloqueadas = sum(stats.get(k, 0) for k in ("num_blocked_filtering",
+                                                    "num_replaced_safebrowsing",
+                                                    "num_replaced_parental"))
+        pc = 100 * bloqueadas / consultas if consultas else 0
+        red.append(f"AdGuard {miles(consultas)} consultas ({num(pc, 0)} % bloqueadas)")
     aprendiendo = ahora - conocidos["desde"] < DIA
     casa = {mac: e for mac, e in conocidos["casa"].items() if ahora - e["ultima"] <= DIA}
     nuevos = [] if aprendiendo else [(mac, e) for mac, e in casa.items()
                                      if ahora - e["primera"] <= DIA]
-    red.append(f"Equipos en casa: {len(casa)} en 24 h"
-               + (" (aprendiendo cuáles son los de siempre)" if aprendiendo else ""))
+    red.append(f"{len(casa)} equipos" + (" (aprendiendo)" if aprendiendo else ""))
     for mac, e in nuevos:
         privada = int(mac.split(":")[0], 16) & 2  # MAC privada: móviles y tabletas
         importantes.append(f"Equipo nuevo en casa: {quien(e['ip'])}, MAC {cod(mac)}"
@@ -481,52 +479,35 @@ def informe(conf, guardar):
         for e in conocidos["tailnet"].values():
             if ahora - e["primera"] <= DIA:
                 importantes.append(f"Equipo nuevo en la tailnet: {cod(e.get('nombre', '?'))}")
-    if stats:
-        consultas = stats.get("num_dns_queries", 0)
-        bloqueadas = sum(stats.get(k, 0) for k in ("num_blocked_filtering",
-                                                    "num_replaced_safebrowsing",
-                                                    "num_replaced_parental"))
-        pc = 100 * bloqueadas / consultas if consultas else 0
-        dominios = ", ".join(cod(next(iter(d))) for d in stats.get("top_blocked_domains", [])[:3])
-        clientes = ", ".join(quien(next(iter(c))) for c in stats.get("top_clients", [])[:3])
-        red.append(f"AdGuard: {miles(consultas)} consultas, {num(pc, 0)} % bloqueadas"
-                   + (f". Más bloqueados: {dominios}" if dominios else "")
-                   + (f". Más activos: {clientes}" if clientes else ""))
-    partes.append(("Red (24 h)", red))
+    filas.append("<b>Red</b>: " + " · ".join(red))
 
     # --- Recursos ---
-    rec = []
     if r["cpu"]:
-        rec.append(f"CPU media {num(sum(r['cpu']) / len(r['cpu']), 0)} % · "
-                   f"máxima {num(max(r['cpu']), 0)} % (en 5 min) · carga máxima "
-                   f"{num(r['carga'], 2)}")
-        rec.append(f"RAM máxima {gb(r['ram'])} de {gb(r['ram_total'])} GB")
+        rec = [f"CPU {num(sum(r['cpu']) / len(r['cpu']), 0)} % (máx. {num(max(r['cpu']), 0)} %)",
+               f"RAM {gb(r['ram'])}/{gb(r['ram_total'])} GB"]
         if r.get("temp") is not None:
-            rec.append(f"Temperatura de la CPU máxima: {num(r['temp'], 0)} °C")
+            rec.append(f"{num(r['temp'], 0)} °C")
             if r["temp"] >= 80:
                 (graves if r["temp"] >= 90 else importantes).append(
                     f"La CPU llegó a {num(r['temp'], 0)} °C")
-        crecido = [f"{cod(p)} {'+' if d >= 0 else '-'}{tam(abs(d))}" if abs(d) >= 1024 ** 2
-                   else f"{cod(p)} igual" for p, d in r["disco"].items()]
+        crecido = [f"{cod(p)} {'+' if d >= 0 else '-'}{tam(abs(d))}"
+                   for p, d in r["disco"].items() if abs(d) >= 1024 ** 2]
         if crecido:
-            rec.append("Disco usado: " + ", ".join(crecido))
-    if r["n"] < 200:
-        rec.append(f"<i>Con {r['n']} muestras de 288: faltan datos de parte del día</i>")
-    partes.append(("Recursos (24 h)", rec or ["Sin muestras todavía"]))
+            rec.append("disco " + ", ".join(crecido))
+        if r["n"] < 200:
+            rec.append(f"<i>{r['n']} de 288 muestras</i>")
+        filas.append("<b>Recursos</b>: " + " · ".join(rec))
+    else:
+        filas.append("<b>Recursos</b>: sin muestras todavía")
 
     # --- Registro del sistema ---
-    reg = []
     errores = diario.get("errores")
     if errores is not None:
-        criticos = [e for e in errores if e[2] <= 2]
-        for origen, veces, _ in criticos:
+        for origen, veces, _ in [e for e in errores if e[2] <= 2]:
             graves.append(f"Error crítico en el registro: {cod(origen)} ({veces})")
         total = sum(v for _, v, _ in errores)
-        reg.append(f"Errores: {miles(total)}"
-                   + (". Más: " + ", ".join(f"{cod(o)} {v}" for o, v, _ in
-                                            sorted(errores, key=lambda x: -x[1])[:5])
-                      if errores else ""))
-    partes.append(("Registro del sistema (24 h)", reg or ["Sin datos"]))
+        mas = ", ".join(f"{cod(o)} {v}" for o, v, _ in sorted(errores, key=lambda x: -x[1])[:2])
+        filas.append(f"<b>Registro</b>: {miles(total)} errores" + (f" ({mas})" if mas else ""))
 
     if guardar:
         escribir(PENDIENTES, vistos)
@@ -536,16 +517,19 @@ def informe(conf, guardar):
     resumen = [f"{len(l)} {n}{'s' if len(l) > 1 else ''}"
                for l, n in ((graves, "grave"), (importantes, "importante"), (leves, "leve")) if l]
     if not graves and not importantes:
-        resumen.insert(0, "Todo bien")
-    bloques = [f"<b>Informe diario</b> · {DIAS_SEMANA[fecha.weekday()]} {fecha:%d/%m}\n"
+        resumen.insert(0, "todo bien")
+    bloques = [f"<b>Informe</b> · {DIAS_SEMANA[fecha.weekday()][:3]} {fecha:%d/%m} · "
                + " · ".join(resumen)]
-    for titulo, l in (("Grave", graves), ("Importante", importantes), ("Leve", leves)):
+    for titulo, l in (("Grave", graves), ("Importante", importantes)):
         if l:
-            bloques.append(f"<b>{titulo}</b>\n" + lista(l[:10])
-                           + (f"\n• y {len(l) - 10} más" if len(l) > 10 else ""))
-    bloques += [f"<b>{titulo}</b>\n" + "\n".join(lineas) for titulo, lineas in partes]
+            bloques.append(f"<b>{titulo}</b>\n" + lista(l[:6])
+                           + (f"\n• y {len(l) - 6} más" if len(l) > 6 else ""))
+    if leves:
+        bloques.append("<b>Leve</b>: " + " · ".join(leves[:6])
+                       + (f" y {len(leves) - 6} más" if len(leves) > 6 else ""))
+    bloques.append("\n".join(filas))
+    bloques.append("<i>Más detalle: /estado /red /seguridad /copias</i>")
     return "\n\n".join(bloques)
-
 
 def main():
     conf = avisador.leer_conf()

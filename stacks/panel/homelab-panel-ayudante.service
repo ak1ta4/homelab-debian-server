@@ -1,0 +1,37 @@
+# Homelab: ayudante del panel. Root, pero solo con una lista cerrada de verbos
+# (ayudante.py) y solo para el usuario panel, por un socket Unix (660 root:panel).
+# Capacidades justas: CHOWN (el socket), SYS_RAWIO y SYS_ADMIN (smartctl).
+[Unit]
+Description=Homelab: ayudante del panel
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I /usr/local/lib/homelab-panel/ayudante.py
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=homelab-panel-ayudante
+RuntimeDirectoryMode=0750
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=CAP_CHOWN CAP_SYS_RAWIO CAP_SYS_ADMIN
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+MemoryMax=200M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

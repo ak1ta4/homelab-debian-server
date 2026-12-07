@@ -1,6 +1,6 @@
 # ADR 0006: reinicio automático tras actualizar e inicio de sesión automático con bloqueo
 
-- **Estado:** aceptada (2026-11-14).
+- **Estado:** aceptada (2026-11-14). **Cambiada el 2026-12-06 por el dueño:** sin bloqueo, ni al entrar ni por inactividad (ver al final).
 - **Decide:** el dueño.
 
 ## Contexto
@@ -32,3 +32,12 @@ Las actualizaciones de seguridad se aplican solas con `unattended-upgrades` (pas
 - Si el driver de NVIDIA no se recompila con un núcleo nuevo, la salida HDMI deja de funcionar. Sunshine captura y codifica en la AMD, así que Moonlight no depende de ello.
 - Sin correo, nadie se entera de un reinicio ni de un fallo hasta mirar el registro (`/var/log/unattended-upgrades/`). Los avisos llegan en la Fase 5.
 - **Cambio (2026-11-30):** a petición del dueño, todo una hora más tarde. Las actualizaciones y el reinicio pasan a las 7:00-8:00, después de las de los contenedores (6:30). Ver la [Fase 5.2 G](../05-servicios/02-actualizador.md).
+
+## Cambio del 2026-12-06: sin pantalla de bloqueo
+
+Tras la prueba de reinicio, el dueño pidió quitar la pantalla de bloqueo: la veía al conectar por Moonlight y no la quiere.
+- El programa de inicio se renombró a `~/.config/autostart/bloquear-al-entrar.desktop.desactivado`. Para volver, se le quita el `.desactivado`.
+- El bloqueo por inactividad, apagado: `gsettings set org.gnome.desktop.screensaver lock-enabled false`, en la sesión del dueño. Para volver, `true`.
+- La pantalla ya no se apaga por inactividad (`idle-delay 0`). Apagada, Sunshine no puede capturarla y Moonlight da 503.
+- **Riesgo aceptado por el dueño:** quien tenga el portátil delante entra en su escritorio sin contraseña. El disco ya va sin cifrar, así que el acceso físico ya daba acceso a los datos. El acceso remoto no cambia: SSH con clave y TOTP, y Sunshine solo para equipos emparejados.
+- En la misma prueba, Moonlight no conectó tras reiniciar: no era el bloqueo, sino que Sunshine arrancaba antes que la pantalla. Se arregló con una espera de 15 s ([escritorio remoto](../02-escritorio-remoto.md)).

@@ -62,6 +62,9 @@ install -m 644 "$origen/apt-daily-upgrade.timer.conf" \
 install -m 644 "$origen/apt-daily-upgrade.service.conf" \
   /etc/systemd/system/apt-daily-upgrade.service.d/homelab.conf
 systemctl daemon-reload
+# Con Persistent=true, mover la hora más tarde hace que apt se ponga al día
+# ahora (y reinicie si hace falta).
+echo "Cambia el horario de apt: puede actualizar ahora una vez y reiniciar si hace falta."
 systemctl restart apt-daily-upgrade.timer
 systemctl enable --now homelab-actualizador.timer
 systemctl list-timers --no-pager homelab-actualizador.timer apt-daily-upgrade.timer

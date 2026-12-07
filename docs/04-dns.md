@@ -1,6 +1,6 @@
 # Fase 4: DNS con bloqueo de anuncios (AdGuard Home)
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, imagen `adguard/adguardhome:v0.107.80`, Tailscale 1.104.7.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, imagen `adguard/adguardhome:v1.0.0`, Tailscale 1.104.7.
 >
 > **Alcance:** solo AdGuard, por decisión del dueño (2026-11-15). Caddy, HTTPS y el dominio propio quedan para más adelante.
 

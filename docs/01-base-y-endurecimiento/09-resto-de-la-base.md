@@ -227,7 +227,7 @@ Resultado: **76** (antes 72), sin avisos, 41 sugerencias (antes 46). La única n
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| Termius corta la conexión tras el cambio de algoritmos | Solo usa la clave ECDSA del servidor | Añadir `ecdsa-sha2-nistp256` a `HostKeyAlgorithms`, o dejarlo pendiente como aquí |
+| Termius corta la conexión tras el cambio de algoritmos | Solo usa la clave ECDSA del servidor | Actualizar Termius: las versiones actuales negocian `ssh-ed25519` (2026-11-29). Si no, añadir `ecdsa-sha2-nistp256` a `HostKeyAlgorithms` |
 | Un cliente avisa de que la clave del servidor cambió | El servidor ya no ofrece la clave que el cliente guardó | Comparar con `ssh-keygen -lf …ed25519_key.pub` y aceptar solo si coincide |
 | `chronyc authdata` con `Cook` por debajo de 8 o `Atmp` mayor que 1 | Sin salida al puerto TCP 4460 o un servidor caído | Probar la salida y cambiar el servidor por otro de la lista de NTS |
 | `su: Permission denied` | El usuario no está en el grupo `sudo` | Es lo esperado. Usa `sudo` |

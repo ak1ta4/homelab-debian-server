@@ -1,0 +1,13 @@
+# Homelab: copias a las 3:00, después del volcado de Immich (2:00) y antes del
+# actualizador (6:30), que espera si no ha terminado. Si el servidor estaba
+# apagado, se hacen al arrancar.
+[Unit]
+Description=Homelab: copias de seguridad a las 3:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

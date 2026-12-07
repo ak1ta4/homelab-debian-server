@@ -22,7 +22,12 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0016](0016-instrucciones-comunes-agents-md.md) | Instrucciones comunes para varios agentes en `AGENTS.md`, importado por `CLAUDE.md` | Aceptada (matizada por la 0019) |
 | [0017](0017-avisos-por-telegram.md) | Avisos por Telegram con un bot propio, sin IA, y latido vacío de Beszel a Healthchecks.io | Aceptada |
 | [0018](0018-contenedores-que-se-actualizan-solos.md) | Contenedores que se actualizan solos con un script propio, con copia, comprobación y vuelta atrás (no Dockhand) | Aceptada |
-| [0019](0019-coordinacion-entre-agentes.md) | Coordinación entre el agente del servidor y el del PC: repositorio, tablón y zonas; mensajes entre sesiones de Claude Code pendientes de comprobar | Aceptada |
+| [0019](0019-copias-locales-con-restic.md) | Copias locales con restic, cada disco con la copia del otro; la de fuera, más adelante | Aceptada |
+| [0020](0020-integridad-con-aide.md) | Integridad de archivos con AIDE cada día; sin rkhunter ni logwatch | Aceptada |
+| [0021](0021-catalogo-y-descargas.md) | Catálogo y descargas con Prowlarr, Radarr, Sonarr y qBittorrent, sin VPN ni puertos; sin indexadores de serie | En pausa |
+| [0022](0022-deteccion-con-suricata-y-wazuh.md) | Detección con Suricata 8 y Wazuh de un solo nodo, solo detectar y sin nada expuesto | Aceptada |
+| [0023](0023-panel-propio.md) | Panel propio, con acciones de lista cerrada y un ayudante con root aparte | Aceptada |
+| [0024](0024-coordinacion-entre-agentes.md) | Coordinación entre el agente del servidor y el del PC: repositorio, tablón y zonas; mensajes entre sesiones de Claude Code con Remote Control | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

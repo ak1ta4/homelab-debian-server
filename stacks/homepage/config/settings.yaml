@@ -25,6 +25,10 @@ layout:
     style: row
     columns: 2
     icon: mdi-chart-line
+  Seguridad:
+    style: row
+    columns: 2
+    icon: mdi-shield-search
   Enlaces:
     style: row
     columns: 3

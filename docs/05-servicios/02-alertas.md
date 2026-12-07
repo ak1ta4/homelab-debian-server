@@ -128,6 +128,10 @@ sudo docker compose -f /srv/beszel/compose.yaml up -d
 - **`/estado` lo junta todo**, por secciones: primero los problemas (o "Todo en orden"), y después sistema, discos, contenedores, seguridad y red. Las demás órdenes dan el detalle de una parte.
 - **`/ayuda` es la guía**: cada orden con lo que da, cómo llegan los avisos y qué puede y qué no. Se fija en el chat (mantener pulsado el mensaje, **Fijar**).
 - Registra las órdenes en el menú `/` de Telegram (`setMyCommands`). Sin botones bajo las respuestas: el dueño prefiere escribir las órdenes o usar el menú.
+- **Teclado de órdenes (2026-12-05, lo pidió el dueño):** `/menu`, `/ayuda` y `/start` ponen un teclado fijo (`ReplyKeyboardMarkup` con `is_persistent`) con un botón por orden. Se muestra y se oculta con el icono de la caja de texto.
+  - El botón "menú" de abajo a la izquierda (`setChatMenuButton`) solo existe en los chats privados con el bot, no en grupos.
+  - Cada botón manda su orden sin el nombre del bot (`/estado`). Con el modo privacidad, el bot la recibe porque es el último bot que habló en el grupo: es el único.
+  - El teclado lo ven todos los del grupo, pero el bot solo contesta al dueño.
 - **En el grupo**, por el modo privacidad, el bot solo recibe seguro las órdenes con su nombre (`/estado@<usuario_del_bot>`), que el menú `/` añade solo. Lo cómodo es preguntarle **por privado**.
 
 ```bash
@@ -141,15 +145,26 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 
 A las 9:00 (antes, a las 8:00), después de las actualizaciones (6:30 los contenedores, 7:00-8:00 el sistema) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
 
+**Compacto (2026-12-05):** el primero era demasiado largo para leerlo en el móvil, así que se recortó:
+- cabecera;
+- lo grave y lo importante, en lista;
+- lo leve, en una línea;
+- una línea por parte (actualizaciones, copias, SSH, red, recursos y registro);
+- al final, las órdenes para ver el detalle.
+
+Fuera quedan el tráfico de la tailnet, los dominios más bloqueados, los equipos más activos, los orígenes y puertos del firewall, el estado de cada equipo de Tailscale y la carga. Para eso están `/red`, `/seguridad` y `/rendimiento`. Las líneas leves que repetían el resumen ("4 actualizaciones instaladas solas", "2 contenedores con versión nueva"), también fuera.
+
 | Parte | Qué lleva | De dónde |
 |---|---|---|
 | Cabecera | "Todo bien" o cuántos problemas hay de cada gravedad | — |
 | **Grave** | Contenedor o servicio caído, AdGuard sin responder, errores de btrfs, disco por encima del 90 %, CPU por encima de 90 °C, reinicio inesperado, error crítico en el registro, entrada por SSH desde fuera de casa y de la tailnet | Avisador, muestras y recolector |
 | **Importante** | Disco por encima del 80 %, error en las actualizaciones, paquete que lleva 2 días sin instalarse, reinicio pendiente de más de un día, contenedor que se reinicia solo, 50 o más conexiones SSH fallidas, equipo nuevo en casa o en la tailnet, el router sin AdGuard, sin copias de seguridad | Igual |
-| **Leve** | Actualizaciones instaladas, reinicios ordenados, contenedores reiniciados, IPs bloqueadas, versiones nuevas de contenedores | Igual |
-| Actualizaciones | Instaladas (solas o por quién), pendientes, versiones nuevas de Immich, AdGuard, Beszel, Dozzle, Homepage, Syncthing y Jellyfin con enlace a sus notas | `/var/log/apt/history.log`, `apt list --upgradable`, API de GitHub |
-| Red | Tráfico de casa y de la tailnet, entradas por SSH (quién y desde dónde), conexiones fallidas, lo que bloqueó el firewall, Tailscale, equipos de casa y estadísticas de AdGuard | Muestras, registro, `tailscale status`, API de AdGuard |
-| Recursos | CPU media y máxima, carga, RAM y temperatura máximas, cuánto ha crecido cada disco | Muestras |
+| **Leve** | Reinicios ordenados, contenedores reiniciados, reinicio pendiente reciente | Igual |
+| Actualizaciones | Del sistema: cuántas instaladas, a mano y pendientes. Contenedores actualizados esa noche, y versiones nuevas de Immich, AdGuard, Beszel, Dozzle, Homepage, Syncthing y Jellyfin, con enlace a sus notas y "(espera)" o "(a mano)" | `/var/log/apt/history.log`, `apt list --upgradable`, API de GitHub |
+| Copias | La última copia, lo que ocupa cada repositorio y lo nuevo ([Fase 6](../06-copias/01-copias-locales.md)) | `/var/lib/homelab-copias/resultado.json` |
+| SSH | Entradas por usuario, conexiones fallidas e IPs bloqueadas por Fail2ban | Registro |
+| Red | Tráfico de casa, bloqueos del firewall, consultas de AdGuard y cuántas se bloquearon, equipos de casa | Muestras, registro, API de AdGuard |
+| Recursos | CPU media y máxima, RAM y temperatura máximas, cuánto ha crecido cada disco | Muestras |
 | Registro | Errores (prioridad 0 a 3) por servicio | Registro |
 
 **Cómo, sin software nuevo** y con la separación de D:
@@ -180,7 +195,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
 - [x] E, sin instalar: cada orden con datos falsos y con los del propio servidor. Así se vio que `nmcli -g` junta las opciones DHCP en una sola línea: el aviso del DNS del router (D) nunca habría saltado. Corregido con `nmcli -t` y probado con un DNS del operador falso.
 - [x] E, en el servidor (2026-11-30): `homelab-bot.service` activo y sin reinicios, `systemd-analyze security` 1,7, y las órdenes por privado.
 - [x] E: el registro muestra que ignora a quien no es `USUARIO_DUENO` (pasó con el dueño mismo, por un ID mal escrito).
-- [ ] E: `/estado` por secciones y la guía de `/ayuda`, sin botones.
+- [ ] E: `/estado` por secciones y el teclado de órdenes (4.7), vistos por el dueño en el móvil.
 - [ ] E: nada desde otra cuenta de Telegram.
 - [x] F, sin instalar: el informe con un día de muestras falsas (con un reinicio a mitad), cada gravedad, versiones reales de GitHub y una muestra real del servidor. Y el registro del día con líneas de SSH, UFW, errores y arranques falsas. Así se vio que las IPs de documentación cuentan como privadas en Python: la entrada desde fuera se comprueba con `is_global`.
 - [x] F, en el servidor (2026-11-30): la prueba en seco permite `Anthropic` y `trixie-updates`. El usuario `informe` está en AdGuard y sus estadísticas salen en el informe. El arranque anterior termina en `Journal stopped`, así que la detección de apagados funciona. `systemd-analyze security` da 1,7 y 2,0.

@@ -5,7 +5,7 @@ Sirven para cualquier agente: Claude Code, Antigravity, Gemini u otro. `CLAUDE.m
 ## Al empezar
 1. Lee [`docs/agentes/metodo.md`](docs/agentes/metodo.md): cómo se trabaja aquí, con el porqué de cada regla. Después, `docs/PROGRESO.md` y la guía de la fase en curso.
 2. Comprueba que trabajas como el usuario del agente, sin los grupos `sudo` ni `docker`, que `sudo -n true` falla y que no puedes leer la carpeta personal de `<USUARIO_ADMIN>`. Si algo no se cumple, detente y avisa. Excepción: el agente del PC (punto 3).
-3. `git fetch` y lee [`docs/agentes/en-curso.md`](docs/agentes/en-curso.md). Si otro agente trabaja en tu zona o en tus archivos, no empieces: avisa al dueño. Apunta tu trabajo allí ([ADR 0019](docs/decisiones/0019-coordinacion-entre-agentes.md)).
+3. `git fetch` y lee [`docs/agentes/en-curso.md`](docs/agentes/en-curso.md). Si otro agente trabaja en tu zona o en tus archivos, no empieces: avisa al dueño. Apunta tu trabajo allí ([ADR 0024](docs/decisiones/0024-coordinacion-entre-agentes.md)).
 
 ## Varios agentes
 - **El repositorio es la única fuente de verdad.** Lo decidido va al repositorio, no a la memoria de un chat.

@@ -1,0 +1,32 @@
+%YAML 1.1
+---
+# Homelab: las listas que se cambian enteras sobre el suricata.yaml por defecto
+# de la imagen: interfaces, salidas y archivos de reglas. Se carga con --include, que reemplaza el
+# bloque completo (no lo mezcla): por eso aquí no van valores sueltos, que irían
+# borrando el resto de su bloque. Esos van con --set en compose.yaml.
+
+af-packet:
+  - interface: eno1
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    tpacket-v3: yes
+    threads: 2
+  - interface: default
+
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      community-id: yes
+      types:
+        - alert:
+            tagged-packets: no
+        - anomaly:
+            enabled: yes
+
+# Las de ET Open (suricata-update) y las propias.
+rule-files:
+  - suricata.rules
+  - /etc/suricata-homelab/homelab.rules

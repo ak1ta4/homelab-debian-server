@@ -1,0 +1,6 @@
+# Homelab: reglas propias de Suricata. SID entre 9000000 y 9099999 (uso local).
+
+# Prueba: salta con una petición HTTP a una ruta que nadie usa, para comprobar
+# de punta a punta la captura, el análisis HTTP y la alerta:
+#   curl -s http://example.com/homelab-prueba-suricata
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"HOMELAB prueba de Suricata"; flow:established,to_server; http.uri; content:"/homelab-prueba-suricata"; classtype:misc-activity; sid:9000001; rev:1; metadata:homelab prueba;)

@@ -1,0 +1,34 @@
+# Homelab: comprobación de integridad con AIDE (Fase 5.8). Root, porque lee
+# /etc/shadow y las claves SSH de cada cuenta; sin red y solo escribe en su
+# estado. El resultado, en /var/lib/homelab-aide/resultado.json, lo leen el
+# avisador y el informe.
+[Unit]
+Description=Homelab: comprobar la integridad de los archivos
+# Si apt sigue instalando, espera: así sus cambios ya están hechos.
+After=apt-daily-upgrade.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-aide/integridad.py
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle
+StateDirectory=homelab-aide
+StateDirectoryMode=0755
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native

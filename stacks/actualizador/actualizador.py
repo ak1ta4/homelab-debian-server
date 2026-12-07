@@ -30,6 +30,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import shutil
 import ssl
 import subprocess
@@ -58,7 +59,7 @@ SERVICIOS = {
                "pruebas": [("http", "http://127.0.0.1:8080/", None)]},
     "homepage": {"repo": "gethomepage/homepage", "imagenes": ["ghcr.io/gethomepage/homepage"],
                  "datos": ["config"], "espera": 180,
-                 "pruebas": [("http", "http://127.0.0.1:80/", None)]},
+                 "pruebas": [("http", "http://127.0.0.1:8880/", None)]},
     "beszel": {"repo": "henrygd/beszel", "imagenes": ["henrygd/beszel"],
                "datos": ["datos"], "espera": 180,
                "pruebas": [("http", "http://127.0.0.1:8090/api/health", None)]},
@@ -77,6 +78,35 @@ SERVICIOS = {
                             "ghcr.io/immich-app/immich-machine-learning"],
                "datos": ["$DB_DATA_LOCATION"], "espera": 900,
                "pruebas": [("http", "http://127.0.0.1:2283/api/server/ping", "pong")]},
+    # Álbumes por carpeta: solo su contenedor; Immich entero sigue en marcha.
+    "immich-albumes": {"carpeta": "immich", "servicios": ["albumes"],
+                       "repo": "Salvoxia/immich-folder-album-creator",
+                       "imagenes": ["docker.io/salvoxia/immich-folder-album-creator"],
+                       "datos": [], "espera": 120,
+                       "pruebas": [("http", "http://127.0.0.1:2283/api/server/ping", "pong")]},
+    # Multimedia (5.10): sin puertos publicados, se prueban por su IP interna.
+    # Las versiones, de cada proyecto; las imágenes, de linuxserver.io.
+    "qbittorrent": {"carpeta": "multimedia", "servicios": ["qbittorrent"],
+                    "repo": "qbittorrent/qBittorrent", "prefijo": "release-",
+                    "imagenes": ["docker.io/linuxserver/qbittorrent"],
+                    "datos": ["qbittorrent"], "espera": 180,
+                    "pruebas": [("http", "http://{ip:qbittorrent}:8080/api/v2/app/version", "v")]},
+    "prowlarr": {"carpeta": "multimedia", "servicios": ["prowlarr"], "repo": "Prowlarr/Prowlarr",
+                 "imagenes": ["docker.io/linuxserver/prowlarr"], "datos": ["prowlarr"],
+                 "espera": 300, "pruebas": [("http", "http://{ip:prowlarr}:9696/ping", "OK")]},
+    "radarr": {"carpeta": "multimedia", "servicios": ["radarr"], "repo": "Radarr/Radarr",
+               "imagenes": ["docker.io/linuxserver/radarr"], "datos": ["radarr"],
+               "espera": 300, "pruebas": [("http", "http://{ip:radarr}:7878/ping", "OK")]},
+    # Suricata (5.9): imagen de Jason Ish con las versiones de OISF. Sin web: se
+    # le pregunta por su socket.
+    "suricata": {"repo": "OISF/suricata", "prefijo": "suricata-",
+                 "imagenes": ["docker.io/jasonish/suricata"], "datos": ["etc", "lib"],
+                 "espera": 300,
+                 "pruebas": [("orden", "docker exec --user suricata suricata suricatasc -c uptime",
+                              '"return":"OK"')]},
+    "sonarr": {"carpeta": "multimedia", "servicios": ["sonarr"], "repo": "Sonarr/Sonarr",
+               "imagenes": ["docker.io/linuxserver/sonarr"], "datos": ["sonarr"],
+               "espera": 300, "pruebas": [("http", "http://{ip:sonarr}:8989/ping", "OK")]},
 }
 
 
@@ -92,8 +122,14 @@ def ejecutar(*orden, espera=600):
     return r.stdout
 
 
+def carpeta(servicio):
+    """La carpeta en /srv: la del nombre, o la de "carpeta" si varias entradas
+    comparten compose (las cuatro piezas de multimedia, o los álbumes de Immich)."""
+    return SERVICIOS[servicio].get("carpeta", servicio)
+
+
 def compose(servicio, *orden, espera=600):
-    return ejecutar("docker", "compose", "-f", f"{SRV}/{servicio}/compose.yaml", *orden,
+    return ejecutar("docker", "compose", "-f", f"{SRV}/{carpeta(servicio)}/compose.yaml", *orden,
                     espera=espera)
 
 
@@ -120,7 +156,7 @@ def ultima_publicada(repo):
 
 def leer_env(servicio):
     env = {}
-    ruta = f"{SRV}/{servicio}/.env"
+    ruta = f"{SRV}/{carpeta(servicio)}/.env"
     if os.path.exists(ruta):
         with open(ruta) as f:
             for linea in f:
@@ -134,7 +170,7 @@ def version_actual(servicio, cfg):
     """La etiqueta que usa ahora (de compose.yaml o de .env)."""
     if "variable" in cfg:
         return leer_env(servicio)[cfg["variable"]]
-    with open(f"{SRV}/{servicio}/compose.yaml") as f:
+    with open(f"{SRV}/{carpeta(servicio)}/compose.yaml") as f:
         texto = f.read()
     m = re.search(rf"^\s*image:\s*{re.escape(cfg['imagenes'][0])}:([^\s@#]+)", texto, re.M)
     if not m:
@@ -160,14 +196,14 @@ def candidata(servicio, cfg, forzada=None):
     if forzada:
         return actual, forzada, None
     ultima = ultima_publicada(cfg["repo"])
-    publicada = ultima["tag_name"]
+    publicada = ultima["tag_name"].removeprefix(cfg.get("prefijo", ""))
     if not version(publicada)[:len(version(actual))] > version(actual):
         return actual, None, "al día"
     if not compatible(version(actual), version(publicada)):
         return actual, publicada, "versión grande: a mano, leyendo las notas"
     dias = (time.time() - datetime.fromisoformat(ultima["published_at"]).timestamp()) / 86400
     if dias < DIAS_MINIMOS:
-        return actual, publicada, f"tiene {int(dias)} días: espera a {DIAS_MINIMOS}"
+        return actual, publicada, f"tiene {int(dias)} día{'' if int(dias) == 1 else 's'}: espera a {DIAS_MINIMOS}"
     if "breaking" in (ultima.get("body") or "").lower():
         return actual, publicada, "sus notas hablan de cambios que rompen: a mano"
     return actual, publicada, None
@@ -186,7 +222,25 @@ def contenedores(servicio):
             ejecutar("docker", "inspect", "--format", formato, *ids).splitlines()]
 
 
+def ip_contenedor(nombre):
+    ips = ejecutar("docker", "inspect", "-f",
+                   "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", nombre).split()
+    if not ips:
+        raise RuntimeError(f"{nombre} sin IP")
+    return ips[0]
+
+
 def prueba(tipo, objetivo, esperado):
+    # "{ip:radarr}": la IP interna del contenedor, para los que no publican puertos.
+    try:
+        objetivo = re.sub(r"\{ip:([\w.-]+)\}", lambda m: ip_contenedor(m.group(1)), objetivo)
+    except RuntimeError as e:
+        return str(e)
+    if tipo == "orden":
+        r = subprocess.run(shlex.split(objetivo), capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and (not esperado or esperado in r.stdout):
+            return None
+        return f"{objetivo}: {(r.stderr or r.stdout).strip()[-150:] or r.returncode}"
     if tipo == "dns":
         r = subprocess.run(["dig", "+short", "+time=3", "+tries=1", "@127.0.0.1", objetivo, "A"],
                            capture_output=True, text=True, timeout=20)
@@ -247,7 +301,7 @@ def comprobar(servicio, cfg, simular_fallo=False):
 # ---------- Actualizar y volver atrás ----------
 
 def rutas_datos(servicio, cfg):
-    base = f"{SRV}/{servicio}"
+    base = f"{SRV}/{carpeta(servicio)}"
     rutas = []
     for d in cfg["datos"]:
         if d.startswith("$"):
@@ -277,7 +331,8 @@ def descargar(cfg, actual, nueva):
             digests = json.loads(ejecutar("docker", "image", "inspect", "--format",
                                           "{{json .RepoDigests}}", f"{imagen}:{etiqueta}"))
             digest = next((d.split("@")[1] for d in digests
-                           if d.split("@")[0].removeprefix("docker.io/") == imagen), None)
+                           if d.split("@")[0].removeprefix("docker.io/") == imagen.removeprefix("docker.io/")),
+                          None)
             refs[imagen] = (etiqueta, digest)
         return refs
     raise RuntimeError(f"la imagen {nueva} aún no está publicada")
@@ -285,14 +340,14 @@ def descargar(cfg, actual, nueva):
 
 def cambiar_version(servicio, cfg, refs):
     if "variable" in cfg:
-        ruta = f"{SRV}/{servicio}/.env"
+        ruta = f"{SRV}/{carpeta(servicio)}/.env"
         etiqueta = next(iter(refs.values()))[0]
         patron, nuevo = rf"^{cfg['variable']}=.*$", f"{cfg['variable']}={etiqueta}"
         with open(ruta) as f:
             texto = f.read()
         texto, n = re.subn(patron, nuevo, texto, flags=re.M)
     else:
-        ruta = f"{SRV}/{servicio}/compose.yaml"
+        ruta = f"{SRV}/{carpeta(servicio)}/compose.yaml"
         with open(ruta) as f:
             texto = f.read()
         n = 0
@@ -331,16 +386,17 @@ def actualizar(servicio, cfg, actual, nueva, simular_fallo=False):
     if os.path.isdir(copia):
         shutil.rmtree(copia)  # solo se guarda la copia de la última actualización
     os.makedirs(f"{copia}/datos", mode=0o700)
-    archivos = [f for f in ("compose.yaml", ".env") if os.path.exists(f"{SRV}/{servicio}/{f}")]
+    archivos = [f for f in ("compose.yaml", ".env") if os.path.exists(f"{SRV}/{carpeta(servicio)}/{f}")]
     registro(f"{servicio}: paro, copio los datos y paso de {actual} a {nueva}")
-    compose(servicio, "stop")
+    solo = SERVICIOS[servicio].get("servicios", [])  # [] = todo el compose
+    compose(servicio, "stop", *solo)
     try:
         for f in archivos:
-            ejecutar("cp", "-a", f"{SRV}/{servicio}/{f}", f"{copia}/{f}")
+            ejecutar("cp", "-a", f"{SRV}/{carpeta(servicio)}/{f}", f"{copia}/{f}")
         for d in datos:
             ejecutar("cp", "-a", d, f"{copia}/datos/")
         cambiar_version(servicio, cfg, refs)
-        compose(servicio, "up", "-d", "--no-build", espera=1800)
+        compose(servicio, "up", "-d", "--no-build", *solo, espera=1800)
         error = comprobar(servicio, cfg, simular_fallo)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
         error = [f"{e.__class__.__name__}: {e}"]
@@ -351,15 +407,15 @@ def actualizar(servicio, cfg, actual, nueva, simular_fallo=False):
     registro(f"{servicio}: falla ({'; '.join(error)}). Vuelvo atrás")
     aparte = f"{COPIAS}/{servicio}-fallida-{fecha}"
     try:
-        compose(servicio, "stop")
+        compose(servicio, "stop", *solo)
         os.makedirs(aparte, mode=0o700)
         for f in archivos:
-            ejecutar("cp", "-a", f"{SRV}/{servicio}/{f}", f"{aparte}/{f}")
-            ejecutar("cp", "-a", f"{copia}/{f}", f"{SRV}/{servicio}/{f}")
+            ejecutar("cp", "-a", f"{SRV}/{carpeta(servicio)}/{f}", f"{aparte}/{f}")
+            ejecutar("cp", "-a", f"{copia}/{f}", f"{SRV}/{carpeta(servicio)}/{f}")
         for d in datos:
             ejecutar("mv", d, f"{aparte}/")  # lo que falló, aparte y sin borrar
             ejecutar("cp", "-a", f"{copia}/datos/{os.path.basename(d)}", d)
-        compose(servicio, "up", "-d", "--no-build", espera=1800)
+        compose(servicio, "up", "-d", "--no-build", *solo, espera=1800)
         error_atras = comprobar(servicio, cfg)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
         error_atras = [f"{e.__class__.__name__}: {e}"]
@@ -389,7 +445,7 @@ def main():
         if forzar and servicio != forzar[0]:
             continue
         r = {"servicio": servicio}
-        if not os.path.exists(f"{SRV}/{servicio}/compose.yaml"):
+        if not os.path.exists(f"{SRV}/{carpeta(servicio)}/compose.yaml"):
             continue  # no está instalado en este equipo
         try:
             try:

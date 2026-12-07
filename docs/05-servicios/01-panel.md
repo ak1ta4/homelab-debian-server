@@ -1,6 +1,8 @@
 # Fase 5, paso 1: panel de inicio con Homepage
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, Homepage `v2.8.0`, AdGuard Home v0.107.80.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, Homepage `v2.8.0`, AdGuard Home v1.0.0.
+
+> **Desde el 2026-12-06, Homepage es de respaldo en el 8880:** `http://homelab.home.arpa:8880`. La entrada de casa es el [panel propio](11-panel-propio.md), en el 443, y el 80 redirige a él. Lo pidió el dueño.
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -9,7 +11,7 @@
 **Técnicamente:**
 - Homepage en Docker, **sin root**, sin capacidades y **sin el socket de Docker**.
 - Un nombre local, `homelab.home.arpa`, que AdGuard responde con la IP de casa o la de la tailnet según quién pregunte.
-- Publicado en el 80 (sin número en la dirección), solo desde la LAN y la tailnet.
+- Publicado en el 8880 (en el 80 hasta el 2026-12-06), solo desde la LAN y la tailnet.
 - Estilo gruvbox con un `custom.css`, como las páginas de inicio del dueño.
 
 Después se añadieron puntos de estado y datos de cada servicio en las tarjetas (4.6 y 4.7). Beszel y Dozzle están en su [guía](01-monitorizacion.md), y los filtros de AdGuard, en la [Fase 4](../04-dns.md#48-filtros-de-amenazas).
@@ -81,8 +83,8 @@ Diferencias con el ejemplo oficial:
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 80 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
-ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 80 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8880 --ctdir ORIGINAL ! -s <RED_LAN> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctstate DNAT --ctorigdstport 8880 --ctdir ORIGINAL -i tailscale0 -s 100.64.0.0/10 -j RETURN
 ```
 Con su `[Unit]` (`After`, `Requires` y `PartOf=docker.service`), un `ExecStop=-… -D` por regla y `WantedBy=docker.service`.
 
@@ -92,7 +94,7 @@ sudo systemctl daemon-reload
 ```bash
 sudo systemctl enable --now homelab-homepage-lan.service
 ```
-En la política de Tailscale, `"tcp:80"` en la lista `ip` ([Fase 3, 4.1](../03-acceso-remoto.md#41-política-de-acceso)). Y `"tcp:8384"`, para que el enlace de Syncthing abra también fuera de casa. **Comprueba la política antes de seguir:** sin `"tcp:80"`, fuera de casa el panel no carga ni por la IP.
+En la política de Tailscale, `"tcp:8880"` en la lista `ip` ([Fase 3, 4.1](../03-acceso-remoto.md#41-política-de-acceso)). Y `"tcp:8384"`, para que el enlace de Syncthing abra también fuera de casa. **Comprueba la política antes de seguir:** sin `"tcp:80"`, fuera de casa el panel no carga ni por la IP.
 
 ### 4.4 Arrancar
 
@@ -105,11 +107,11 @@ sudo docker top homepage -o pid,user
 ```
 **Resultado:** `homepage`, no `root`. Y la portada, preguntando con un nombre permitido:
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: <IP_SERVIDOR>' http://127.0.0.1/
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: <IP_SERVIDOR>:8880' http://127.0.0.1:8880/
 ```
 **Resultado:** `200`. En `docker logs homepage`, el aviso `kubernetes.yaml was copied to the config folder` es normal.
 
-En el PC, abre `http://homelab.home.arpa`, **con** el `http://`: sin él, algunos navegadores lo buscan en internet. Para ver un cambio de `custom.css`, recarga con **Ctrl + F5**.
+En el PC, abre `http://homelab.home.arpa:8880`, **con** el `http://`: sin él, algunos navegadores lo buscan en internet. Para ver un cambio de `custom.css`, recarga con **Ctrl + F5**.
 
 ### 4.5 El nombre en el propio servidor
 
@@ -172,7 +174,7 @@ En Jellyfin, `enableMediaControl: false`: el panel no puede pausar lo que se est
 
 - [x] `homelab.home.arpa` da una sola IP desde el PC, la de casa.
 - [x] Contenedor `healthy`, con el usuario `homepage`; portada `200`.
-- [x] Reglas del 80 arriba del todo en `DOCKER-USER`.
+- [x] Reglas del 8880 (antes, del 80) arriba del todo en `DOCKER-USER`.
 - [x] En el PC: recursos, tiempo, hora, grupos con iconos, marcadores y estilo gruvbox. Los enlaces abren.
 - [x] Desde el iPhone fuera de casa, con datos y Tailscale: el panel abre por el nombre y los enlaces funcionan (tras añadir `"tcp:80"` y `"tcp:8384"` a la política).
 - [x] En el escritorio del servidor, el nombre abre el panel y Beszel.
@@ -187,9 +189,10 @@ En Jellyfin, `enableMediaControl: false`: el panel no puede pausar lo que se est
 | Un icono sale como el texto "logo" | No existe con ese nombre en Dashboard Icons (pasó con `samba.png`) | Un icono `mdi-…`, como `mdi-folder-network-outline` |
 | Un icono casi no se ve | Es negro sobre fondo oscuro (pasó con Tailscale) | Simple Icons con color: `si-tailscale-#ebdbb2` |
 | El estilo no cambia tras editar `custom.css` | El navegador guarda la hoja de estilo | **Ctrl + F5** |
-| `homelab.home.arpa` abre un buscador | Escrito sin `http://` | Escribir `http://homelab.home.arpa` |
+| `homelab.home.arpa:8880` abre un buscador | Escrito sin `http://` | Escribir `http://homelab.home.arpa:8880` |
+| `Host validation failed` en `docker logs homepage` | El nombre, con su puerto, no está en `HOMEPAGE_ALLOWED_HOSTS` del `.env` | Cada nombre con `:8880` |
 | `nslookup` devuelve dos IP | Dos reescrituras casan con el mismo equipo | Cada regla con su `$client`, sin solaparse |
-| Fuera de casa no carga, ni por el nombre ni por la IP de la tailnet | Falta `"tcp:80"` en la política (pasó aquí) | Añadirlo en **Access controls** |
+| Fuera de casa no carga, ni por el nombre ni por la IP de la tailnet | Falta `"tcp:8880"` en la política (pasó aquí con el 80) | Añadirlo en **Access controls** |
 | Abre por la IP pero Homepage rechaza el nombre | El nombre no está en `HOMEPAGE_ALLOWED_HOSTS` | Añadirlo en `.env` y recrear el contenedor (`up -d`) |
 | Fuera de casa, el enlace de Syncthing no abre | Falta `"tcp:8384"` en la política | Añadirlo |
 | `Skipping ownership changes` en el registro | Corre sin root, como se quiere | Nada |
@@ -209,7 +212,7 @@ sudo systemctl disable --now homelab-homepage-lan.service
 ```bash
 sudo rm /etc/systemd/system/homelab-homepage-lan.service
 ```
-Quita `"tcp:80"` (y, si no se quiere el panel de Syncthing desde fuera, `"tcp:8384"`) de la política de Tailscale y las dos reglas de AdGuard. `/srv/homepage` solo tiene configuración; se puede borrar. Para volver a un estilo anterior, los scripts dejaron copias en `/srv/homepage/config.bak-<fecha>`.
+Quita `"tcp:8880"` (y, si no se quiere el panel de Syncthing desde fuera, `"tcp:8384"`) de la política de Tailscale y las dos reglas de AdGuard. `/srv/homepage` solo tiene configuración; se puede borrar. Para volver a un estilo anterior, los scripts dejaron copias en `/srv/homepage/config.bak-<fecha>`.
 
 Para quitar solo los datos de las tarjetas: borra las claves `panel` en Immich y Jellyfin, el usuario `panel` en AdGuard (copia `AdGuardHome.yaml.bak-<fecha>`) y `/srv/homepage/secretos`. Para quitar la red `panel`, cada servicio tiene su `compose.yaml.bak-<fecha>`. La línea de `/etc/hosts` se quita restaurando su copia.
 

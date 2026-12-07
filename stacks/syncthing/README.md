@@ -1,6 +1,6 @@
 # Syncthing: copia del PC en el servidor
 
-> **Versión usada:** imagen `syncthing/syncthing:2.1.7` en el servidor y el zip oficial `2.1.7` en Windows. Docker Engine 29.9.3, Compose 5.7.1.
+> **Versión usada:** imagen `syncthing/syncthing:2.1.7` en el servidor y el zip oficial `2.1.7` en Windows. Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 3](../../docs/05-servicios/03-nube.md). Aquí, solo los archivos del stack.
 

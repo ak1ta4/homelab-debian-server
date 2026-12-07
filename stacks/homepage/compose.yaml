@@ -1,11 +1,11 @@
 # Homelab: Homepage (panel de inicio). Los valores de este equipo, en .env.
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.8.0
+    image: ghcr.io/gethomepage/homepage:v2.9.1
     container_name: homepage
     user: "${HOMEPAGE_UID}:${HOMEPAGE_GID}"
     environment:
-      # Nombres con los que se puede abrir (puerto 80: sin número).
+      # Nombres con los que se puede abrir, con su puerto (8880).
       HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
       LOG_TARGETS: stdout
       HOMEPAGE_FILE_IMMICH: /app/secretos/immich
@@ -13,7 +13,7 @@ services:
       HOMEPAGE_FILE_ADGUARD: /app/secretos/adguard
     ports:
       # Todas las IPv4; el origen se limita en DOCKER-USER.
-      - "0.0.0.0:80:3000/tcp"
+      - "0.0.0.0:8880:3000/tcp"
     volumes:
       - ./config:/app/config
       - ./secretos:/app/secretos:ro  # claves de API (700)

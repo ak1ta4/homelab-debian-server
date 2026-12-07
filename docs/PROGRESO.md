@@ -30,6 +30,29 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
 | 8. Docker | Hecho (2026-11-15). Falta la prueba de reinicio |
 | 9. Resto de la base | Hecho (2026-11-15). Termius, resuelto el 2026-11-29 |
 
+### Prueba de reinicio (2026-12-06, con el dueño)
+
+- **Antes:** fuera los núcleos 6.12.107 y 6.12.111 y los restos de la 6.12.113, solo esos 6 paquetes (`autoremove` se llevaba además Python y Samba). Quedan la 6.12.118 y la 6.12.117 de reserva, las dos con el módulo de NVIDIA y en GRUB.
+- **Volvió igual que antes:**
+  - el núcleo;
+  - los 16 contenedores, con su comprobación de salud;
+  - los servicios `homelab-*` y sus temporizadores;
+  - los puertos, UFW y `DOCKER-USER`;
+  - la RTX en reposo.
+
+  Se comparó con `~/homelab-reinicio/estado.sh`.
+- **Falló y se arregló:**
+  - **Moonlight, dos causas:**
+    - Sunshine arrancaba a los 5 s de la sesión automática, antes que la pantalla, y la captura no se recuperaba (ya pasó el 2026-11-23). Ahora espera 15 s.
+    - GNOME apagaba la pantalla a los 15 minutos sin uso, y apagada no se puede capturar (503). Ahora no se apaga nunca, con el brillo al mínimo.
+
+    Comprobado: el dueño conecta. Detalle en la guía del escritorio remoto.
+  - **`clamav-freshclam`:** el servicio `clamav-freshclam-once` arranca al encender y le quita el bloqueo del log. Desactivado también el servicio, no solo el temporizador.
+  - **La sesión del agente** no vuelve sola: hay que relanzarla (Fase 7, ADR 0006).
+- **Cambio pedido por el dueño:** sin pantalla de bloqueo, ni al entrar ni por inactividad (ADR 0006, al final).
+- **Pendiente:** que Moonlight funcione sin tocar nada en el próximo reinicio.
+- **Aviso «Servidor reiniciado»:** `homelab-avisos-arranque` lo mandó a las 21:07, con código 0. Falta que el dueño confirme que le llegó.
+
 ### Paso 2: SSH de emergencia
 
 - OpenSSH 10.0 de Debian 13 con configuración propia en `/etc/ssh/sshd_config.d/10-homelab.conf`: solo el grupo `sshusers`, sin root, `AuthenticationMethods publickey,keyboard-interactive` y sin reenvíos.
@@ -150,7 +173,7 @@ Guía: [`03-acceso-remoto.md`](03-acceso-remoto.md). Decisión: [ADR 0009](decis
 - Incidente: al conectar, Tailscale puso su DNS y el agente se quedó sin conexión (su filtro bloquea `100.64.0.0/10`). Lo corrigió el dueño con `tailscale set --accept-dns=false`.
 - **Comprobado** desde el iPhone con datos: Jellyfin y Moonlight (iPhone emparejado en Sunshine). Por el repetidor de Madrid, 40 ms.
 - Pendiente:
-  - Tailscale en el PC y el iPad.
+  - Tailscale en el iPad. El PC no lo necesita: es un sobremesa y siempre entra por la red de casa (decidido por el dueño el 2026-12-06).
   - La prueba de reinicio.
   - Tailnet Lock, como mejora.
 
@@ -181,13 +204,13 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
 - **5.2** Alertas por correo dedicado y bot de Telegram (avisos y consultas de una lista cerrada). La parte de hablar con una IA va a la Fase 7.
 - **5.3** Nube, **adelantada por el dueño**: Syncthing del PC al servidor, y Samba para el iPhone y el iPad. File Browser se descarta: está archivado desde el 2026-09-01.
 - **5.4** Traer archivos del PC (Wake-on-LAN). **5.5** Obsidian (necesita HTTPS). **5.6** Immich, después de la nube. **5.7** Descargas con ClamAV. **5.8** Auditoría: logwatch, rkhunter y AIDE.
-- **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. Plan por aprobar:
+- **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. **Aplazado (2026-12-05):** el dueño lo revisará a mano. Plan en borrador:
   - **Suricata solo en modo detección (IDS)** en `eno1` y `tailscale0`, con las reglas ET Open, y avisos por el bot de la 5.2. No en modo bloqueo (IPS): un falso positivo cortaría el DNS de la casa o el acceso remoto.
   - **Falco** para los contenedores: avisa de una terminal abierta dentro de un contenedor, de escrituras en rutas del sistema o de conexiones raras. Se valora con su coste: necesita privilegios en el núcleo (eBPF).
   - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
-### 5.2 Avisos, consultas e informe por Telegram (A-E hechas; F y G en curso, 2026-11-30)
+### 5.2 Avisos, consultas e informe por Telegram (A-G instaladas, 2026-11-30)
 
 Guía: [`05-servicios/02-alertas.md`](05-servicios/02-alertas.md). [ADR 0017](decisiones/0017-avisos-por-telegram.md).
 - **A. Bot propio** y grupo `homelab` con el dueño, el bot y @HealthchecksBot. El ID, con [`scripts/telegram-chat-id.sh`](../scripts/telegram-chat-id.sh), que pide el token sin mostrarlo y comprueba cada chat.
@@ -234,7 +257,6 @@ Guías: [`01-panel.md`](05-servicios/01-panel.md), [`01-monitorizacion.md`](05-s
 - Pendiente:
   - Beszel y Dozzle desde el iPhone fuera de casa.
   - La prueba de reinicio.
-  - Alertas de Beszel a Telegram (paso 5.2).
 
 ### Widget de ServerCat en el iPhone (2026-11-18)
 
@@ -274,7 +296,7 @@ Guía: [`05-servicios/03-nube.md`](05-servicios/03-nube.md). Decisión: [ADR 001
 
 Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0012](decisiones/0012-fotos-con-immich.md).
 
-- Immich `v3.4.1` en Docker ([stack](../stacks/immich/README.md)):
+- Immich `v3.4.1` en Docker (`v3.4.2` desde el 2026-11-29) ([stack](../stacks/immich/README.md)):
   - Los cuatro contenedores como `immich`, `cap_drop: ALL` y `no-new-privileges`.
   - Base de datos en el NVMe; lo subido, en `/srv/datos/immich`.
 - Imágenes del PC como biblioteca externa `:ro` (con `group_add` de `syncthing`), sin la carpeta de Manga. IA en la CPU.
@@ -288,11 +310,109 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
   - La biblioteca está escaneada.
   - App en casa sin VPN y fuera por la tailnet.
 - Primer procesado de la IA: carga de 12 a 26 con 12 hilos (a la 01:48 del 2026-11-17). El dueño lo deja con la concurrencia por defecto.
-- A las 02:43, lo que más cargaba era `ffmpeg` (cerca del 970 % de CPU), convirtiendo los vídeos HEVC del iPhone. A las 15:39, carga de 0,1: el procesado ha terminado (las colas, sin mirar).
+- A las 02:43, lo que más cargaba era `ffmpeg` (cerca del 970 % de CPU), convirtiendo los vídeos HEVC del iPhone. A las 15:39, carga de 0,1. El 2026-12-05, las colas, vacías: el procesado ha terminado.
+- **2026-12-05, con el dueño fuera** (lo pidió él):
+  - **Álbumes por carpeta** con immich-folder-album-creator 2.0.3 ([guía, 4.6](05-servicios/06-fotos.md#46-álbumes-por-carpeta)): 8 álbumes con 4.503 fotos, repasados cada hora. La clave de API la generó el servidor sin mostrarla, con permisos mínimos y el permiso expreso del dueño.
+  - **Vídeos con la AMD (VAAPI)** ([4.7](05-servicios/06-fotos.md#47-vídeos-con-la-gráfica-amd)): solo `renderD128`, probado con un vídeo real.
+  - **Pestaña Biblioteca de la app:** el dueño quería quitar Personas, Lugares, En este dispositivo y Recuerdos. En la app 3.4.2 son fijas; no hay ajuste.
 - Pendiente:
-  - Que terminen los trabajos.
   - La prueba de reinicio.
-  - No borrar fotos del iPhone hasta la Fase 6.
+  - No borrar fotos del iPhone hasta la Fase 6 (desde el 2026-12-05 hay copias locales; falta la de fuera de casa).
+
+## Fase 6: copias de seguridad (en curso, desde 2026-12-05)
+
+Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-locales-con-restic.md).
+
+- **Hecho con el dueño fuera de casa** (2026-12-05). Le dio al agente `sudo` temporal hasta el 08-12 a las 23:00, con fecha de caducidad en sudoers, el registro de cada orden y un temporizador que lo quita. Lo aprobaba desde la app. No se tocó SSH, red, firewall, arranque, drivers ni router.
+- **6.1 Copias locales con restic 0.18.0:** cada disco guarda la copia del otro.
+  - `datos` en el nvme: Immich (fotos y volcados de su base de datos) y los archivos del PC;
+  - `sistema` en el disco de datos: configuración de los servicios y del sistema, con las SQLite volcadas en caliente.
+
+  A las 3:00, con 7 diarias, 4 semanales y 12 mensuales. El actualizador y apt esperan si no ha terminado. Avisos, informe y `/copias` en el bot.
+- **6.2 Copia fuera de casa:** el dueño prefiere todo local por ahora. Quizá Google Drive, cifrado antes con restic.
+- **Discos nuevos** (1 TB SSD y quizá 2 TB HDD): el dueño los añadirá. Servirán para las copias o para paridad.
+- **Pendiente del dueño:** guardar la clave de restic en Bitwarden (4.2 de la guía).
+- Sigue la regla: no borrar fotos del iPhone hasta tener una copia fuera de casa.
+
+### 5.9 Detección: Suricata y Wazuh (pasos 1 a 6 hechos, 2026-12-05 y 2026-12-06; afinado en curso)
+
+Guía: [`05-servicios/09-deteccion.md`](05-servicios/09-deteccion.md).
+
+- **Plan aprobado por el dueño** con todas las recomendaciones: Suricata 8 en Docker; Wazuh 4.14 de un solo nodo con la memoria limitada; su agente en el servidor desde su repositorio, con la versión fijada; alertas 30 días; a Telegram solo lo grave; **sin respuesta activa**; AIDE un mes en paralelo con el FIM de Wazuh; sin Falco; el panel en un puerto alto, solo LAN y tailnet.
+- **Paso 1:** Suricata 8.0.8 (imagen de Jason Ish, de OISF; la 7.0 de Debian está en fin de vida) en modo IDS sobre `eno1`, sin root y sin publicar nada. ET Open a diario con recarga en caliente; P2P, Telegram (el bot) y `Ethertype unknown` desactivadas. Graves al momento por Telegram, fila en el informe y en `/seguridad`, y en el actualizador.
+- **Comprobado:** regla propia 9000001 con una petición real (`testmynids.org` ya no sirve); 53.581 reglas, 0 fallidas; recarga en caliente; corre como `homelab-suricata` con unos 450 MB.
+- **Pasos 2 y 3, adelantados a petición del dueño:** Wazuh 4.14.11 de un solo nodo, solo en `127.0.0.1:8443`, con contraseñas propias, sin usuarios de demostración ni respuesta activa. El agente 4.14.11 en el servidor, desde el repositorio de Wazuh, retenido y con el repositorio desactivado. Lee Suricata, el journal y dpkg, y trae FIM, CIS de Debian 13 y vulnerabilidades.
+- **Comprobado:** un SSH falso, la regla 9000001 y un archivo nuevo en `/etc` llegan al indexer. La contraseña de serie no entra.
+- **Memoria:** sin procesos muertos, pero la swap pasó de 0,5 a 4,3 GB, porque el arranque coincidió con el primer análisis del antivirus. A vigilar. La noche del 2026-12-06, con el análisis completo de las 4:30: la swap subió de 2,0 a 5,0 GB y quedó en 3,8 GB al acabar, con al menos 5,4 GB disponibles siempre y sin procesos cerrados. Falta verla con Immich trabajando.
+- **Paso 4 (2026-12-06):** ClamAV en Wazuh sin `clamd`. `antivirus.py` escribe una línea JSON por evento en `detecciones.json`, que lee el agente, y hay reglas propias en el manager: 100202 (detección, nivel 12), 100201 (análisis terminado) y 100203 (fallo).
+- **Comprobado:** el EICAR de la prueba llega al indexer como regla 100202, y `wazuh-logtest` da las otras dos. El instalador de Wazuh comprueba ahora que las reglas propias están cargadas.
+- **Paso 6 (2026-12-06):** retención de 30 días con ISM, resumen cada 15 minutos con la fila **Detección (Wazuh)** en el informe y en `/seguridad`, avisos si el agente se desconecta o el indexer no responde, y aviso de versión nueva de Wazuh ("a mano"). Las copias ya cubrían `/srv/wazuh`. [ADR 0022](decisiones/0022-deteccion-con-suricata-y-wazuh.md).
+- **Comprobado:** los ocho `BIEN` del instalador; la vista previa del informe da la fila con la nota CIS (45 %) y el agente conectado.
+- **Afinado de Suricata, primera pasada (2026-12-06):** fuera lo que hace el propio servidor (DNS cifrado de AdGuard, STUN de Tailscale, apt) y Discord y Spotify. Quedan las consultas de IP externa, Mega y los dominios raros, para revisarlos en una semana.
+- **Panel en la LAN y la tailnet (2026-12-06, con el dueño en casa):** `https://homelab.home.arpa:8443`, limitado en `DOCKER-USER` con `homelab-wazuh-lan.service`, y en Homepage (grupo Seguridad). `instalar.sh` comprueba ahora que solo el 8443 sale de `127.0.0.1` y que su regla está puesta. Script `cambiar-clave-admin.sh` para la contraseña de `admin` (el panel no deja: es un usuario reservado).
+- **Paso 5, Telegram (2026-12-06, autorizado por el dueño antes de irse a dormir):** el resumen de Wazuh pasa a cada 5 minutos y deja en tandas las alertas de nivel 12 o más que no había visto (por su identificador en el indexer). El avisador manda cada tanda una vez y la reintenta si Telegram falla. Sin el agente 000 ni el antivirus, que ya avisa solo. El token no entra en Wazuh. `AVISOS_SILENCIO=1` manda sin sonido, para pruebas de noche.
+- **Comprobado:** una alerta real de prueba (`runuser -u nobody -- true`, regla 40101) llega al indexer en 5 s. La pasada siguiente da una tanda, el avisador la manda en silencio (código 0) y en la siguiente no la repite. La primera pasada solo tomó nota de las 15 graves que ya había.
+- **Tarjeta de red (2026-12-06):** no hace falta tocarla. Suricata desactiva GRO al arrancar y lo devuelve al parar (comprobado con `ethtool`, parándolo y arrancándolo). LRO no existe en esta Realtek. 0 paquetes perdidos.
+- **Las alertas graves del 2026-12-06 de madrugada eran del agente:** la prueba `runuser -u nobody` del instalador del panel (9, regla 40101; ahora usa `setpriv`), Pillow (6, ya quitado) y el EICAR (1).
+- **Siguiente:**
+  - la revisión de la semana de afinado (hacia el 2026-12-12).
+
+  Con el dueño: nada más de Tailscale para la 5.9 (`tcp:8443` ya está).
+- **Idea del dueño para más adelante:** usar el servidor como firewall o router de la casa, para que Suricata vea todos los equipos.
+
+### Snapshots y salud de los discos (hecho, 2026-12-05)
+
+Guía: [`01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md`](01-base-y-endurecimiento/10-snapshots-y-salud-de-discos.md).
+
+- **Snapshots** con btrbk 0.32.6, cada hora y solo si hay cambios, en `/srv/datos/snapshots` (solo root). `archivos`: todos los de 48 h y uno por día 14 días, por semana 8 y por mes 6. `Videos`: el último y uno por día 7 días.
+- **Salud** con smartmontools 7.4, cada hora. El externo, por USB con `-d sntasmedia`. `smartd` desactivado (avisa por correo).
+- Avisos por errores, desgaste, reserva, temperatura o si se paran; filas en el informe y en `/disco`.
+- **Comprobado:** un archivo recuperado de un snapshot tiene la misma huella; los snapshots son de solo lectura; sin cambios no se crea otro; un disco simulado con errores a 72 °C da su aviso. Los dos discos, sanos (1 % y 0 % de desgaste).
+
+### 5.7 Antivirus con ClamAV (hecho, 2026-12-05)
+
+Guía: [`05-servicios/07-antivirus.md`](05-servicios/07-antivirus.md).
+
+- ClamAV 1.4.6 de Debian, sin el demonio, a las 4:30: lo cambiado en 50 h y todo los domingos. Archivos del PC, Immich y descargas.
+- Root con una sola capacidad (leer), en solo lectura y sin red. No borra nada: avisa al momento. Filas en el informe y en `/seguridad`, y aviso si las firmas tienen más de 3 días.
+- **Comprobado:** detecta EICAR con la misma protección que la unidad. Primer análisis completo: 14.790 archivos en 68 min, nada encontrado y sin errores.
+- **2026-12-06:**
+  - Fuera `clamav-freshclam-once.timer`. Debian 13 lo activa además del demonio, y su pasada de las 00:59 chocó con él y dio «Servicio fallido». Las firmas siguen al día con el demonio, que mira cada hora.
+  - Análisis completo de las 4:30: 14.819 archivos en una hora, nada encontrado y 0 errores.
+
+### 5.8 Auditoría: integridad con AIDE (hecho, 2026-12-05)
+
+Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020](decisiones/0020-integridad-con-aide.md).
+
+- AIDE 0.19.1 de Debian, a las 8:30. Vigila `/boot`, `/etc`, `/usr`, `/opt/homelab`, cron y las claves de acceso de cada cuenta.
+- Separa los cambios de apt y del repositorio de los demás. Los críticos (claves, TOTP, sudo, cuentas, SSH, PAM) avisan al momento; los demás, en el informe. Línea "Integridad" en el informe y en `/seguridad`.
+- rkhunter y logwatch, descartados.
+- **Comprobado:** cambios a propósito en `/etc/homelab` (otros) y en `/root/.ssh` (crítico); un archivo sin commit en `/opt/homelab` (otros); un cambio crítico simulado da el aviso grave, sin enviarlo.
+- Pendiente: la primera comprobación con actualizaciones de apt de por medio.
+
+### 5.10 Catálogo y descargas para Jellyfin (en pausa desde 2026-12-06)
+
+Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 0021](decisiones/0021-catalogo-y-descargas.md). Plan de viabilidad del 2026-12-01, aprobado por el dueño (sin VPN, sin puertos, después de las copias).
+
+- **En pausa (2026-12-06):** el dueño quiere replantearlo. Quitados los cuatro contenedores, su red y sus imágenes, y el grupo Descargas de Homepage y del panel. La configuración sigue en `/srv/multimedia`; qué se guardó y cómo retomarlo, en el [README del stack](../stacks/multimedia/README.md#en-pausa).
+- qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 de linuxserver.io, sin root (`multimedia`), sin capacidades y **sin puertos publicados**. qBittorrent sin UPnP ni NAT-PMP.
+- Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
+- Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. Los añade él.
+- **Comprobado:** búsqueda en Internet Archive (79 resultados, antes de quitarlo) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
+- **Paneles en la LAN y la tailnet (2026-12-06, con el dueño):** Prowlarr (9696), Radarr (7878) y Sonarr (8989), limitados en `DOCKER-USER` con `homelab-multimedia-lan.service`, y en Homepage (grupo Descargas). **Comprobado:** desde una IP de fuera de la LAN se descartan; desde el servidor responden. Falta que el dueño cree su usuario en cada uno la primera vez.
+- **Pendiente, con el dueño:** Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
+
+### 5.11 Panel propio (instalado, 2026-12-06)
+
+Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [ADR 0023](decisiones/0023-panel-propio.md). Pedido y aprobado por el dueño: estilo desmodus.co, acciones de contenedores y tareas con TOTP al entrar, y el 8800 hasta pasarlo al 443 (hecho el 2026-12-06, con el 80 redirigiendo).
+
+- `https://homelab.home.arpa` (en el 8800 hasta el 2026-12-06), solo para la LAN y la tailnet (UFW). Servicio del sistema, como `panel`, con Starlette y Uvicorn de Debian, y un ayudante root con cinco verbos fijos por socket Unix.
+- Secciones 00 a 07: estado y avisos, accesos a cada servicio, rendimiento (1 h, 24 h, 7 d y 30 d, elegido en su cabecera), temperaturas (también la RTX 3050 sin despertarla, SMART, ventiladores y batería), contenedores con reiniciar, parar y arrancar, tareas con «ejecutar ahora», seguridad y copias. Orden pedido por el dueño el 2026-12-06: los accesos arriba y el periodo junto a las gráficas.
+- El QR del TOTP lo dibuja `qrencode`. `python3-qrcode` arrastraba Pillow, con CVE sin arreglo en Debian, y se quitó (2026-12-06). El instalador va sin paquetes recomendados.
+- **Comprobado:** las 12 pruebas de `instalar.sh`. Con una copia de prueba y un usuario desechable: entrada (contraseña mala, sin Origin, código repetido), acciones de verdad (Dozzle reiniciado, resumen de Suricata) y rechazos (contenedor inexistente, `../`, tarea fuera de la lista, sin cabecera). Capturas a 1440 y 390 px.
+- **Hecho con el dueño:** entra con su usuario desde el PC y el iPhone. En el iPhone, la barra de arriba llega bajo la hora y la isla (`viewport-fit=cover` y márgenes `safe-area`), sin la franja por la que se veía pasar la página.
+- **Al 443 (2026-12-06, el dueño lo dio por bueno y pidió todo por HTTPS):** `https://homelab.home.arpa`, sin puerto. El 80 solo redirige a él, Homepage queda de respaldo en el 8880 y se quitaron las reglas sin uso: las del 8800 y `homelab-multimedia-lan.service` (catálogo en pausa). Las 14 pruebas de `instalar.sh` bien, y por la IP de la LAN y la de la tailnet: el panel da 200, el 80 un 308 al panel y Homepage 200.
+- **Comprobado por el dueño (2026-12-06):** `tcp:443` y `tcp:8880` en la política de Tailscale; el panel abre desde el PC y desde el iPhone con datos móviles y Tailscale.
 
 ## Mantenimiento
 
@@ -313,7 +433,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Tailnet Lock** ([Fase 3, 4.6](03-acceso-remoto.md#46-tailnet-lock)): firmantes, el servidor y el iPhone. Los 10 códigos de desactivación, sin enviar al soporte, en Bitwarden y en papel. **Comprobado:** `ENABLED`, el servidor firmado y el iPhone conecta.
 - **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
-- **Coordinación entre agentes** (2026-12-05, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
+- **Coordinación entre agentes** (2026-12-05, [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
   - `main` sin protección de rama en GitHub, por decisión del dueño (2026-12-05): solo escriben su cuenta y la clave de despliegue del servidor, y no autorizará a nadie más. Así el servidor sigue subiendo directo con `git am`. Si se vuelve a plantear, las reglas sin efecto en el flujo serían bloquear los force push y el borrado de `main`.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
@@ -343,7 +463,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - **PC: IA local y Kali** (agente del PC, 2026-12-05). Sin prisa: después de lo que esté en curso en el servidor. En orden:
   1. Revisar y fusionar el PR #1 en GitHub; después, `git pull` en `/opt/homelab`.
-  2. Contraseña única y segunda verificación en la cuenta de Claude (por Remote Control en el servidor, [ADR 0019](decisiones/0019-coordinacion-entre-agentes.md)).
+  2. Contraseña única y segunda verificación en la cuenta de Claude (por Remote Control en el servidor, [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)).
   3. Decidir los puntos abiertos de la [idea](ideas/ia-local-y-kali-en-el-pc.md#8-pendiente-de-decidir): modo IA en Windows, dónde va el almacén de modelos, si la IA del PC sirve a la Fase 7, qué hacer con el PC secundario y el primer harness.
   4. Montarlo en el orden de la [idea](ideas/ia-local-y-kali-en-el-pc.md#9-orden-propuesto): Kali en el SSD, llama.cpp, WSL2, modo IA, almacén y harness.
 - Sesión en persona:

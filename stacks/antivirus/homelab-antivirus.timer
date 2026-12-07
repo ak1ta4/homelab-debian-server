@@ -1,0 +1,10 @@
+# Homelab: antivirus cada noche a las 4:30 (lo cambiado); los domingos, todo.
+[Unit]
+Description=Homelab: antivirus a las 4:30
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

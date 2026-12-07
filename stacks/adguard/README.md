@@ -1,6 +1,6 @@
 # AdGuard Home: DNS con bloqueo de anuncios
 
-> **Versión usada:** imagen `adguard/adguardhome:v1.0.0`, fijada por digest. Docker Engine 29.10.1, Compose 5.8.1.
+> **Versión usada:** imagen `adguard/adguardhome:v1.0.1`, fijada por digest (la puso el actualizador el 2026-12-06; antes, `v1.0.0`). Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 4](../../docs/04-dns.md). Aquí, solo los archivos del stack.
 

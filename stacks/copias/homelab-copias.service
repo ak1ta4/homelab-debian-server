@@ -1,0 +1,34 @@
+# Homelab: copias de seguridad locales con restic (Fase 6.1). Root, porque lee
+# todo; sin red y sin poder escribir fuera de los repositorios y de su estado.
+# La clave de restic, en /etc/homelab/copias/clave (root, 600).
+[Unit]
+Description=Homelab: copias de seguridad locales
+RequiresMountsFor=/srv/datos /var/backups
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-copias/copias.py
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=idle
+StateDirectory=homelab-copias
+StateDirectoryMode=0755
+CacheDirectory=homelab-copias
+UMask=0077
+ReadWritePaths=/var/backups/restic /srv/datos/copias
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native

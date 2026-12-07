@@ -1,0 +1,34 @@
+# Homelab: Suricata en modo IDS (solo mira, no bloquea). Fase 5.9.
+# Imagen de Jason Ish (desarrollador principal de Suricata en OISF), fijada por
+# digest. Ve eno1 con la red del servidor; no publica nada.
+# Se instala en /srv/suricata/compose.yaml (instalar.sh).
+name: suricata
+
+services:
+  suricata:
+    image: docker.io/jasonish/suricata:8.0.8@sha256:d5a3a1785299ab40918d465e54fedf8e3afeeedba76bb64b0cc74dbc20bda2c3
+    container_name: suricata
+    restart: unless-stopped
+    network_mode: host
+    # El entrypoint ajusta el usuario suricata a PUID/PGID, da sus carpetas y
+    # arranca Suricata, que suelta root y se queda con lo justo para capturar.
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE, CHOWN, FOWNER, DAC_OVERRIDE, SETUID, SETGID, SETPCAP]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PUID: "${SURICATA_UID}"
+      PGID: "${SURICATA_GID}"
+      TZ: Europe/Madrid
+    # HOME_NET: el de la imagen (las tres redes privadas, Docker incluido). La
+    # tailnet no hace falta: en eno1 su tráfico va cifrado. Si un día se escucha
+    # tailscale0, habrá que añadir 100.64.0.0/10.
+    command: ["--af-packet", "--include", "/etc/suricata-homelab/homelab.yaml",
+              "--set", "detect.profile=low", "--set", "stats.enabled=no"]
+    volumes:
+      - /srv/suricata/etc:/etc/suricata
+      - /srv/suricata/lib:/var/lib/suricata
+      - /srv/suricata/log:/var/log/suricata
+      # homelab.yaml (cambios sobre la configuración) y homelab.rules (reglas propias).
+      - /srv/suricata/homelab:/etc/suricata-homelab:ro
+    mem_limit: 1g
+    cpus: 2

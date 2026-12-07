@@ -1,0 +1,11 @@
+# Homelab: registros de Suricata. copytruncate: Suricata sigue escribiendo en
+# el mismo archivo, sin reabrirlo. Se instala en /etc/logrotate.d/homelab-suricata.
+/srv/suricata/log/*.json /srv/suricata/log/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    copytruncate
+    missingok
+    notifempty
+}

@@ -1,4 +1,4 @@
-# Homelab: Immich v3.4.1. Basado en el docker-compose.yml de la versión y en
+# Homelab: Immich v3.4.2. Basado en el docker-compose.yml de la versión y en
 # docker-compose.rootless.yml. Los valores de este equipo están en .env.
 name: immich
 
@@ -17,6 +17,11 @@ services:
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
     group_add:
       - "${SYNCTHING_GID}"  # para leer las fotos del PC
+      - "${RENDER_GID}"  # para usar la gráfica AMD
+    devices:
+      # Solo la AMD (la de Sunshine), para convertir vídeos con VAAPI. La NVIDIA
+      # (renderD129) no se toca. Lo activa aceleracion.sh.
+      - /dev/dri/renderD128:/dev/dri/renderD128
     volumes:
       - ${UPLOAD_LOCATION}:/data
       - /etc/localtime:/etc/localtime:ro
@@ -72,6 +77,37 @@ services:
     shm_size: 128mb
     healthcheck:
       disable: false
+
+  # Álbumes por carpeta: un álbum por cada carpeta de la biblioteca del PC (y
+  # por cada subcarpeta). Solo usa la API de Immich, con una clave de permisos
+  # mínimos (leer fotos y crear álbumes); no ve los archivos. Lo instala
+  # albumes.sh.
+  albumes:
+    <<: *endurecido
+    container_name: immich_albumes
+    image: docker.io/salvoxia/immich-folder-album-creator:2.0.3@sha256:0bcb08e37a5de9bf2a2d7c1b1b6898351cd4a244306983e1d8126777dc34e789
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      API_URL: http://immich-server:2283/api/
+      API_KEY_FILE: /run/secrets/immich_albumes
+      ROOT_PATH: /mnt/pc-imagenes  # la ruta como la ve immich-server
+      ALBUM_LEVELS: "1,2"
+      ALBUM_SEPARATOR: " - "
+      IGNORE: ".stfolder/**:ui/**"
+      CRON_EXPRESSION: "20 * * * *"  # cada hora; solo mira fotos sin álbum
+      LOG_LEVEL: INFO
+    secrets:
+      - immich_albumes
+    depends_on:
+      - immich-server
+
+secrets:
+  immich_albumes:
+    file: ./albumes.clave  # de immich, 400; la crea albumes.sh
 
 networks:
   panel:

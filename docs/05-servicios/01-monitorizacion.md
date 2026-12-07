@@ -1,6 +1,6 @@
 # Fase 5, paso 1: monitorización con Beszel y Dozzle
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.9.3, Compose 5.7.1, Beszel `0.21.2` (hub y agente), Dozzle `v11.4.3`, `tecnativa/docker-socket-proxy` (`lts`, fijado por digest).
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, Beszel `0.21.2` (hub y agente), Dozzle `v11.6.0`, `tecnativa/docker-socket-proxy` (`lts`, fijado por digest).
 
 ## 1. Qué vamos a hacer y por qué
 

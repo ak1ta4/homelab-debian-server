@@ -37,6 +37,14 @@
 | Jellyfin | `compose.yaml` (`12.4`) | `config/` | `/health` dice `Healthy` | 20 min |
 | AdGuard | `compose.yaml` (con digest) | `conf/` y `work/` | resuelve `example.com` y HTTP en `:3000` | 3 min |
 | Immich | `IMMICH_VERSION` en `.env` | la carpeta de Postgres | `/api/server/ping` dice `pong` | 15 min |
+| Álbumes de Immich (desde el 2026-12-05) | `compose.yaml` de Immich (con digest) | ninguno | Immich sigue diciendo `pong` | 2 min |
+| qBittorrent (del 2026-12-05; en pausa desde el 2026-12-06, se lo salta) | `compose.yaml` de multimedia (con digest) | `qbittorrent/` | `/api/v2/app/version` por su IP interna | 3 min |
+| Prowlarr, Radarr y Sonarr (del 2026-12-05; en pausa desde el 2026-12-06, se los salta) | `compose.yaml` de multimedia (con digest) | su carpeta | `/ping` dice `OK`, por su IP interna | 5 min |
+
+**Varias entradas en un mismo compose** (2026-12-05):
+- cada entrada dice su carpeta (`carpeta`) y qué contenedores para y arranca (`servicios`). Así, actualizar los álbumes no para Immich, y cada pieza de multimedia va por separado;
+- las que no publican puertos se prueban por la IP interna del contenedor (`{ip:radarr}`);
+- la versión sale del proyecto (Radarr, Sonarr, Prowlarr, qBittorrent) y la imagen, de linuxserver.io con la etiqueta `X.Y.Z`. qBittorrent publica `release-X.Y.Z`: se quita el prefijo.
 
 Además, todos los contenedores del servicio tienen que estar en marcha y, si tienen comprobación de salud, `healthy`. Vale cualquier respuesta HTTP por debajo de 500: una página de acceso también demuestra que el servicio está vivo. A los 5 minutos se repite todo y se mira que ningún contenedor se haya reiniciado.
 
@@ -85,7 +93,8 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - [ ] En el servidor: `--prueba` con todo `funciona` y el aviso de la vuelta atrás en el grupo (sin ver todavía).
 - [x] En el servidor (2026-11-30): la vuelta atrás con Dozzle. `resultado.json` dice `vuelta-atras`, sin error al volver, y lo que falló queda en `copias/dozzle-fallida-<FECHA>`.
 - [x] Los horarios: `systemd-analyze calendar` da las 6:30, las 7:00 y las 9:00. El manual de systemd confirma que `After=` hace esperar a apt mientras el actualizador (`oneshot`) no haya terminado.
-- [ ] En el servidor: `list-timers` con los horarios nuevos.
+- [x] En el servidor (2026-11-30): `list-timers` da las 6:30, las 7:00 (más el retraso aleatorio) y las 9:00, y `apt-daily-upgrade.service` va `After=homelab-actualizador.service`.
+- **Efecto que no esperaba:** al reiniciar el temporizador de apt, se ejecutó en ese momento (4:49). Con `Persistent=true`, su última ejecución era la del domingo a las 6:04. La siguiente con la hora nueva (domingo a las 7:00) ya había pasado, así que se puso al día. Solo instaló Claude Code y no hizo falta reiniciar. Pasa una vez, al mover la hora más tarde: `actualizar.sh` ya solo reinicia ese temporizador si cambia el horario, y lo avisa.
 - [ ] Una actualización real de madrugada, en el informe de las 9:00.
 
 ## 6. Errores frecuentes
@@ -97,6 +106,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 | "versión grande: a mano" | Cambia la primera cifra | Leer las notas y usar `--forzar` |
 | "no hay espacio para la copia" | Faltan los datos más 5 GB libres en `/` | Liberar espacio |
 | Vuelve atrás cada noche | La versión nueva falla de verdad, o la prueba es demasiado estricta | Mirar `journalctl -u homelab-actualizador` y la carpeta `…-fallida-<FECHA>` |
+| apt se ejecuta justo al instalar o cambiar el horario | `Persistent=true`: la ejecución de la hora nueva ya había pasado y se pone al día | Nada; pasa una vez. Si hay núcleo nuevo, reinicia |
 | El repositorio no coincide con `/srv` | El actualizador cambió la versión | El agente prepara el parche con el resultado |
 
 ## 7. Cómo revertirlo

@@ -31,7 +31,7 @@ Con cinco servicios, cada uno en su IP y su puerto, hace falta una página de in
 
 - Homepage `v2.8.0` como el usuario `homepage`, `cap_drop: ALL`, `no-new-privileges` y **sin socket de Docker**. Si más adelante hace falta, con un proxy de solo lectura.
 - Nombre `homelab.home.arpa` (RFC 8375): dos reescrituras en AdGuard, una con `$client` para `<RED_LAN>` y otra para `100.64.0.0/10`. Amplía el [ADR 0010](0010-dns-de-casa-con-adguard.md).
-- Puerto 80, desde la LAN y la tailnet (`DOCKER-USER` y `"tcp:80"` en la política). Amplía el [ADR 0009](0009-tailscale.md). Con el dominio, pasará detrás de Caddy.
+- Puerto 80 (desde el 2026-12-06, el 8880, de respaldo: el 80 es del [panel propio](0023-panel-propio.md)), desde la LAN y la tailnet (`DOCKER-USER` y `"tcp:80"` en la política). Amplía el [ADR 0009](0009-tailscale.md). Con el dominio, pasará detrás de Caddy.
 - Estilo gruvbox con `custom.css`; el tiempo con Open-Meteo (sin clave), con las coordenadas del pueblo.
 
 ## Consecuencias

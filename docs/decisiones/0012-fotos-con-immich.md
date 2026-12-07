@@ -46,3 +46,8 @@ El dueño quiere una galería con las fotos del PC (ya en el servidor por Syncth
 - Lo subido desde el iPhone solo está en un disco hasta la Fase 6: no se borra del móvil antes.
 - Cada actualización exige revisar el `docker-compose.yml` nuevo (imágenes de la base de datos) y las notas; no se puede volver atrás.
 - Se puede pasar la IA a la NVIDIA más adelante, si el dueño lo pide.
+
+## Actualización (2026-12-05)
+
+- **Vídeos con la AMD (VAAPI)**, a petición del dueño ("aliviar Immich"). Solo `renderD128`; la IA sigue en la CPU y la NVIDIA no se usa.
+- **Álbumes por carpeta** con immich-folder-album-creator, porque Immich no los crea de una biblioteca externa. Usa una clave de API propia con permisos mínimos, generada en el servidor con el permiso expreso del dueño.

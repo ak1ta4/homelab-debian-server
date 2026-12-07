@@ -1,0 +1,11 @@
+# Homelab: salud de los discos cada hora (y al arrancar).
+[Unit]
+Description=Homelab: salud de los discos cada hora
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

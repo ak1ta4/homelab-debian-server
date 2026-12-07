@@ -5,14 +5,24 @@
 ![Compose 5.8.1](https://img.shields.io/badge/Compose-5.8.1-2496ED?logo=docker&logoColor=white)
 ![Tailscale 1.104.7](https://img.shields.io/badge/Tailscale-1.104.7-242424?logo=tailscale&logoColor=white)
 
-![AdGuard Home v1.0.0](https://img.shields.io/badge/AdGuard%20Home-v1.0.0-68BC71?logo=adguard&logoColor=white)
+![AdGuard Home v1.0.1](https://img.shields.io/badge/AdGuard%20Home-v1.0.1-68BC71?logo=adguard&logoColor=white)
 ![Jellyfin 12.4](https://img.shields.io/badge/Jellyfin-12.4-00A4DC?logo=jellyfin&logoColor=white)
 ![Syncthing 2.1.7](https://img.shields.io/badge/Syncthing-2.1.7-0891D1?logo=syncthing&logoColor=white)
 ![Samba 4.22.11](https://img.shields.io/badge/Samba-4.22.11-555555)
 ![Immich v3.4.2](https://img.shields.io/badge/Immich-v3.4.2-4250AF?logo=immich&logoColor=white)
-![Homepage v2.8.0](https://img.shields.io/badge/Homepage-v2.8.0-FE8019)
+![Homepage v2.9.1](https://img.shields.io/badge/Homepage-v2.9.1-FE8019)
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
-![Dozzle v11.5.0](https://img.shields.io/badge/Dozzle-v11.5.0-F59E0B)
+![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
+![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
+![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
+![ClamAV 1.4.6](https://img.shields.io/badge/ClamAV-1.4.6-555555)
+![Suricata 8.0.8](https://img.shields.io/badge/Suricata-8.0.8-EF7D00)
+![Wazuh 4.14.11](https://img.shields.io/badge/Wazuh-4.14.11-3595F9)
+![btrbk 0.32.6](https://img.shields.io/badge/btrbk-0.32.6-555555)
+![smartmontools 7.4](https://img.shields.io/badge/smartmontools-7.4-555555)
+![Starlette 0.46.1](https://img.shields.io/badge/Starlette-0.46.1-555555)
+![Uvicorn 0.32.0](https://img.shields.io/badge/Uvicorn-0.32.0-555555)
+![uPlot 1.6.32](https://img.shields.io/badge/uPlot-1.6.32-555555)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -37,10 +47,12 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | DNS | AdGuard Home para la casa y la tailnet |
 | Archivos | Syncthing del PC al servidor + Samba |
 | Notas | Obsidian con Self-hosted LiveSync (CouchDB, cifrado de extremo a extremo) |
-| Fotos | Immich |
-| Películas y series | Jellyfin |
-| Copias | restic hacia el PC, con `rest-server` en modo `append-only` |
-| Panel | Homepage, Beszel y Dozzle |
+| Fotos | Immich, con álbumes por carpeta y vídeos convertidos con la AMD |
+| Películas y series | Jellyfin. Pedir y descargar (Prowlarr, Radarr, Sonarr y qBittorrent): en pausa, el dueño lo replantea |
+| Copias | restic: cada disco guarda la copia del otro; fuera de casa, pendiente (de solo añadir) |
+| Panel | Panel propio (gráficas, temperaturas, contenedores y acciones de lista cerrada), Homepage, Beszel y Dozzle |
+| Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
+| Integridad y detección | AIDE cada día, ClamAV, Suricata (solo IDS) y Wazuh |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
 | IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
 
@@ -55,7 +67,8 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
    - [Fase 3: acceso desde fuera](docs/03-acceso-remoto.md)
    - [Fase 4: DNS con bloqueo de anuncios](docs/04-dns.md)
    - [Fase 5: servicios](docs/05-servicios/README.md) (en curso)
-   - Las siguientes fases, `docs/06-…` a `docs/08-…`, a medida que se hagan.
+   - [Fase 6: copias de seguridad](docs/06-copias/README.md) (en curso)
+   - Las siguientes fases, `docs/07-…` y `docs/08-…`, a medida que se hagan.
 4. [`docs/decisiones/`](docs/decisiones/README.md): un ADR por decisión, con las alternativas descartadas.
 5. [`docs/guia-securizacion.md`](docs/guia-securizacion.md): qué se aplicó, adaptó o descartó de la guía de referencia.
 6. [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md) y [`docs/entrevista.md`](docs/entrevista.md).

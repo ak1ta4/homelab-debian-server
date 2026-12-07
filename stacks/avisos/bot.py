@@ -39,6 +39,8 @@ ORDENES = {
     "disco": "Espacio de cada disco y errores de btrfs",
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
+    "copias": "La última copia de seguridad de cada disco y cuándo se comprobó",
+    "menu": "Pone los botones con las órdenes en la caja de texto",
     "informe": "El informe diario de las 9:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
 }
@@ -299,6 +301,14 @@ def r_disco(conf):
                       f"libres {gb(libre)} GB")
     errores = [t for k, (t, _) in avisador.problemas(conf).items() if k.startswith("btrfs:")]
     lineas.append("Errores de btrfs: " + ("\n" + avisador.lista(errores) if errores else "ninguno"))
+    lineas.append("Snapshots: " + avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS)))
+    salud = avisador.leer_json(avisador.DISCOS)
+    lineas.append("Salud (SMART): " + avisador.resumen_discos(salud))
+    for d in salud.get("discos", []):
+        if d.get("ok"):
+            lineas.append(f"• {d['nombre']}: {d.get('horas', '?')} h encendido, "
+                          f"{d.get('escrito_tb', '?')} TB escritos, {d.get('errores_medio', 0)} errores, "
+                          f"reserva {d.get('reserva', '?')} %, {d.get('apagados_bruscos', '?')} apagados bruscos")
     return "\n".join(lineas)
 
 
@@ -317,6 +327,13 @@ def r_seguridad(conf):
         lineas.append("Actualizaciones pendientes: ninguna")
     lineas.append("Reinicio pendiente: " + ("sí, se hará entre las 7:00 y las 8:00"
                                            if os.path.exists("/run/reboot-required") else "no"))
+    lineas.append("Integridad (AIDE): " + avisador.resumen_aide(avisador.leer_json(avisador.AIDE)))
+    lineas.append("Antivirus: " + avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS)))
+    su = avisador.leer_json(avisador.SURICATA)
+    lineas.append("Red (Suricata): " + avisador.resumen_suricata(su))
+    for f in su.get("frecuentes", [])[1:5]:
+        lineas.append(f"• {html.escape(f['firma'])}: {f['n']}")
+    lineas.append("Detección (Wazuh): " + avisador.resumen_wazuh(avisador.leer_json(avisador.WAZUH)))
     activos = problemas_activos()
     if activos:
         lineas.append("Problemas activos:\n" + avisador.lista(activos))
@@ -345,6 +362,28 @@ def r_red(conf):
     return "\n".join(lineas)
 
 
+def r_copias(conf):
+    return "<b>Copias de seguridad</b>\n" + "\n".join(avisador.lineas_copias(avisador.leer_copias()))
+
+
+# Teclado fijo con las órdenes. El botón "menú" de la izquierda solo existe en
+# los chats privados; en un grupo, esto es lo más parecido. Cada botón manda su
+# orden, y el bot la recibe aunque tenga el modo privado: es el único bot del grupo.
+TECLADO = {"keyboard": [[{"text": "/estado"}, {"text": "/informe"}],
+                        [{"text": "/rendimiento"}, {"text": "/contenedores"}],
+                        [{"text": "/disco"}, {"text": "/copias"}],
+                        [{"text": "/seguridad"}, {"text": "/red"}],
+                        [{"text": "/ayuda"}]],
+           "is_persistent": True, "resize_keyboard": True,
+           "input_field_placeholder": "Elige una orden"}
+CON_TECLADO = ("menu", "ayuda", "start")
+
+
+def r_menu(conf):
+    return ("Botones listos. Se muestran y se ocultan con el icono de la caja de texto. "
+            "Si desaparecen, escribe /menu.")
+
+
 def r_informe(conf):
     try:
         with open(INFORME) as f:
@@ -360,6 +399,7 @@ def r_ayuda(conf):
             "Escribe una orden, o elígela en el menú <code>/</code>:\n\n"
             + "\n".join(f"/{o}: {d}" for o, d in ORDENES.items())
             + "\n\n<b>Avisos</b>: llegan solos al grupo cuando algo falla y cuando se arregla."
+            "\n<b>Botones</b>: con el icono de la caja de texto; si no están, /menu."
             "\n<b>Informe</b>: cada día a las 9:00 en el grupo, con los problemas por gravedad."
             "\n<b>En el grupo</b>: si una orden no responde, elígela en el menú <code>/</code>,"
             " que le añade el nombre del bot."
@@ -369,6 +409,7 @@ def r_ayuda(conf):
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
               "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "informe": r_informe,
+              "copias": r_copias, "menu": r_menu,
               "ayuda": r_ayuda,
               "start": r_ayuda}
 
@@ -401,9 +442,12 @@ class Telegram:
                   file=sys.stderr)
             return {"ok": False}
 
-    def enviar(self, chat, texto):
-        self.llamar("sendMessage", {"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
-                                    "disable_web_page_preview": True})
+    def enviar(self, chat, texto, teclado=None):
+        datos = {"chat_id": chat, "text": texto[:4000], "parse_mode": "HTML",
+                 "disable_web_page_preview": True}
+        if teclado:
+            datos["reply_markup"] = teclado
+        self.llamar("sendMessage", datos)
 
 
 def escuchar(conf):
@@ -445,7 +489,7 @@ def escuchar(conf):
             recientes = [t for t in recientes if ahora - t < 60] + [ahora]
             if len(recientes) > MAX_POR_MINUTO:
                 continue
-            tg.enviar(chat, responder(conf, orden))
+            tg.enviar(chat, responder(conf, orden), TECLADO if orden in CON_TECLADO else None)
 
 
 def main():

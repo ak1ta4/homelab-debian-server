@@ -1,6 +1,6 @@
 # Dozzle: registros de los contenedores
 
-> **Versión usada:** Dozzle `v11.5.0` y `tecnativa/docker-socket-proxy` (`lts`), los dos fijados por digest. Docker Engine 29.10.1, Compose 5.8.1.
+> **Versión usada:** Dozzle `v11.6.0` (la puso el actualizador el 2026-12-04) y `tecnativa/docker-socket-proxy` (`lts`), los dos fijados por digest. Docker Engine 29.10.1, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 1](../../docs/05-servicios/01-monitorizacion.md). Aquí, solo los archivos.
 

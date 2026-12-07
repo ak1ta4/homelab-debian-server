@@ -1,0 +1,33 @@
+# Homelab: snapshots de btrfs del disco de datos (btrbk), cada hora.
+# Root (los ioctl de btrfs lo piden), sin red y escribiendo solo en la carpeta
+# de snapshots y en su estado.
+[Unit]
+Description=Homelab: snapshots del disco de datos (btrbk)
+RequiresMountsFor=/srv/datos
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-snapshots/snapshots.py
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+StateDirectory=homelab-snapshots
+StateDirectoryMode=0755
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/srv/datos/snapshots
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_FOWNER
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native

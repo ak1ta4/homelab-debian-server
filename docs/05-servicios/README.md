@@ -6,13 +6,15 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 |---|---|---|
 | 0. Dominio y Caddy (HTTPS con DNS-01) | — | Aplazado hasta comprar el dominio |
 | 1. Monitorización y panel (Beszel, Dozzle, Homepage) | [`01-panel.md`](01-panel.md) y [`01-monitorizacion.md`](01-monitorizacion.md); filtros en la [Fase 4](../04-dns.md#48-filtros-de-amenazas) | Hecho. Falta la prueba de reinicio y Beszel y Dozzle desde fuera |
-| 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | A, B y C hechas (bot, Beszel y Healthchecks). D (avisos del sistema) y E (consultas) hechas; F (informe diario) y G ([contenedores que se actualizan solos](02-actualizador.md)) instaladas |
+| 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | Instaladas A-G: bot, Beszel, Healthchecks, avisos del sistema, consultas, informe diario y [contenedores que se actualizan solos](02-actualizador.md). Falta probar que el bot no contesta a otra cuenta |
 | 3. Nube: Syncthing del PC al servidor y Samba | [`03-nube.md`](03-nube.md) | Hecho. Falta la prueba de reinicio |
 | 4. Traer archivos del PC (Wake-on-LAN) | — | Pendiente |
 | 5. Obsidian con LiveSync | — | Pendiente (necesita HTTPS) |
-| 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho. Falta que termine el primer procesado y la prueba de reinicio |
-| 7. Descargas con ClamAV | — | Pendiente |
-| 8. Auditoría: logwatch, rkhunter y AIDE | — | Pendiente |
-| 9. Detección de intrusiones: Suricata (solo IDS) y Falco | — | Pendiente, plan por aprobar |
+| 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho, con álbumes por carpeta y vídeos con la AMD. Falta la prueba de reinicio |
+| 7. Antivirus con ClamAV (archivos del PC, Immich y descargas) | [`07-antivirus.md`](07-antivirus.md) | Hecho |
+| 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |
+| 9. Detección: Suricata (solo IDS) y Wazuh, con ClamAV y AIDE en su panel | [`09-deteccion.md`](09-deteccion.md) | Hecho: Suricata, Wazuh con su agente, ClamAV y AIDE en el panel, retención de 30 días y panel en la LAN y la tailnet. Falta Telegram para Wazuh, con el dueño. Falco, descartado |
+| 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | En pausa (2026-12-06): el dueño lo replantea. Contenedores quitados; su configuración, guardada |
+| 11. Panel propio: gráficas, temperaturas, contenedores, tareas, seguridad y copias, con acciones | [`11-panel-propio.md`](11-panel-propio.md) | Pedido y aprobado por el dueño (2026-12-06). Instalado y probado. Falta que el dueño cree su usuario y, cuando lo dé por bueno, pasarlo al 80 |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

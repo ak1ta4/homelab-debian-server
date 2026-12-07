@@ -1,0 +1,10 @@
+# Homelab: eventos del antivirus para Wazuh (Fase 5.9.4). Pocas líneas al mes.
+/var/lib/homelab-antivirus/detecciones.json {
+    monthly
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

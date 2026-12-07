@@ -1,0 +1,10 @@
+# Homelab: resumen de Wazuh cada 15 minutos (Wazuh tarda en arrancar).
+[Unit]
+Description=Homelab: resumen de Wazuh cada 15 minutos
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
