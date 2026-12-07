@@ -22,7 +22,7 @@ estado() {
   echo "Rutas ofrecidas: $(rutas)"
   echo "Reenvío IPv4: $(cat /proc/sys/net/ipv4/ip_forward)  IPv6: $(cat /proc/sys/net/ipv6/conf/all/forwarding)"
   echo "Servicio del NAT: $(systemctl is-active $unidad 2>/dev/null || true)"
-  iptables -t nat -L POSTROUTING -v -n -x | awk '$3 == "MASQUERADE" && $8 == "100.64.0.0/10" {print "Paquetes que han salido por el servidor: " $1}'
+  iptables -t nat -L POSTROUTING -v -n -x | awk '$3 == "MASQUERADE" && $8 == "100.64.0.0/10" {print "Conexiones que han salido por el servidor desde que se puso la regla: " $1}'
   echo "Equipos usándolo ahora (conexiones abiertas hacia internet, por IP de la tailnet):"
   awk '{s = ""; d = ""
         for (i = 1; i <= NF; i++) {

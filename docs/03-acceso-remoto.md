@@ -214,7 +214,7 @@ Por qué así:
 ```bash
 sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh estado
 ```
-**Resultado:** la IP de la tailnet del dispositivo en "Equipos usándolo ahora", y los paquetes que suben. La IP pública que ven las webs es la misma con y sin nodo de salida, porque los dos caminos salen por el router de casa: no sirve para comprobarlo.
+**Resultado:** la IP de la tailnet del dispositivo en "Equipos usándolo ahora", y las conexiones que han salido por el servidor, que suben. La tabla de NAT solo cuenta el primer paquete de cada conexión. La IP pública que ven las webs es la misma con y sin nodo de salida, porque los dos caminos salen por el router de casa: no sirve para comprobarlo.
 
 **Quitarlo del todo:** `sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh quitar`. Probado el 2026-12-07: no queda ni la regla ni el archivo.
 
@@ -229,7 +229,7 @@ sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh estado
 - [x] Tailnet Lock (4.6): activado, el servidor firmado, las dos claves de confianza y el iPhone sigue conectando (`tailscale ping`) (2026-11-29).
 - [ ] Tras un reinicio: Tailscale conecta solo y Jellyfin arranca. En la sesión en persona.
 - [x] Nodo de salida (4.7): 11 `BIEN`, y quitarlo y volverlo a poner funciona (2026-12-07).
-- [ ] Nodo de salida: un dispositivo lo usa, el servidor lo ve en `estado`, AdGuard sigue viendo su IP de la tailnet y el speedtest da una velocidad aceptable.
+- [x] Nodo de salida con el PC (2026-12-07): el servidor ve sus conexiones hacia internet en `estado`, y AdGuard sigue recibiendo sus consultas con su IP de la tailnet, así que **Use with exit node** funciona. Speedtest: 690 Mb de bajada y 733 de subida, 4 ms de ping. Sin nodo de salida, el dueño medía cerca de 1 Gb en los dos sentidos.
 - [ ] Tras un reinicio: `homelab-nodo-salida.service` activo y la regla de NAT puesta una sola vez.
 
 ## 6. Errores frecuentes

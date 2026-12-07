@@ -179,7 +179,7 @@ Guía: [`03-acceso-remoto.md`](03-acceso-remoto.md). Decisión: [ADR 0009](decis
 
 - **Nodo de salida, dispositivo a dispositivo (2026-12-07, pedido por el dueño):** [guía, 4.7](03-acceso-remoto.md#47-nodo-de-salida-el-tráfico-de-un-dispositivo-por-el-servidor), [ADR 0026](decisiones/0026-nodo-de-salida-por-dispositivo.md).
   - En el servidor, 11 `BIEN`, y quitarlo y volverlo a poner probado. Regla de NAT propia solo hacia `eno1`, porque el NAT de Tailscale sigue apagado por AdGuard. Solo IPv4.
-  - **Falta, el dueño:** aprobarlo en la consola, la regla de `autogroup:internet` y **Use with exit node** en el DNS de AdGuard. Después, un speedtest con y sin.
+  - **Hecho con el dueño (2026-12-07):** aprobado en la consola, la regla de `autogroup:internet` (y `tcp:6984` para Obsidian) y **Use with exit node**. Probado con el PC: el servidor ve su tráfico, AdGuard sigue viendo sus consultas, y el speedtest da 690/733 Mb con 4 ms de ping.
   - **Si se queda:** Suricata también en `tailscale0`, para saber de qué dispositivo es cada alerta.
 
 ## Fase 4: DNS con AdGuard (2026-11-15 y 2026-11-16)
