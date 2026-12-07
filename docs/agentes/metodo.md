@@ -14,6 +14,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 | Marcadores de datos de la casa | [`docs/glosario.md`](../glosario.md) |
 | Configuración de cada servicio, igual que en el servidor | `stacks/<servicio>/` |
 | La segunda IA: instalarla y sus límites | [`antigravity.md`](antigravity.md) |
+| Hablar con las IAs desde el PC por SSH (menú `ia`) | [`acceso-por-ssh.md`](acceso-por-ssh.md) |
 | Valores reales de la casa (IP, usuarios, puertos) | `~/privado/casa.md`, fuera del repositorio |
 
 **Antes de proponer algo, busca si ya se decidió** (ADR) **o si ya falló** (lecciones). Muchas ideas razonables ya están descartadas con motivo. Una decisión aceptada no se reabre sin que el dueño lo pida.

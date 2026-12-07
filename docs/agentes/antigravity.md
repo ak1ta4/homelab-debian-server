@@ -89,6 +89,8 @@ cp ~/homelab/.git/hooks/pre-commit ~/homelab-agy/.git/hooks/
 
 ### 4.4 Iniciar sesión (el dueño)
 
+Desde el PC, lo cómodo es `ssh homelab` y `ia agy` ([acceso por SSH](acceso-por-ssh.md)). A mano, en una terminal de `homelab-agent`:
+
 ```bash
 cd ~/homelab-agy
 agy
