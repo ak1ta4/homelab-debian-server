@@ -98,7 +98,7 @@ Crea en Vaultwarden un elemento "Obsidian LiveSync" con:
 - [x] `tailscale serve status` muestra el 6984 "(tailnet only)", sin Funnel (2026-12-07).
 - [ ] La prueba de conexión del plugin pasa desde el PC y desde el iPhone.
 - [ ] Una nota va del iPhone al PC y del PC al iPhone.
-- [ ] La copia de las 3:00 incluye `/srv/obsidian`.
+- [x] La copia de las 3:00 incluye `/srv/obsidian`, la configuración y la contraseña de `/etc/homelab/obsidian` (2026-12-07, instantánea `095b2ded`).
 
 ## 6. Errores frecuentes
 

@@ -87,7 +87,7 @@ Cópiala a mano, guárdala con los códigos de Tailscale y luego, también, en e
 - [x] El panel sigue abriendo por la tailnet en el 443, desde el iPhone (2026-12-07).
 - [x] El PC llega directo por la LAN (`tailscale ping`, 3 ms), no por los servidores de Tailscale (2026-12-07).
 - [ ] Sin Tailscale, la dirección no responde.
-- [ ] La copia de las 3:00 incluye `/srv/vaultwarden` y su base volcada.
+- [x] La copia de las 3:00 incluye `/srv/vaultwarden` y su base volcada (2026-12-07, instantánea `095b2ded`). El volcado pasa `integrity_check` y tiene los 9 elementos, la carpeta y el usuario importados.
 
 ## 6. Errores frecuentes
 
