@@ -433,6 +433,8 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 - **Tailnet Lock** ([Fase 3, 4.6](03-acceso-remoto.md#46-tailnet-lock)): firmantes, el servidor y el iPhone. Los 10 códigos de desactivación, sin enviar al soporte, en Bitwarden y en papel. **Comprobado:** `ENABLED`, el servidor firmado y el iPhone conecta.
 - **Instrucciones comunes para varios agentes** ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)): `AGENTS.md` como fuente única, `CLAUDE.md` que lo importa, y el método explicado en [`docs/agentes/metodo.md`](agentes/metodo.md).
 - **Gestor de contraseñas:** el dueño crea una cuenta de Bitwarden (nube, región EU). Vaultwarden en el servidor, cuando haya copias (Fase 6) y HTTPS (5.0).
+- **Coordinación entre agentes** (2026-12-05, [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
+  - `main` sin protección de rama en GitHub, por decisión del dueño (2026-12-05): solo escriben su cuenta y la clave de despliegue del servidor, y no autorizará a nadie más. Así el servidor sigue subiendo directo con `git am`. Si se vuelve a plantear, las reglas sin efecto en el flujo serían bloquear los force push y el borrado de `main`.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
 
 ## Pendiente de verificar
@@ -459,6 +461,11 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
     - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
+- **PC: IA local y Kali** (agente del PC, 2026-12-05). Sin prisa: después de lo que esté en curso en el servidor. En orden:
+  1. Revisar y fusionar el PR #1 en GitHub; después, `git pull` en `/opt/homelab`.
+  2. Contraseña única y segunda verificación en la cuenta de Claude (por Remote Control en el servidor, [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)).
+  3. Decidir los puntos abiertos de la [idea](ideas/ia-local-y-kali-en-el-pc.md#8-pendiente-de-decidir): modo IA en Windows, dónde va el almacén de modelos, si la IA del PC sirve a la Fase 7, qué hacer con el PC secundario y el primer harness.
+  4. Montarlo en el orden de la [idea](ideas/ia-local-y-kali-en-el-pc.md#9-orden-propuesto): Kali en el SSD, llama.cpp, WSL2, modo IA, almacén y harness.
 - Sesión en persona:
   - Pruebas físicas del paso 4.
   - Arranque con el disco de datos conectado y desconectado.
@@ -474,3 +481,13 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
     4. Aviso por el bot de Telegram si la puerta de enlace deja de responder, mandado desde fuera (Healthchecks.io), porque desde dentro no se podría avisar.
     5. Copia de la configuración de OPNsense en las copias de la Fase 6.
   - Antes de decidir: un ADR con el coste, el consumo, qué pasa con la tele y el wifi del router del operador, y la prueba de vuelta atrás.
+- **Todos los agentes en una ventana con T3 Code** (planteado por el dueño, 2026-12-07). Detalle en [`ideas/t3-code-centralizado.md`](ideas/t3-code-centralizado.md).
+  - Claude Code (suscripción), Antigravity (`agy`, Google AI Pro) y OpenCode con Qwen local, en el PC; y quizá el agente del servidor por el modo SSH de T3.
+  - Sin llamadas entre IAs: T3 es una ventana que maneja el dueño, cada herramienta con su cliente oficial y su cuenta ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md), [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)).
+  - **Lo del servidor lo revisa antes su agente** (SSH sin TOTP para `homelab-agent`, filtro de salida, código de terceros). Alternativa sin tocar nada: Remote Control. Para después del formateo del PC.
+- **IA local y Kali en el PC** (planteado por el dueño, 2026-12-05). Detalle en [`ideas/ia-local-y-kali-en-el-pc.md`](ideas/ia-local-y-kali-en-el-pc.md).
+  - IA local en la RTX 4070 del PC (Qwen4-35B-A3B en Q4 con llama.cpp), usable desde Windows (con un "modo IA" que libera RAM) y desde Kali.
+  - Kali nativo en un SSD aparte (dual boot, sin VM) y el mismo Kali desde Windows con WSL2, compartiendo el `/home`.
+  - Almacén de modelos y adaptadores LoRA en casa (el servidor o el PC secundario), copiados al PC para usarlos.
+  - Harness de agentes para CTF y laboratorios propios, con lista de objetivos y aprobación humana.
+  - Por decidir: si la IA del PC sirve también a la Fase 7, que choca con el filtro de salida del agente ([ADR 0007](decisiones/0007-filtro-de-salida-del-agente.md)).
