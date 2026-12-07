@@ -467,13 +467,36 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 ## Pendiente de verificar
 
 - Las reservas DHCP, en el próximo reinicio de cada equipo.
+- Discos de la base AISENS: la primera pasada programada (2026-12-08, 4:20) y el primer scrub (2027-01-03).
 - Que la regla del router que tapa su SSH sigue en su sitio: en el calendario periódico.
 - Aviso del núcleo en `nvidia-drm` (550.163.01) el 2026-11-14 a las 20:16: `WARNING` en `nv_drm_revoke_modeset_permission`, dos veces seguidas, sin caída. Sin tocar drivers. Se repite al conectar Moonlight (ver Fase 2); solo se investiga si coincide con cortes o cuelgues.
 
 ## Próximo
 
+- **Relevo de Claude Code a Antigravity (2026-12-08, pedido por el dueño).** El dueño pasa el trabajo del homelab a `agy` y deja de usar Claude Code. Lo que solo sabía Claude (su memoria, su página de pendientes de claude.ai y los acuerdos con el agente del PC) está volcado aquí, en el [método](agentes/metodo.md), en las [lecciones](lecciones-aprendidas.md) y en `~/privado/casa.md`. La página de pendientes queda congelada: lo vigente es este archivo. Qué depende de Claude Code y cómo quitarlo sin romper nada: [retirar Claude Code](agentes/retirar-claude-code.md) (nada borrado todavía).
+  - **Primero, en este orden:**
+    1. **2026-12-08, 4:20:** la primera pasada programada de `homelab-externa`. Mirar `/var/lib/homelab-externa/resultado.json` (lo lee cualquiera): `copias.ok` y `replica.ok` a `true`, con la fecha del día. Marcar la verificación de [discos de copia, 3](06-copias/03-discos-de-copia.md#3-verificación).
+    2. **2026-12-08, 22:50:** fin del `sudo` temporal (punto de abajo). Hasta entonces `agy` no trabaja (`AGENTS.md`, Al empezar).
+    3. Después: la primera prueba de `agy` ([antigravity, 4.5](agentes/antigravity.md#45-primera-prueba)) y la del menú `ia` desde el PC ([acceso por SSH, 6](agentes/acceso-por-ssh.md#6-verificación)).
+  - **Ramas sin aplicar en el clon de Claude** (`~/homelab`, que `agy` puede leer porque es el mismo usuario):
+    - `suricata-tailscale0`: un commit, aplica limpio sobre `main` (comprobado con `git apply --check` el 2026-12-08). Para pasarlo: `git -C ~/homelab format-patch -1 suricata-tailscale0 -o /tmp/homelab-parches-agy`. Al aplicarlo, `instalar.sh` de Suricata y repetir el speedtest.
+    - Las demás ramas del clon ya están en `main` (`git cherry`, 2026-12-08). No hay cambios sin commit ni parches pendientes.
+  - **Rama del agente del PC sin fusionar:** `docs/ideas-ia-local-y-kali` (PR #1 en GitHub): coordinación entre agentes, tablón `en-curso.md`, y las ideas de IA local y Kali y de T3 Code. Antes de fusionar:
+    - el ADR de coordinación no puede ser el 0024 (ya es Vaultwarden): el siguiente libre es el **0027**; cambiar sus enlaces y la fila de la 0016 en el README de decisiones ("matizada por la 0019");
+    - rebasar sobre `main` en vez de fusionar, y al resolver `AGENTS.md` y `metodo.md`, 9, conservar las reglas de los dos lados;
+    - el agente del PC se formateó con el PC (2026-12-07): esa rama la retoma el dueño o `agy`.
+  - **Revisión de T3 Code hecha por Claude (2026-12-07), para cuando se monte:**
+    - Recomendado: T3 solo en el PC; el homelab, por SSH con el menú `ia` (o Remote Control mientras exista Claude).
+    - Condiciones: Anthropic permite su suscripción con "the unmodified Claude Code binary", pero no que terceros ofrezcan el inicio de sesión de claude.ai sobre el Agent SDK, que es lo que maneja T3. Google documenta `agy acp` para editores, sin nombrar T3. Leer las vigentes antes de decidir.
+    - Permisos: T3 crea los hilos en "Full access"; poner **"Supervised"** por defecto antes del primer hilo.
+    - Servidor: no abrir SSH sin TOTP para `homelab-agent`; el reenvío de puerto de T3 choca con el filtro de salida (`lo` rechazado); la parte de servidor de T3 se baja sola a `~/.t3/runtime`, sin versión fijada. No importar conversaciones con herramientas de terceros.
+  - **Pendientes que solo estaban en la página de claude.ai** (los demás ya están en este archivo):
+    - Guardar la contraseña del panel de Wazuh en Vaultwarden (el dueño; usuario `admin`, se ve con `sudo grep WAZUH_INDEXER_PASSWORD /srv/wazuh/.env`).
+    - **Escritorio remoto de GNOME (FreeRDP):** suma unas 140 vulnerabilidades graves, pero no está en marcha y nada escucha. Quitarlo arrastraría los paquetes base de GNOME (simulado el 2026-12-06). Propuesta: dejarlo; falta el sí del dueño.
+    - Tailscale en el iPad: con Tailnet Lock saldrá "Locked out" y hay que firmarlo desde el servidor (`tailscale lock sign`, como el PC).
+  - **Syncthing tras el formateo (comprobado el 2026-12-07 a las 23:05):** el PC volvió a conectar y sincroniza, sin borrados ni versiones nuevas en el servidor y sin errores. Se presenta con **el mismo ID de dispositivo** que antes: se restauraron sus claves. Falta que el dueño compruebe en el PC que las tres carpetas son "Enviar solamente".
 - **Fase 5.2, lo que queda por probar:** que el bot no contesta a otra cuenta de Telegram. El aviso "Servidor reiniciado" llegó (2026-12-06).
-- **GPU para contenedores (preparado, sin ejecutar):** script con `nvidia-container-toolkit-base` 1.20.2-1 y CDI. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
+- **GPU para contenedores (preparado, sin ejecutar):** [`stacks/gpu/nvidia-cdi.sh`](../stacks/gpu/nvidia-cdi.sh) (deshacer: `nvidia-cdi-revertir.sh`), con `nvidia-container-toolkit-base` 1.20.2-1 y CDI, preparado el 2026-11-29. Antes de ejecutarlo, comprobar la versión vigente en la documentación de NVIDIA y la huella de su llave. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
 - **Fase 7, en el futuro:**
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
   - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
@@ -498,7 +521,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
   - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md).
   - **Lista de popups en AdGuard** (AdGuard DNS Popup Hosts) y **bloqueo de IPs maliciosas** (Spamhaus DROP) en el tráfico del nodo de salida: propuestos, sin preparar.
-- **Obsidian (el dueño):** `tcp:6984` en la política de Tailscale, la contraseña en Vaultwarden y el plugin en cada equipo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
+- **Obsidian (el dueño):** `tcp:6984` ya está en la política de Tailscale (2026-12-07). Faltan la contraseña en Vaultwarden y el plugin en cada equipo; el PC formateado entra como equipo nuevo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:
   - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).
   - Arranque con el disco de datos conectado y desconectado.

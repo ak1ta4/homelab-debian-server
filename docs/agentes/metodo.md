@@ -14,6 +14,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 | Marcadores de datos de la casa | [`docs/glosario.md`](../glosario.md) |
 | Configuración de cada servicio, igual que en el servidor | `stacks/<servicio>/` |
 | La segunda IA: instalarla y sus límites | [`antigravity.md`](antigravity.md) |
+| Qué depende de Claude Code y cómo quitarlo | [`retirar-claude-code.md`](retirar-claude-code.md) |
 | Hablar con las IAs desde el PC por SSH (menú `ia`) | [`acceso-por-ssh.md`](acceso-por-ssh.md) |
 | Valores reales de la casa (IP, usuarios, puertos) | `~/privado/casa.md`, fuera del repositorio |
 
@@ -48,6 +49,8 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 - **Explica para qué sirve una prueba** antes de pedirla.
 - Cuando algo falla y se enfada, **no des varias hipótesis seguidas**. Mide primero desde el servidor y da una sola prueba decisiva. Si dice "funcionaba hace un rato, has tocado algo", comprueba qué cambió de verdad (por ejemplo, `find /etc -newermt`) y dilo con datos.
 - No aceptes "soluciones" que empeoren lo que quiere (transcodificar, cablear la tele): busca la que lo mantenga.
+- **No quiere aprobar orden a orden lo trivial** (2026-12-05: "solo las cosas de extrema importancia"). Agrupa el trabajo en pocos pasos y pregunta solo lo de la lista de confirmación expresa de `AGENTS.md` y las decisiones que son suyas. Con `agy`, cada orden de shell pide aprobación por diseño ([antigravity, 2](antigravity.md#2-antes-de-empezar-dónde-están-los-límites-de-verdad)): en vez de muchas órdenes sueltas, un script revisable por tarea y una sola aprobación.
+- **Decidido por el dueño, no lo vuelvas a proponer:** comprar hardware (2026-12-07), el dominio propio (aparcado), la tapa cerrada (sin ella no hay escritorio remoto), la copia fuera de casa (riesgo físico aceptado), la pantalla de bloqueo y el apagado de pantalla. Se pueden mencionar como límite, sin insistir.
 - Ejecuta lo que necesita root en otra ventana y pega la salida. A veces no está en casa: entonces solo vale lo que se pueda hacer por SSH sin riesgo de perder el acceso.
 
 ## 4. Cómo se hace un cambio en el servidor
@@ -105,7 +108,8 @@ Cada cambio se documenta en el mismo parche:
    - **Rama desde `origin/main` recién traído**, no desde un `main` local viejo: si no, el rebase choca con lo que ya está aplicado.
    - **gitleaks también bloquea los rangos privados genéricos**, como el bloque entero de 16 bits de las redes de casa, incluso en la documentación. Si un archivo los necesita, se calculan al instalar. Ejemplo: el `HOME_NET` de Suricata, que se toma del `suricata.yaml` de la imagen.
 5. Dar al dueño, en líneas separadas: `cd /opt/homelab`, `git am /tmp/homelab-parches/*.patch` y `git push`. Espera su "hecho, subido" antes de dar otro parche.
-   - Durante el permiso temporal, Claude aplicó los suyos con `sudo -u <USUARIO_ADMIN> git -C /opt/homelab am`. Por eso `/opt/homelab` puede ir por delante de GitHub: el `git push` siempre lo hace el dueño.
+   - Durante el permiso temporal, Claude aplicó los suyos con `sudo -u <USUARIO_ADMIN> git -C /opt/homelab am`. Por eso `/opt/homelab` puede ir por delante de GitHub: el `git push` siempre lo hace el dueño. (Como `homelab-agent`, `git -C /opt/homelab` falla con *dubious ownership*: el repositorio es de otro usuario.)
+   - Después de `git am`, el commit de `main` tiene otro hash que el de la rama, así que `git branch -d` dice que no está fusionada. Comprueba `git diff --quiet <rama> main` y bórrala con `-D`.
 
 ## 8. Secretos y datos de la casa
 
@@ -124,10 +128,10 @@ El dueño quiere contrastar varias IAs ([ADR 0016](../decisiones/0016-instruccio
 - Hasta la Fase 7, todos trabajan como `homelab-agent`, con el mismo filtro de salida y sin `sudo`.
 - **Lo que no ve la otra IA:**
   - la memoria de Claude Code;
-  - la página de pendientes que Claude mantiene para el dueño en claude.ai;
+  - la página de pendientes que Claude mantenía para el dueño en claude.ai;
   - los mensajes entre sesiones de Claude, como los del agente del PC (Agente W11).
 
-  Lo que importe va a `PROGRESO.md`: qué se hizo, cómo se comprobó y qué queda.
+  Lo que importe va a `PROGRESO.md`: qué se hizo, cómo se comprobó y qué queda. **El 2026-12-08, en el relevo a Antigravity,** Claude volcó todo eso al repositorio y a `~/privado/casa.md`; la página de pendientes queda congelada.
 - **Al terminar una sesión,** deja en `PROGRESO.md` lo hecho y lo pendiente, y di qué ramas sin aplicar tienes en tu clon. Así puede seguir cualquiera.
 - **Otros agentes de la casa:** el del PC (Agente W11) trabaja en Windows y se coordina por el dueño o por mensajes. El servidor es zona del agente del servidor, y el PC del suyo.
 

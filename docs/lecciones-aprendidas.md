@@ -260,3 +260,24 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 - **Causa:** `nmcli -g DHCP4.OPTION` junta todas las opciones en **una sola línea**, separadas por `|`. El avisador buscaba una línea que empezara por `domain_name_servers` y no la encontraba nunca, así que el aviso de "el router no reparte AdGuard" no podía saltar. Fallaba en silencio, sin falsas alarmas.
 - **Solución:** `nmcli -t -f DHCP4.OPTION`, que da una opción por línea (`DHCP4.OPTION[5]:domain_name_servers = …`). Probado con un DNS del operador falso.
 - **Lección:** un aviso hay que probarlo **haciéndolo saltar**. Comprobar que no da falsas alarmas no basta. Si no se puede provocar de verdad (aquí rompería el DNS de la casa), se simula la entrada.
+
+## La réplica que habría parado la limpieza de snapshots
+
+- **Síntoma:** ninguno; se vio en la prueba en seco antes de instalar la réplica en la base AISENS (2026-12-07).
+- **Causa:** si el destino de btrbk (`target`) está en la misma configuración que los snapshots de cada hora, con el disco desconectado `btrbk snapshot` sale con código 10 y **no borra los snapshots viejos**. Con la base apagada unos días, el disco de datos se iría llenando.
+- **Solución:** una configuración aparte para la réplica (`/etc/homelab/btrbk-replica.conf`, `snapshot_create no`) que se lanza con `btrbk resume --preserve-snapshots`: solo envía y limpia en el disco de la base.
+- **Lección:** lo que depende de un disco que puede faltar no va mezclado con lo que tiene que correr siempre. Probarlo con el disco desmontado antes de activarlo.
+
+## Un instalador que no llegó a ejecutarse
+
+- **Síntoma:** tras pegar las órdenes para instalar `agy`, `agy: command not found` (2026-12-08).
+- **Causa:** la ruta del script era muy larga y se partió al pegar. Esas líneas no llegaron a la terminal de `homelab-agent`; ningún error lo decía.
+- **Solución:** copiar el script a una ruta corta (`~/agy-install.sh`) y dar cada orden en su propio bloque.
+- **Lección:** al dueño, rutas cortas y una orden por bloque (`AGENTS.md`). Si algo "no existe" después de instalarlo, comprobar primero si la instalación llegó a correr.
+
+## La CLI de Syncthing dentro del contenedor
+
+- **Síntoma:** `syncthing cli` dentro del contenedor falla con *Both --gui-address and --gui-apikey should be specified*.
+- **Causa:** la CLI habla con la API de la interfaz web, que pide la clave de API.
+- **Solución:** comprobar el estado por el registro (`docker logs`), los archivos y `.stversions`, sin leer la clave. Al copiar salidas, ocultar los ID de dispositivo y las IP.
+- **Lección:** para revisar un servicio no hace falta su secreto; casi siempre basta su registro y sus datos.
