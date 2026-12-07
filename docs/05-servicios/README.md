@@ -17,5 +17,6 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 | 10. Catálogo y descargas para Jellyfin (Prowlarr, Radarr, Sonarr y qBittorrent) | [`10-multimedia.md`](10-multimedia.md) | En pausa (2026-12-06): el dueño lo replantea. Contenedores quitados; su configuración, guardada |
 | 11. Panel propio: gráficas, temperaturas, contenedores, tareas, seguridad y copias, con acciones | [`11-panel-propio.md`](11-panel-propio.md) | Pedido y aprobado por el dueño (2026-12-06). Instalado y probado. Falta que el dueño cree su usuario y, cuando lo dé por bueno, pasarlo al 80 |
 | 12. Gestor de contraseñas: Vaultwarden, solo por la tailnet | [`12-vaultwarden.md`](12-vaultwarden.md) | Elegido por el dueño (2026-12-06). Contenedor instalado y probado; falta activar HTTPS en Tailscale, crear la cuenta y pasar el almacén |
+| 13. EDR con Velociraptor (el PC y el servidor, todo en casa) | [`13-edr-velociraptor.md`](13-edr-velociraptor.md) | Plan, sin instalar (2026-12-07). Lo decide el dueño |
 
 **Orden:** el dueño adelantó la nube y después Immich, antes del dominio. La numeración sigue el plan original.

@@ -489,6 +489,10 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Recurso `formateo` creado (2026-12-07, subvolumen aparte, fuera de copias y snapshots). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute.
+- **Decisiones del dueño, preparadas sin aplicar (2026-12-07):**
+  - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
+  - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md).
+  - **Lista de popups en AdGuard** (AdGuard DNS Popup Hosts) y **bloqueo de IPs maliciosas** (Spamhaus DROP) en el tráfico del nodo de salida: propuestos, sin preparar.
 - **Obsidian (el dueño):** `tcp:6984` en la política de Tailscale, la contraseña en Vaultwarden y el plugin en cada equipo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:
   - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).
