@@ -87,6 +87,19 @@ sudo btrfs subvolume snapshot -r /srv/datos/respaldo-pc /srv/datos/snapshots/res
 - No entra en restic ni en las snapshots horarias: es ya la segunda copia.
 - btrbk no la borra, porque no sigue su formato de nombre.
 
+**Comprobado el 2026-12-07:**
+- **Copia 2:** las 32.150 huellas de la lista coinciden con la copia del servidor (80,6 GB; robocopy los cuenta como 75,055 GB porque usa GiB).
+- **Documentos, Imágenes y Vídeos** (fuera de la copia 2): con las mismas huellas, **26.042 de 26.132 archivos son iguales en Syncthing**. De los 90 restantes:
+  - 14 son `desktop.ini` y archivos de control de Syncthing;
+  - 76 archivos de verdad, unos 121 MB, que Syncthing no tiene y **solo están en la copia 1**:
+    - Rocket League (55 de caché, configuración y partidas; la partida también está en la nube de Steam);
+    - el `__pycache__` de `home-dashboard` (19, se regeneran);
+    - una copia de Firefox para restaurar (86 MB);
+    - una repetición de League of Legends (15 MB).
+
+    Si el dueño los quiere en dos sitios, se copian a `formateo\perfil-extra` y se hace otra snapshot.
+- En Syncthing hay 60 archivos más que en la copia 1, de `SteamClips` y `Screenshots`. Son posteriores a la copia y siguen a salvo en el servidor.
+
 ### 5.4 Justo antes de formatear (el agente)
 
 - Syncthing: las tres carpetas **al día** desde el servidor.
@@ -96,9 +109,9 @@ sudo btrfs subvolume snapshot -r /srv/datos/respaldo-pc /srv/datos/snapshots/res
 ### 5.5 Las 7 comprobaciones
 
 - [ ] 1. Inventario revisado por los dos: no queda nada fuera de la lista de copia.
-- [ ] 2. Copia 1 en el disco del PC y copia 2 en el servidor, con `robocopy /L` a 0.
-- [ ] 3. Huellas de la copia 2: todo igual.
-- [ ] 4. Snapshot `respaldo-pc-antes-formateo` hecha.
+- [x] 2. Copia 1 en el disco del PC y copia 2 en el servidor, con `robocopy /L` a 0 (2026-12-07, el agente del PC: 32.150 archivos, 75,055 GB, 0 errores).
+- [x] 3. Huellas de la copia 2: todo igual (2026-12-07: 32.150 iguales, 0 distintos, 0 que falten, 0 que sobren).
+- [x] 4. Snapshot `respaldo-pc-antes-formateo` hecha (2026-12-07 17:27; ni root puede escribir en ella).
 - [ ] 5. Syncthing al día, el PC en pausa y la snapshot `antes-formateo-pc` hecha.
 - [ ] 6. El dueño abre 3 cosas críticas: un proyecto y `.claude\projects` desde la copia del servidor, y `.ssh` desde el USB.
 - [ ] 7. El USB tiene el driver de red, y la contraseña maestra de Bitwarden y las claves de BitLocker están a mano.
@@ -149,5 +162,6 @@ La copia 1, en el disco del PC, la borra el dueño cuando quiera.
 | "No se puede cargar el archivo… la ejecución de scripts está deshabilitada" | Directiva de PowerShell | Usar exactamente `powershell -ExecutionPolicy Bypass -File …` |
 | Error 1219 al abrir el recurso | Ya hay una conexión con otras credenciales | `net use * /delete /y` y repetir |
 | robocopy, error 5 (acceso denegado) en `NTUSER.DAT` | Lo tiene abierto Windows | Normal, no hace falta |
+| `-Fuera` no dejó fuera nada (2026-12-07, causa sin confirmar) | | No pasa nada: al comparar, el agente del servidor ignora esas carpetas |
 | Las huellas no coinciden en archivos de `AppData` | Esa carpeta cambió en la copia 1 después de copiarla al servidor | Repetir el robocopy de esa carpeta y sus huellas |
 | Tras el formateo, `ssh` dice "UNPROTECTED PRIVATE KEY FILE" | Permisos heredados | El `icacls` del paso 7.3 |
