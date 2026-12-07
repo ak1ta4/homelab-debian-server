@@ -98,6 +98,7 @@ Cópiala a mano, guárdala con los códigos de Tailscale y luego, también, en e
 | La web abre pero no deja crear la cuenta | El alta está cerrada | `sudo bash instalar.sh altas`, crearla y volver a cerrarla |
 | Un equipo nuevo sale *Locked out* en la consola | Tailnet Lock: falta firmarlo | `sudo tailscale lock sign nodekey:…` en el servidor |
 | Tras activar Tailscale en el PC, las webs tardan en abrir la primera vez | Fue pasajero el 2026-12-07 (caché de DNS de Windows y un speedtest a la vez); AdGuard respondía en 0,1-4 ms | Si vuelve: prueba A/B con **Use Tailscale DNS settings** apagado y con Tailscale desconectado |
+| En el navegador del propio servidor (por Moonlight), "Problem loading page" | Lo que sale del servidor hacia su propia IP de Tailscale no pasa por `tailscaled`, que es quien atiende el 9443 | Normal: se usa desde los otros equipos de la tailnet |
 | La web avisa de contexto inseguro | Se abrió por `http://` o por la IP | Usar siempre `https://homelab.<NOMBRE_TAILNET>:9443` |
 
 ## 7. Cómo revertirlo
