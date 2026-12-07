@@ -29,6 +29,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0023](0023-panel-propio.md) | Panel propio, con acciones de lista cerrada y un ayudante con root aparte | Aceptada |
 | [0024](0024-vaultwarden-por-tailscale-serve.md) | Vaultwarden en el servidor, solo por la tailnet con Tailscale Serve | Aceptada |
 | [0025](0025-obsidian-con-livesync.md) | Notas de Obsidian con LiveSync y CouchDB, solo por la tailnet | Aceptada |
+| [0026](0026-nodo-de-salida-por-dispositivo.md) | El servidor como nodo de salida de Tailscale, dispositivo a dispositivo | Aceptada, en prueba |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

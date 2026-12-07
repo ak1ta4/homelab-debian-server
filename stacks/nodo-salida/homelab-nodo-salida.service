@@ -1,0 +1,19 @@
+# /etc/systemd/system/homelab-nodo-salida.service
+# Homelab: NAT del nodo de salida de Tailscale. El servidor tiene
+# --snat-subnet-routes=false para que AdGuard y los contenedores vean la IP de
+# cada dispositivo de la tailnet (ADR 0010). Esta regla solo hace NAT a lo que
+# sale de la tailnet hacia el router por eno1, que sin ella no podría volver.
+[Unit]
+Description=Homelab: NAT del nodo de salida de Tailscale (de la tailnet hacia eno1)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/iptables -t nat -D POSTROUTING -s 100.64.0.0/10 -o eno1 -j MASQUERADE
+ExecStart=/usr/sbin/iptables -t nat -A POSTROUTING -s 100.64.0.0/10 -o eno1 -j MASQUERADE
+ExecStop=-/usr/sbin/iptables -t nat -D POSTROUTING -s 100.64.0.0/10 -o eno1 -j MASQUERADE
+
+[Install]
+WantedBy=multi-user.target

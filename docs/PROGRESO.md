@@ -177,6 +177,11 @@ Guía: [`03-acceso-remoto.md`](03-acceso-remoto.md). Decisión: [ADR 0009](decis
   - La prueba de reinicio.
   - Tailnet Lock, como mejora.
 
+- **Nodo de salida, dispositivo a dispositivo (2026-12-07, pedido por el dueño):** [guía, 4.7](03-acceso-remoto.md#47-nodo-de-salida-el-tráfico-de-un-dispositivo-por-el-servidor), [ADR 0026](decisiones/0026-nodo-de-salida-por-dispositivo.md).
+  - En el servidor, 11 `BIEN`, y quitarlo y volverlo a poner probado. Regla de NAT propia solo hacia `eno1`, porque el NAT de Tailscale sigue apagado por AdGuard. Solo IPv4.
+  - **Falta, el dueño:** aprobarlo en la consola, la regla de `autogroup:internet` y **Use with exit node** en el DNS de AdGuard. Después, un speedtest con y sin.
+  - **Si se queda:** Suricata también en `tailscale0`, para saber de qué dispositivo es cada alerta.
+
 ## Fase 4: DNS con AdGuard (2026-11-15 y 2026-11-16)
 
 Guía: [`04-dns.md`](04-dns.md). Decisión: [ADR 0010](decisiones/0010-dns-de-casa-con-adguard.md). Solo AdGuard por decisión del dueño; Caddy, HTTPS y el dominio, aplazados.
@@ -509,3 +514,4 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - más CPU para Suricata, en un portátil que ya llegó a 99 °C.
   - **Sin riesgo para la casa:** probarlo solo con el PC, poniéndole a mano el servidor como puerta de enlace. Si el servidor cae, solo ese equipo vuelve al router.
   - Cambia la red y el DHCP de la casa, así que necesita la confirmación expresa del dueño, una copia de lo que hay y la vuelta atrás probada.
+  - **Elegido en su lugar (2026-12-07):** el nodo de salida de Tailscale, dispositivo a dispositivo ([ADR 0026](decisiones/0026-nodo-de-salida-por-dispositivo.md)). Ver Fase 3.

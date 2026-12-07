@@ -180,6 +180,44 @@ Añadido el 2026-11-29. **En sencillo:** ningún dispositivo entra en la tailnet
 
 **Dispositivo nuevo:** aparece como bloqueado en **Machines**. **Sign node** da el comando `tailscale lock sign nodekey:…`, que se ejecuta con `sudo` en el servidor. También se puede firmar escaneando el QR con el iPhone.
 
+### 4.7 Nodo de salida: el tráfico de un dispositivo, por el servidor
+
+Añadido el 2026-12-07, pedido por el dueño. **En sencillo:** en la app de Tailscale de un dispositivo eliges **Exit node → homelab**, y todo su tráfico de internet pasa por el servidor, donde lo ve Suricata. Al resto de la casa no le cambia nada, y se quita con un toque. Decisión y alternativas: [ADR 0026](decisiones/0026-nodo-de-salida-por-dispositivo.md).
+
+**En el servidor (hecho el 2026-12-07):**
+```bash
+sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh activar
+```
+**Resultado:** 11 `BIEN`, y en avisos "solo los dos esperados". Pone tres cosas:
+- el reenvío IPv4 fijo en `/etc/sysctl.d/99-tailscale.conf`;
+- `homelab-nodo-salida.service`, una regla de NAT solo para lo que sale de la tailnet hacia el router por `eno1`;
+- `tailscale set --advertise-exit-node`.
+
+Por qué así:
+- **El NAT de Tailscale sigue apagado** (`--snat-subnet-routes=false`, 4.7 de la [guía del DNS](04-dns.md)), para que AdGuard vea la IP de cada dispositivo. La regla propia solo cubre lo que sale hacia `eno1`. Tailscale avisa de que el NAT está apagado: es esperado.
+- **Solo IPv4:** el servidor no tiene IPv6 público en casa. Tailscale avisa de que el reenvío IPv6 está apagado: también es esperado. Los dispositivos usan IPv4.
+- **El firewall no cambia:** reenviar sigue cortado por defecto, y solo pasa lo que entra por `tailscale0`, con las reglas de Tailscale.
+
+**En la consola de Tailscale (el dueño):**
+1. **Machines →** el servidor **→ Edit route settings →** marca **Use as exit node**.
+2. **Access controls:** añade esta regla a `grants`, que deja usar el nodo de salida a tus dispositivos:
+   ```json
+   {"src": ["autogroup:member"], "dst": ["autogroup:internet"], "ip": ["*"]}
+   ```
+3. **DNS:** en el nameserver de AdGuard (la IP del servidor en la tailnet), activa **Use with exit node**. Si no, los dispositivos que usen el nodo de salida preguntarían el DNS al servidor, que usa el de Movistar, y **se saltarían AdGuard**.
+
+**En cada dispositivo (el dueño):**
+- **PC:** icono de Tailscale → **Exit node → homelab**, y activa **Allow local network access**, para seguir llegando a la red de casa (Samba, Moonlight).
+- **iPhone o iPad:** en la app de Tailscale, **Exit Node → homelab**. Para quitarlo, **None**.
+
+**Comprobar:**
+```bash
+sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh estado
+```
+**Resultado:** la IP de la tailnet del dispositivo en "Equipos usándolo ahora", y los paquetes que suben. La IP pública que ven las webs es la misma con y sin nodo de salida, porque los dos caminos salen por el router de casa: no sirve para comprobarlo.
+
+**Quitarlo del todo:** `sudo bash /opt/homelab/stacks/nodo-salida/nodo-salida.sh quitar`. Probado el 2026-12-07: no queda ni la regla ni el archivo.
+
 ## 5. Verificación
 
 - [x] El DNS del servidor sigue siendo el de NetworkManager, y Tailscale tiene `CorpDNS: false`.
@@ -190,6 +228,9 @@ Añadido el 2026-11-29. **En sencillo:** ningún dispositivo entra en la tailnet
 - [x] SSH por la tailnet: Termius en el iPhone con datos móviles, con clave y TOTP (2026-11-29, [SSH, 4.14](01-base-y-endurecimiento/02-ssh-de-emergencia.md#414-ssh-desde-el-iphone-con-termius)).
 - [x] Tailnet Lock (4.6): activado, el servidor firmado, las dos claves de confianza y el iPhone sigue conectando (`tailscale ping`) (2026-11-29).
 - [ ] Tras un reinicio: Tailscale conecta solo y Jellyfin arranca. En la sesión en persona.
+- [x] Nodo de salida (4.7): 11 `BIEN`, y quitarlo y volverlo a poner funciona (2026-12-07).
+- [ ] Nodo de salida: un dispositivo lo usa, el servidor lo ve en `estado`, AdGuard sigue viendo su IP de la tailnet y el speedtest da una velocidad aceptable.
+- [ ] Tras un reinicio: `homelab-nodo-salida.service` activo y la regla de NAT puesta una sola vez.
 
 ## 6. Errores frecuentes
 
@@ -200,6 +241,8 @@ Añadido el 2026-11-29. **En sencillo:** ningún dispositivo entra en la tailnet
 | Va lento fuera de casa | Datos móviles por debajo de lo que pide el vídeo, y conexión por repetidor | Bajar la calidad en el cliente |
 | `direct connection not established` | La red móvil no permite conexiones directas | Nada que hacer desde casa; desde otros Wi-Fi suele ir directa |
 | Un dispositivo nuevo no conecta con nadie y sale como bloqueado en **Machines** | Tailnet Lock: falta su firma | **Sign node** y el comando en el servidor (4.6) |
+| Con el nodo de salida, el dispositivo se queda sin internet | El servidor está apagado o reiniciándose, o falta aprobarlo en la consola o la regla de `autogroup:internet` | Quitar el nodo de salida en la app (**None**); revisar 4.7 |
+| Con el nodo de salida, AdGuard deja de ver ese dispositivo | Falta **Use with exit node** en el nameserver | 4.7, paso 3 de la consola |
 | `tailscale netcheck` dice `UDP: false` | Se ejecutó como el agente, cuyo filtro bloquea UDP | Ejecutarlo como `<USUARIO_ADMIN>` |
 
 ## 7. Cómo revertirlo
