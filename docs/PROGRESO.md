@@ -488,7 +488,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - nada automático con suscripciones personales, solo scripts, la IA local o una clave de API;
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
-- **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute.
+- **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Recurso `formateo` creado (2026-12-07, subvolumen aparte, fuera de copias y snapshots). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute.
 - **Obsidian (el dueño):** `tcp:6984` en la política de Tailscale, la contraseña en Vaultwarden y el plugin en cada equipo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:
   - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).

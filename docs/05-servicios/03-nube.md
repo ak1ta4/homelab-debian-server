@@ -9,7 +9,7 @@
 **Técnicamente:**
 - **Syncthing** en Docker en el servidor y el zip oficial en Windows. El PC **envía solamente** y el servidor **recibe solamente**, con versiones escalonadas.
 - Sin relays, sin descubrimiento y sin NAT traversal: el PC llama directamente a `<IP_SERVIDOR>:22000`.
-- **Samba** en el host, con dos carpetas compartidas: `pc` (el espejo, de solo lectura) y `subidas` (lectura y escritura).
+- **Samba** en el host, con dos carpetas compartidas: `pc` (el espejo, de solo lectura) y `subidas` (lectura y escritura). Desde el 2026-12-07 hay una tercera, temporal: `formateo`, para la copia del PC antes de formatearlo ([guía](../06-copias/02-formateo-del-pc.md)).
 
 Decisión y alternativas: [ADR 0011](../decisiones/0011-nube-con-syncthing-y-samba.md).
 

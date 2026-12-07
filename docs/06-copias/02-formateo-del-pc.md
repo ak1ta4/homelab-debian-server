@@ -34,9 +34,14 @@ powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\subidas\formateo-pc\in
 
 ## 4. Paso 2: preparar (el agente y el dueño)
 
-**El agente, en el servidor:**
-- Crea el recurso de Samba `formateo`, en `/srv/datos/respaldo-pc`, que solo puede escribir el dueño. Queda fuera de la copia nocturna, que llenaría el nvme, y fuera de las snapshots horarias.
-- Comprueba que cabe todo con margen: hoy hay 1,7 TB libres en el disco de datos.
+**El agente, en el servidor (hecho el 2026-12-07):**
+- Recurso de Samba `formateo` en `/srv/datos/respaldo-pc`, que solo puede usar el dueño (`750`, el usuario de Samba).
+- Es un **subvolumen de btrfs aparte**: las snapshots horarias de `archivos` no lo incluyen, y tampoco la copia nocturna de restic, que llenaría el nvme.
+- `huellas.ps1` ya está dentro.
+- Copia de la configuración en `/etc/samba/smb.conf.bak-20261207-formateo`. `testparm` da `Loaded services file OK`.
+- Sitio: 1,7 TB libres en el disco de datos.
+
+**Comprobar desde el PC:** en el Explorador, `\\<IP_SERVIDOR>\formateo`, con el mismo usuario de Samba de siempre. **Resultado:** se ve `huellas.ps1` y deja crear una carpeta.
 
 **El dueño, en el PC:**
 1. **Git:** en cada proyecto con cambios, commit y `git push --all` y `git push --tags`. Los `stash` y los `.env` no se suben, pero van en la copia del perfil.

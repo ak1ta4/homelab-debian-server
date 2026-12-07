@@ -14,6 +14,7 @@ La guía completa, con el porqué, está en la [Fase 5, paso 3](../../docs/05-se
 |---|---|---|
 | `pc` | `/srv/datos/archivos/pc` | Lee y descarga. **No escribe**: es el espejo de Syncthing |
 | `subidas` | `/srv/datos/archivos/subidas` | Lee, descarga y sube. Fuera de Syncthing |
+| `formateo` (desde el 2026-12-07) | `/srv/datos/respaldo-pc` | Lee y escribe. La copia del PC antes de formatearlo: subvolumen aparte, fuera de las copias de restic y de las snapshots. Se borra a los 30 días del formateo, con confirmación del dueño ([guía](../../docs/06-copias/02-formateo-del-pc.md)) |
 
 El usuario de Samba es del sistema, sin shell ni carpeta personal, y está en el grupo `syncthing` (que solo puede leer la copia). Su contraseña de Samba es propia y se pone con `smbpasswd -a`.
 
