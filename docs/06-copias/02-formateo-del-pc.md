@@ -1,6 +1,8 @@
 # Formatear el PC principal sin perder nada
 
-> **Estado:** planificado (2026-12-07). Lo pidió el dueño: formateo desde el instalador de Windows, salvando proyectos, fotos, conversaciones con Claude y todo lo demás, **sin margen de fallo**.
+> **Estado (2026-12-07):** el dueño formateó el PC. Ese mismo día, a petición suya y con su confirmación, se borraron la copia 2 (`/srv/datos/respaldo-pc`), sus dos snapshots y el recurso `formateo` de Samba, sin esperar los 30 días del paso 6. Queda la copia 1, en el disco del PC. La snapshot `antes-formateo-pc` no llegó a hacerse.
+>
+> **Antes:** planificado (2026-12-07). Lo pidió el dueño: formateo desde el instalador de Windows, salvando proyectos, fotos, conversaciones con Claude y todo lo demás, **sin margen de fallo**.
 
 ## 1. Qué vamos a hacer y por qué
 
