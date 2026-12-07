@@ -1,0 +1,28 @@
+# Homelab: CouchDB 3.5.3 para Obsidian (Self-hosted LiveSync). Solo escucha en
+# 127.0.0.1:5984; Tailscale Serve lo publica a la tailnet en el 6984, con
+# HTTPS. Lo instala instalar.sh.
+services:
+  couchdb:
+    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+    container_name: obsidian-couchdb
+    user: "${OBSIDIAN_UID}:${OBSIDIAN_GID}"
+    ports:
+      - "127.0.0.1:5984:5984/tcp"
+    volumes:
+      - ./datos:/opt/couchdb/data
+      # livesync.ini (del repositorio) y zz-local.ini (lo escribe CouchDB).
+      - ./config:/opt/couchdb/etc/local.d
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:5984/_up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped

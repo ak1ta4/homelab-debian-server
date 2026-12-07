@@ -80,7 +80,7 @@ Guía: [`01-base-y-endurecimiento/`](01-base-y-endurecimiento/README.md).
   - UPower: `PowerOff` al 10 % (umbrales 25/15/10). No admite archivos parciales: se editó `UPower.conf` con copia `.bak-20261114`.
 - Pendiente:
   - BIOS (2026-11-15): límite de carga activado; no existe encender tras un corte (la batería hace de SAI). Revisar en unos días que la carga baja del 100 %.
-  - Pruebas físicas aplazadas por el dueño: tapa cerrada, cargador desenchufado y reinicio con la tapa cerrada.
+  - Prueba física pendiente: el cargador desenchufado. **La tapa cerrada se descarta (2026-12-07, el dueño):** cerrada no hay escritorio remoto, así que sigue entreabierta ([escritorio remoto, 4.4](02-escritorio-remoto.md#44-tapa-entreabierta)).
 - Moonlight: con la **tapa entreabierta**, por decisión del dueño (2026-11-15). Se descartan la pantalla virtual y el enchufe HDMI falso.
 
 ### Paso 5: disco de datos
@@ -199,15 +199,15 @@ Guía: [`04-dns.md`](04-dns.md). Decisión: [ADR 0010](decisiones/0010-dns-de-ca
 ## Fase 5: servicios (en curso, desde 2026-11-16)
 
 Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
-- **5.0** Dominio y Caddy (DNS-01 con Cloudflare). Aplazado hasta que el dueño compre el dominio.
+- **5.0** Dominio y Caddy (DNS-01 con Cloudflare). Aplazado hasta que el dueño compre el dominio. **Descartado por ahora (2026-12-07, el dueño):** Vaultwarden y Obsidian tienen HTTPS por Tailscale Serve, sin dominio.
 - **5.1** Monitorización: Beszel, Dozzle y Homepage como panel para acceder a todo. Incluye lo que quedó de la Fase 4: hoja imprimible para volver al DNS del router, registros de AdGuard 7 días y filtros más fuertes.
 - **5.2** Alertas por correo dedicado y bot de Telegram (avisos y consultas de una lista cerrada). La parte de hablar con una IA va a la Fase 7.
 - **5.3** Nube, **adelantada por el dueño**: Syncthing del PC al servidor, y Samba para el iPhone y el iPad. File Browser se descarta: está archivado desde el 2026-09-01.
-- **5.4** Traer archivos del PC (Wake-on-LAN). **5.5** Obsidian (necesita HTTPS). **5.6** Immich, después de la nube. **5.7** Descargas con ClamAV. **5.8** Auditoría: logwatch, rkhunter y AIDE.
+- **5.4** Traer archivos del PC (Wake-on-LAN). **5.5** Obsidian (necesita HTTPS; servidor instalado el 2026-12-07). **5.6** Immich, después de la nube. **5.7** Descargas con ClamAV. **5.8** Auditoría: logwatch, rkhunter y AIDE.
 - **5.9** Detección de intrusiones, **añadido por el dueño (2026-11-29)**. **Aplazado (2026-12-05):** el dueño lo revisará a mano. Plan en borrador:
   - **Suricata solo en modo detección (IDS)** en `eno1` y `tailscale0`, con las reglas ET Open, y avisos por el bot de la 5.2. No en modo bloqueo (IPS): un falso positivo cortaría el DNS de la casa o el acceso remoto.
   - **Falco** para los contenedores: avisa de una terminal abierta dentro de un contenedor, de escrituras en rutas del sistema o de conexiones raras. Se valora con su coste: necesita privilegios en el núcleo (eBPF).
-  - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo.
+  - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo. **El dueño no comprará nada (2026-12-07):** ver Ideas.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
 
 ### 5.2 Avisos, consultas e informe por Telegram (A-G instaladas, 2026-11-30)
@@ -423,6 +423,21 @@ Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 
 - **Falta, el dueño:** pasar el almacén desde Bitwarden, cambiar las apps y Tailscale en el iPad.
 - **La clave de restic, también en papel:** si solo estuviera en Vaultwarden y el servidor muriera, no se podría abrir ninguna copia.
 
+### 5.5 Notas de Obsidian con LiveSync (servidor instalado, 2026-12-07)
+
+Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](decisiones/0025-obsidian-con-livesync.md).
+
+- **Hecho (2026-12-07), pedido por el dueño:**
+  - CouchDB 3.5.3 en `/srv/obsidian`, usuario `obsidian`, solo en `127.0.0.1:5984`. Publicado a la tailnet en el 6984 con Tailscale Serve.
+  - `instalar.sh` da 13 `BIEN`: sin usuario no responde, una sola cuenta con la contraseña cifrada, CORS solo para Obsidian y sin Funnel.
+  - Probado como la cuenta `obsidian`: escribir, comparar revisiones, leer cambios y leer en bloque. Aguanta un reinicio del contenedor.
+- **Cambio sobre la marcha:** la cuenta normal, limitada a su base, se cambió por una administradora. Al configurar el primer equipo, el plugin borra y crea la base, y eso solo lo puede hacer un administrador. Se hizo sin borrar nada: la cuenta normal y el `admin` del principio quitados por la API, y probado que el `admin` ya no entra.
+- **Falta, el dueño:**
+  - añadir `tcp:6984` a la política de Tailscale;
+  - guardar la contraseña en Vaultwarden;
+  - instalar el plugin en el PC y luego en el iPhone y el iPad.
+- CouchDB se actualiza a mano: no publica versiones en GitHub, que es donde mira el actualizador.
+
 ## Mantenimiento
 
 ### 2026-11-29: corte de luz e internet y actualizaciones
@@ -469,8 +484,9 @@ Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute.
+- **Obsidian (el dueño):** `tcp:6984` en la política de Tailscale, la contraseña en Vaultwarden y el plugin en cada equipo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:
-  - Pruebas físicas del paso 4.
+  - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).
   - Arranque con el disco de datos conectado y desconectado.
 
 ## Ideas (sin decidir)
@@ -484,3 +500,12 @@ Guía: [`05-servicios/12-vaultwarden.md`](05-servicios/12-vaultwarden.md). [ADR 
     4. Aviso por el bot de Telegram si la puerta de enlace deja de responder, mandado desde fuera (Healthchecks.io), porque desde dentro no se podría avisar.
     5. Copia de la configuración de OPNsense en las copias de la Fase 6.
   - Antes de decidir: un ADR con el coste, el consumo, qué pasa con la tele y el wifi del router del operador, y la prueba de vuelta atrás.
+  - **Descartado (2026-12-07):** el dueño no comprará nada.
+- **El servidor como puerta de enlace de la casa, sin comprar nada** (2026-12-07, el dueño esperaba que el servidor hiciera de cortafuegos). Hoy protege su propio tráfico (UFW, Suricata, Fail2ban y Wazuh) y filtra el DNS de toda la casa (AdGuard). Del tráfico de los demás equipos solo ve el DNS: el resto va directo al router.
+  - **Cómo sería, con una sola tarjeta de red:** el DHCP da el servidor como puerta de enlace, y el servidor reenvía al router con NAT. El DHCP del router del operador no suele dejar cambiar la puerta de enlace, así que pasaría a AdGuard.
+  - **Riesgos:**
+    - si el servidor se apaga, se reinicia (actualizaciones de 7:00 a 8:00) o se calienta, toda la casa se queda sin internet;
+    - todo el tráfico de la casa entra y sale por la misma tarjeta de 1 Gb, justo lo que da la fibra;
+    - más CPU para Suricata, en un portátil que ya llegó a 99 °C.
+  - **Sin riesgo para la casa:** probarlo solo con el PC, poniéndole a mano el servidor como puerta de enlace. Si el servidor cae, solo ese equipo vuelve al router.
+  - Cambia la red y el DHCP de la casa, así que necesita la confirmación expresa del dueño, una copia de lo que hay y la vuelta atrás probada.

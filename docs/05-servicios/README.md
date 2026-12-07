@@ -4,12 +4,12 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 
 | Paso | Guía | Estado |
 |---|---|---|
-| 0. Dominio y Caddy (HTTPS con DNS-01) | — | Aplazado hasta comprar el dominio |
+| 0. Dominio y Caddy (HTTPS con DNS-01) | — | Descartado por ahora (2026-12-07, el dueño): el HTTPS lo da Tailscale Serve, sin dominio |
 | 1. Monitorización y panel (Beszel, Dozzle, Homepage) | [`01-panel.md`](01-panel.md) y [`01-monitorizacion.md`](01-monitorizacion.md); filtros en la [Fase 4](../04-dns.md#48-filtros-de-amenazas) | Hecho. Falta la prueba de reinicio y Beszel y Dozzle desde fuera |
 | 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | Instaladas A-G: bot, Beszel, Healthchecks, avisos del sistema, consultas, informe diario y [contenedores que se actualizan solos](02-actualizador.md). Falta probar que el bot no contesta a otra cuenta |
 | 3. Nube: Syncthing del PC al servidor y Samba | [`03-nube.md`](03-nube.md) | Hecho. Falta la prueba de reinicio |
 | 4. Traer archivos del PC (Wake-on-LAN) | — | Pendiente |
-| 5. Obsidian con LiveSync | — | Pendiente (necesita HTTPS) |
+| 5. Obsidian con LiveSync | [`05-obsidian.md`](05-obsidian.md) | Servidor instalado y probado (2026-12-07). Falta, el dueño: el puerto en Tailscale y el plugin en cada equipo |
 | 6. Fotos con Immich | [`06-fotos.md`](06-fotos.md) | Hecho, con álbumes por carpeta y vídeos con la AMD. Falta la prueba de reinicio |
 | 7. Antivirus con ClamAV (archivos del PC, Immich y descargas) | [`07-antivirus.md`](07-antivirus.md) | Hecho |
 | 8. Auditoría: integridad con AIDE (sin logwatch ni rkhunter) | [`08-auditoria.md`](08-auditoria.md) | Hecho |

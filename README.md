@@ -14,6 +14,7 @@
 ![Beszel 0.21.2](https://img.shields.io/badge/Beszel-0.21.2-0EA5E9)
 ![Dozzle v11.6.0](https://img.shields.io/badge/Dozzle-v11.6.0-F59E0B)
 ![Vaultwarden 1.37.5](https://img.shields.io/badge/Vaultwarden-1.37.5-175DDC?logo=vaultwarden&logoColor=white)
+![CouchDB 3.5.3](https://img.shields.io/badge/CouchDB-3.5.3-E42528?logo=apachecouchdb&logoColor=white)
 ![restic 0.18.0](https://img.shields.io/badge/restic-0.18.0-555555)
 ![AIDE 0.19.1](https://img.shields.io/badge/AIDE-0.19.1-555555)
 ![ClamAV 1.4.6](https://img.shields.io/badge/ClamAV-1.4.6-555555)
