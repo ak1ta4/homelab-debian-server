@@ -278,7 +278,7 @@ Guía: [`05-servicios/03-nube.md`](05-servicios/03-nube.md). Decisión: [ADR 001
   - Datos en `/srv/datos/archivos/pc`; configuración en `/srv/syncthing/var`.
   - `homelab-syncthing-lan.service`: el 22000 (TCP y UDP), desde `<RED_LAN>` y la tailnet; el panel 8384, solo desde `<IP_PC>` y la tailnet.
   - Paneles con contraseña y HTTPS, sin relays, descubrimiento ni NAT traversal.
-- En el PC: zip oficial `2.1.7` (hash comprobado), acceso directo en Inicio y sin reglas de firewall. Llama a `tcp://<IP_SERVIDOR>:22000`.
+- En el PC: `2.1.7` del paquete oficial de winget (`Syncthing.Syncthing`), sin reglas de firewall. Llama a `tcp://<IP_SERVIDOR>:22000`. Arranca al iniciar sesión desde `HKCU\...\Run` con `serve --no-browser --no-console` (desde la reinstalación del 2026-12-07, ver Mantenimiento). La ruta lleva la versión: al actualizar con winget hay que cambiarla.
 - Carpetas Documentos, Imágenes y Vídeos: el PC envía solamente y el servidor recibe solamente, con versiones escalonadas de 365 días. Documentos con sus [patrones a ignorar](../stacks/syncthing/documentos.stignore), revisados con el dueño.
 - Samba 4.22 en el host ([configuración](../stacks/samba/README.md)):
   - `pc` en solo lectura y `subidas` con escritura, para un usuario sin shell;
@@ -436,6 +436,15 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
 - **Coordinación entre agentes** (2026-12-05, [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)): un agente de Claude Code en el PC planea la IA local y Kali. Tablón [`agentes/en-curso.md`](agentes/en-curso.md), zonas y revisión cruzada. El agente del PC sube ramas, nunca a `main`. **Comprobado:** mensajes en los dos sentidos entre las sesiones del PC y del servidor con Remote Control. El agente del PC no manda nada al servidor sin el visto bueno del dueño.
   - `main` sin protección de rama en GitHub, por decisión del dueño (2026-12-05): solo escriben su cuenta y la clave de despliegue del servidor, y no autorizará a nadie más. Así el servidor sigue subiendo directo con `git am`. Si se vuelve a plantear, las reglas sin efecto en el flujo serían bloquear los force push y el borrado de `main`.
 - **Excepción `@@||tailscale.com^` en AdGuard:** la lista de DNS cifrados bloqueaba Tailscale. Se notó al volver a repartir AdGuard.
+
+### 2026-12-07: Windows reinstalado en el PC
+
+Lo hizo el dueño, con el agente del PC. El servidor no se tocó.
+
+- **Copia antes de formatear**, en el segundo disco del PC: Documentos, Imágenes, Vídeos, Descargas, el OneDrive de clase, `.ssh`, la configuración de Syncthing y los datos de Claude Code. **Comprobado** tras restaurar: la copia y el PC coinciden archivo a archivo.
+- **Syncthing:** restaurados su certificado, su clave, `config.xml` y la base de datos, así que el PC conserva su ID de dispositivo y no hubo que volver a emparejarlo. **Comprobado:** conectado al servidor, Imágenes al 100 %, Documentos y Vídeos subiendo solo lo nuevo y ningún borrado pendiente hacia el servidor.
+- **SSH:** restaurada la clave `pc-homelab` y activado el `ssh-agent` de Windows (arranque automático), que guarda la frase de paso. **Comprobado:** la huella del servidor coincide con la de `known_hosts`, el servidor acepta la clave y el dueño entra con la frase de paso y el TOTP.
+- **Agentes en el PC:** Claude Code cambió su carpeta de datos con la reinstalación; las conversaciones se restauraron desde la copia. Además está **Antigravity** (Gemini), que lee `AGENTS.md` como el resto ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md)).
 
 ## Pendiente de verificar
 
