@@ -481,6 +481,10 @@ Guía: [`05-servicios/11-panel-propio.md`](05-servicios/11-panel-propio.md). [AD
     4. Aviso por el bot de Telegram si la puerta de enlace deja de responder, mandado desde fuera (Healthchecks.io), porque desde dentro no se podría avisar.
     5. Copia de la configuración de OPNsense en las copias de la Fase 6.
   - Antes de decidir: un ADR con el coste, el consumo, qué pasa con la tele y el wifi del router del operador, y la prueba de vuelta atrás.
+- **Todos los agentes en una ventana con T3 Code** (planteado por el dueño, 2026-12-07). Detalle en [`ideas/t3-code-centralizado.md`](ideas/t3-code-centralizado.md).
+  - Claude Code (suscripción), Antigravity (`agy`, Google AI Pro) y OpenCode con Qwen local, en el PC; y quizá el agente del servidor por el modo SSH de T3.
+  - Sin llamadas entre IAs: T3 es una ventana que maneja el dueño, cada herramienta con su cliente oficial y su cuenta ([ADR 0016](decisiones/0016-instrucciones-comunes-agents-md.md), [ADR 0024](decisiones/0024-coordinacion-entre-agentes.md)).
+  - **Lo del servidor lo revisa antes su agente** (SSH sin TOTP para `homelab-agent`, filtro de salida, código de terceros). Alternativa sin tocar nada: Remote Control. Para después del formateo del PC.
 - **IA local y Kali en el PC** (planteado por el dueño, 2026-12-05). Detalle en [`ideas/ia-local-y-kali-en-el-pc.md`](ideas/ia-local-y-kali-en-el-pc.md).
   - IA local en la RTX 4070 del PC (Qwen4-35B-A3B en Q4 con llama.cpp), usable desde Windows (con un "modo IA" que libera RAM) y desde Kali.
   - Kali nativo en un SSD aparte (dual boot, sin VM) y el mismo Kali desde Windows con WSL2, compartiendo el `/home`.

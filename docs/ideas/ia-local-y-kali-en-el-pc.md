@@ -117,6 +117,8 @@ Lo que solo funciona bien en el nativo: wifi en modo monitor, Bluetooth, hardwar
 ## 6. Harness de agentes para los laboratorios
 
 - **Empezar:** OpenCode, apuntando al `llama-server` local, con `mcp-kali-server` (paquete de Kali) para las herramientas.
+- **Harness ligero** (2026-12-07): con el modelo en local, cada vuelta relee el prompt de sistema y las herramientas, y con parte del modelo en la CPU eso es lo que más tarda. Por eso, OpenCode (prompt medio, admite MCP) o Pi (el mínimo, solo terminal). Hermes Agent (Nous Research) se probó y queda descartado por ahora: memoria, skills y mensajería pesan demasiado para Qwen, y sin pagar API su ventaja se nota poco.
+- **Interfaz:** OpenCode desde T3 Code, junto a Claude Code y Antigravity, en una sola ventana ([idea](t3-code-centralizado.md)).
 - **Después, si se quieren varios agentes:** CAI (Alias Robotics), con agentes especializados y modo con confirmación humana.
 - **Para aprender a construirlo:** LangGraph.
 - Con un solo modelo a 25-50 tok/s, los "varios agentes" son el mismo modelo con distintos prompts, por turnos.

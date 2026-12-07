@@ -6,7 +6,7 @@ Si una fila toca los archivos o la zona que vas a cambiar, **no empieces**: dís
 
 | Agente y dónde | Rama | Qué | Archivos o zona | Desde |
 |---|---|---|---|---|
-| Claude Code en el PC (Windows) | `docs/ideas-ia-local-y-kali` | Idea de IA local y Kali en el PC, y esta coordinación | `docs/ideas/`, `docs/agentes/`, `AGENTS.md`, ADR 0024 | 2026-12-05 |
+| Claude Code en el PC (Windows) | `docs/ideas-ia-local-y-kali` | Ideas de IA local y Kali en el PC y de T3 Code centralizado, y esta coordinación | `docs/ideas/`, `docs/agentes/`, `AGENTS.md`, ADR 0024 | 2026-12-05 |
 
 ## Zonas
 
