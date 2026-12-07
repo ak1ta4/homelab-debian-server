@@ -1,6 +1,6 @@
 # Antigravity CLI (`agy`): la segunda IA en la terminal
 
-> **Estado (2026-12-07):** preparado, sin instalar. Documentación oficial y script de instalación leídos el 2026-12-07. La versión se anota al instalar (`agy --version`): el script siempre baja la última.
+> **Estado (2026-12-08):** instalado, versión 1.5.25 (`agy --version`, 2026-12-08). Script de instalación con la misma huella que el leído el 2026-12-07. Permisos de 4.2 y clon de 4.3 preparados antes del primer uso; sin servidores MCP. Falta iniciar sesión y la primera prueba. Usarlo después del 2026-12-08 a las 22:50 (2).
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -122,7 +122,7 @@ Lo completo está en el [método, 9](metodo.md#9-varios-agentes-a-la-vez). En co
 
 ## 6. Verificación
 
-- [ ] `agy --version` responde, y la versión está anotada aquí.
+- [x] `agy --version` responde: 1.5.25, anotada arriba (2026-12-08).
 - [ ] `/permissions` muestra las reglas de 4.2. `agy mcp list` no muestra ningún servidor.
 - [ ] `sudo -n true` pedido a `agy`: denegado por la regla.
 - [ ] El inicio de `AGENTS.md` lo hace bien: para si hay `sudo` y sigue si no.
