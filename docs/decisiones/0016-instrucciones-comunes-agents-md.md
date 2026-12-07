@@ -35,3 +35,14 @@ Según la documentación oficial vigente:
 - La memoria de cada herramienta no la ve ninguna otra: lo que importe va al repositorio.
 - **Las IAs no se llaman entre sí.** Las condiciones de Anthropic y de Antigravity limitan el uso de las suscripciones desde otros programas y de forma automática. El contraste lo hace el dueño, pasando el plan o el parche del repositorio a la otra IA ([método, apartado 9](../agentes/metodo.md#9-varios-agentes-a-la-vez)).
 - Usuarios separados por agente, la orquestación y las aprobaciones desde el móvil: en la Fase 7.
+
+## Actualización (2026-12-07): Antigravity CLI
+
+- `agy` **no tiene configuración gestionada** por root: sus permisos están en un archivo del usuario y tiene modos que lo aprueban todo. "Restricciones equivalentes" no se puede cumplir del todo con su configuración.
+- Lo que se hace:
+  - **la frontera es el usuario de Linux**, sin `sudo` y con el filtro de salida;
+  - el dueño aprueba cada orden (`request-review`);
+  - las reglas `deny` de `agy` son una segunda capa;
+  - no se usa mientras dure el `sudo` temporal (hasta el 2026-12-08 a las 22:50).
+- Guía: [`agentes/antigravity.md`](../agentes/antigravity.md).
+

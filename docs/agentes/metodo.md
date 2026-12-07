@@ -13,6 +13,8 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 | Errores ya cometidos y su solución | [`docs/lecciones-aprendidas.md`](../lecciones-aprendidas.md) |
 | Marcadores de datos de la casa | [`docs/glosario.md`](../glosario.md) |
 | Configuración de cada servicio, igual que en el servidor | `stacks/<servicio>/` |
+| La segunda IA: instalarla y sus límites | [`antigravity.md`](antigravity.md) |
+| Valores reales de la casa (IP, usuarios, puertos) | `~/privado/casa.md`, fuera del repositorio |
 
 **Antes de proponer algo, busca si ya se decidió** (ADR) **o si ya falló** (lecciones). Muchas ideas razonables ya están descartadas con motivo. Una decisión aceptada no se reabre sin que el dueño lo pida.
 
@@ -23,7 +25,18 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 - **Puede leer:** los `compose.yaml` de `/srv/*`, `ps`, `ss`, `/sys` (pantallas, temperaturas, discos), `/etc/systemd/system`, los registros de `dpkg`, `tailscale status`, `tailscale ping` y `tailscale lock status`, `nvidia-smi`.
 - **No puede leer:** el journal, los `.env` de `/srv/*` (tienen secretos) ni nada de root.
 - El clon del repositorio está en la carpeta del agente; el origen es `/opt/homelab`, del dueño. El agente no puede subir a GitHub.
-- La configuración gestionada de Claude Code (`/etc/claude-code/managed-settings.json`) **solo limita a Claude Code**. Otro agente necesita sus propias restricciones antes de usarse ([ADR 0016](../decisiones/0016-instrucciones-comunes-agents-md.md)).
+- La configuración gestionada de Claude Code (`/etc/claude-code/managed-settings.json`) **solo limita a Claude Code**. Otro agente necesita sus propias restricciones antes de usarse ([ADR 0016](../decisiones/0016-instrucciones-comunes-agents-md.md)). Antigravity no tiene nada equivalente: ver [`antigravity.md`](antigravity.md), 2.
+- **Excepción temporal: `sudo` del 2026-12-05 al 2026-12-08 a las 22:50.** El dueño estaba fuera y se lo dio al agente de Claude, con límites:
+  - nada de SSH, red, firewall, DNS, DHCP, arranque, drivers ni router sin su confirmación;
+  - borrar, formatear o pagar, siempre con su sí.
+
+  Cómo está montado:
+  - la regla está en `/etc/sudoers.d/homelab-agent-temporal`, con `NOTAFTER`;
+  - registra todo en `/var/log/sudo-io/homelab-agent`;
+  - `homelab-agente-restaurar.timer` la borra a las 22:50 y devuelve `managed-settings.json` a su copia (`.bak-20261205`).
+
+  **Vale para cualquier programa que corra como `homelab-agent`:** otra IA no debe usarse hasta que se quite. Después, comprobar que `sudo -n true` vuelve a fallar.
+- **Cada herramienta, sus credenciales.** Claude Code guarda las suyas en `~/.claude` y `~/.claude.json`, y Antigravity en `~/.gemini` y el llavero. Ninguna lee las de la otra: lo prohíben las condiciones de las dos empresas.
 
 ## 3. El dueño
 
@@ -38,7 +51,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 
 ## 4. Cómo se hace un cambio en el servidor
 
-El agente no tiene `sudo`, así que todo cambio en el sistema es un **script revisable** que el dueño ejecuta:
+El agente no tiene `sudo`, así que todo cambio en el sistema es un **script revisable** que el dueño ejecuta. Durante el permiso temporal (2), el agente de Claude los ejecutó él mismo, con el mismo orden:
 
 1. **Leer el estado real** antes de escribir nada: el archivo que se va a tocar, su hash, qué escucha, qué versión hay.
 2. **Documentación oficial vigente.** Para una actualización, las notas de la versión y el código si hace falta: qué cambia, qué API se quita, si el Dockerfile o el formato de configuración cambian.
@@ -85,8 +98,13 @@ Cada cambio se documenta en el mismo parche:
    - gitleaks se ejecuta solo en cada commit y debe decir `no leaks found`;
    - busca datos de la casa que gitleaks no conozca (IPs reales, usuarios, MAC);
    - busca emojis: `grep -P '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]'`.
-4. `git format-patch origin/main -o /tmp/homelab-parches`, borrando antes los parches viejos.
+4. `git format-patch origin/main -o /tmp/homelab-parches`, borrando antes los parches viejos. **Cada agente usa su carpeta:** `/tmp/homelab-parches` para Claude y `/tmp/homelab-parches-agy` para Antigravity.
+   - Si el agente lo encadena todo (commit, rebase, `format-patch`, `git am` y la limpieza con `git reset --hard origin/main`), van **unidos con `&&`**, nunca con `;`.
+   - El 2026-12-05, gitleaks paró un commit y la limpieza, encadenada con `;`, borró del clon los cambios preparados. Se recuperaron con `git fsck --unreachable`.
+   - **Rama desde `origin/main` recién traído**, no desde un `main` local viejo: si no, el rebase choca con lo que ya está aplicado.
+   - **gitleaks también bloquea los rangos privados genéricos**, como el bloque entero de 16 bits de las redes de casa, incluso en la documentación. Si un archivo los necesita, se calculan al instalar. Ejemplo: el `HOME_NET` de Suricata, que se toma del `suricata.yaml` de la imagen.
 5. Dar al dueño, en líneas separadas: `cd /opt/homelab`, `git am /tmp/homelab-parches/*.patch` y `git push`. Espera su "hecho, subido" antes de dar otro parche.
+   - Durante el permiso temporal, Claude aplicó los suyos con `sudo -u <USUARIO_ADMIN> git -C /opt/homelab am`. Por eso `/opt/homelab` puede ir por delante de GitHub: el `git push` siempre lo hace el dueño.
 
 ## 8. Secretos y datos de la casa
 
@@ -103,6 +121,14 @@ El dueño quiere contrastar varias IAs ([ADR 0016](../decisiones/0016-instruccio
 - **Cada agente en su propio clon** del repositorio y con su propia rama. Un solo juego de parches pendiente a la vez.
 - Lo que un agente sepa y el otro necesite, al repositorio o al archivo privado. **La memoria de cada herramienta no la ven las demás.**
 - Hasta la Fase 7, todos trabajan como `homelab-agent`, con el mismo filtro de salida y sin `sudo`.
+- **Lo que no ve la otra IA:**
+  - la memoria de Claude Code;
+  - la página de pendientes que Claude mantiene para el dueño en claude.ai;
+  - los mensajes entre sesiones de Claude, como los del agente del PC (Agente W11).
+
+  Lo que importe va a `PROGRESO.md`: qué se hizo, cómo se comprobó y qué queda.
+- **Al terminar una sesión,** deja en `PROGRESO.md` lo hecho y lo pendiente, y di qué ramas sin aplicar tienes en tu clon. Así puede seguir cualquiera.
+- **Otros agentes de la casa:** el del PC (Agente W11) trabaja en Windows y se coordina por el dueño o por mensajes. El servidor es zona del agente del servidor, y el PC del suyo.
 
 **Condiciones de uso de las suscripciones** (leídas el 2026-11-29; se revisan antes de cada cambio, porque cambian):
 - **Cada IA, con su cliente oficial** y con el inicio de sesión hecho por el dueño en el flujo oficial: Claude Code sin modificar y Antigravity con su app o su CLI (`agy`).
@@ -120,4 +146,7 @@ Están en las lecciones, pero estos son de método:
 - **Un script que creaba cosas antes de preguntar:** las comprobaciones van antes de cualquier cambio.
 - **Una prueba "desde fuera" que no salía de casa:** comprobar que la prueba mide lo que dice.
 - **El manual de una opción decía lo contrario de lo que hace:** con dudas, leer el código o probar.
+- **Pruebas que despertaron al dueño:** nueve avisos "graves" de una noche eran pruebas del agente. Para probar un envío, `AVISOS_SILENCIO=1` ([detección, 4.9](../05-servicios/09-deteccion.md)), y nunca `runuser` ni `su` a usuarios del sistema: disparan la regla 40101 de Wazuh. Usa `setpriv`. Si una prueba va a sonar, avísalo antes.
+- **Dar por bueno un reinicio sin mirar lo que usa el dueño:** tras reiniciar, Sunshine estaba vivo pero no capturaba, y había pantalla de bloqueo. Comprueba `Found H.264 encoder` en su registro y prueba Moonlight. El dueño no quiere pantalla de bloqueo ni que se apague la pantalla ([ADR 0006](../decisiones/0006-reinicio-e-inicio-de-sesion-automaticos.md)).
+- **Borrar algo que se llama igual que otra cosa importante:** el diálogo de confirmación solo muestra el nombre, y el dueño creyó que se borraba lo bueno. Di antes cuál se borra (ruta o URL) y cuál no, y espera su sí.
 - **Un botón de una app que hizo más de lo que decía** (ServerCat autorizó su clave en la cuenta de administrador): después de cada asistente, comprobar qué cambió de verdad.

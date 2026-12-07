@@ -489,6 +489,11 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Recurso `formateo` creado (2026-12-07, subvolumen aparte, fuera de copias y snapshots). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute. Plan de copias acordado con el agente del PC (2026-12-07): copia 1 en un disco del PC que no se formatea (hecha, unos 190 GB); copia 2 de esa al recurso `formateo`, sin Documentos, Imágenes y Vídeos (ya en Syncthing) ni `.ssh` (va en un USB); después, huellas y una snapshot de solo lectura. No espera a los discos nuevos.
+- **Segunda IA en la terminal: Antigravity CLI (`agy`)** (el dueño, 2026-12-07): [guía](agentes/antigravity.md), preparada sin instalar. Instalarla **después del 2026-12-08 a las 22:50**, cuando se quite el `sudo` temporal: si no, lo tendría también. Antes de usarla:
+  - los permisos de la guía (4.2);
+  - su propio clon, con gitleaks;
+  - la primera prueba (4.5).
+- **Fin del `sudo` temporal (2026-12-08, 22:50):** comprobar que `sudo -n true` falla, que `managed-settings.json` volvió a su copia y que el temporizador se puede borrar ([método, 2](agentes/metodo.md#2-el-entorno-del-agente)).
 - **Decisiones del dueño, preparadas sin aplicar (2026-12-07):**
   - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
   - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md).
