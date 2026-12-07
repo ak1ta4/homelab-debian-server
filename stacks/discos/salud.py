@@ -21,9 +21,15 @@ import time
 ESTADO = "/var/lib/homelab-discos"
 RESULTADO = f"{ESTADO}/resultado.json"
 SMARTCTL = "/usr/sbin/smartctl"
-DISCOS = [("sistema", "/"), ("datos", "/srv/datos")]
+# Nombre, punto de montaje y si puede faltar. Los de la base AISENS pueden
+# estar apagados: entonces salen como desconectados, sin aviso de SMART (el
+# avisador vigila aparte cuánto tiempo llevan sin copia).
+DISCOS = [("sistema", "/", False), ("datos", "/srv/datos", False),
+          ("hdd-copias", "/mnt/hdd-copias", True), ("hdd-replica", "/mnt/hdd-replica", True)]
 # Para discos por USB: el adaptador del Crucial X9 es ASMedia (NVMe dentro).
+# Los discos SATA de la base responden como "sat"; se prueba antes en esos.
 TIPOS_USB = ["sntasmedia", "sntjmicron", "sntrealtek", "sat"]
+TIPOS_USB_SATA = ["sat"] + TIPOS_USB[:-1]
 
 
 def ejecutar(*orden):
@@ -31,8 +37,11 @@ def ejecutar(*orden):
 
 
 def disco_de(punto):
-    """/dev/<disco> que contiene lo montado en punto, y su transporte (usb, nvme...)."""
-    fuente = ejecutar("findmnt", "-no", "SOURCE", punto).stdout.strip().split("[")[0]
+    """/dev/<disco> que contiene lo montado en punto, y su transporte (usb, nvme...).
+    None si no hay nada montado justo en ese punto."""
+    fuente = ejecutar("findmnt", "-no", "SOURCE", "--mountpoint", punto).stdout.strip().split("[")[0]
+    if not fuente:
+        return None, None
     padre = ejecutar("lsblk", "-no", "PKNAME", fuente).stdout.strip() or os.path.basename(fuente)
     transporte = ejecutar("lsblk", "-dno", "TRAN", f"/dev/{padre}").stdout.strip()
     return f"/dev/{padre}", transporte
@@ -48,14 +57,19 @@ def smart(dispositivo, tipo=None):
     return datos if "smart_status" in datos else None
 
 
-def leer(nombre, punto):
+def leer(nombre, punto, opcional):
     d = {"nombre": nombre, "punto": punto}
     try:
         dispositivo, transporte = disco_de(punto)
     except (OSError, subprocess.TimeoutExpired) as e:
         return {**d, "ok": False, "error": f"no encuentro el disco: {e}"}
+    if dispositivo is None:
+        if opcional:
+            return {**d, "ok": True, "desconectado": True}
+        return {**d, "ok": False, "error": f"no hay nada montado en {punto}"}
     datos, tipo = None, None
-    for tipo in ([None] if transporte != "usb" else TIPOS_USB):
+    tipos = TIPOS_USB_SATA if opcional else TIPOS_USB
+    for tipo in ([None] if transporte != "usb" else tipos):
         datos = smart(dispositivo, tipo)
         if datos:
             break
@@ -78,12 +92,13 @@ def leer(nombre, punto):
     else:
         # SATA: sectores reasignados y pendientes (5, 197, 198).
         attrs = {a["id"]: a["raw"]["value"] for a in datos.get("ata_smart_attributes", {}).get("table", [])}
-        d.update(errores_medio=sum(attrs.get(i, 0) for i in (5, 197, 198)))
+        d.update(errores_medio=sum(attrs.get(i, 0) for i in (5, 197, 198)),
+                 errores_cable=attrs.get(199, 0))
     return d
 
 
 def main():
-    resultado = {"hora": time.time(), "discos": [leer(n, p) for n, p in DISCOS]}
+    resultado = {"hora": time.time(), "discos": [leer(n, p, o) for n, p, o in DISCOS]}
     os.makedirs(ESTADO, exist_ok=True)
     with open(RESULTADO + ".tmp", "w") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=1)

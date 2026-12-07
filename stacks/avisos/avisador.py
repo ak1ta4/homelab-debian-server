@@ -32,6 +32,11 @@ AIDE = "/var/lib/homelab-aide/resultado.json"
 DISCOS = "/var/lib/homelab-discos/resultado.json"
 ANTIVIRUS = "/var/lib/homelab-antivirus/resultado.json"
 SNAPSHOTS = "/var/lib/homelab-snapshots/resultado.json"
+EXTERNA = "/var/lib/homelab-externa/resultado.json"
+SCRUB = "/var/lib/homelab-externa/scrub.json"
+BASE_SIN_COPIA = 3 * 86400
+SCRUB_VIEJO = 40 * 86400
+LLENO = 85
 SURICATA = "/var/lib/homelab-suricata/resultado.json"
 WAZUH = "/var/lib/homelab-wazuh/resultado.json"
 TEMP_DISCO = 70
@@ -216,6 +221,48 @@ def problemas(conf):
                           f"{int((time.time() - sn['hora']) / 3600)} h",
                           "Vuelven a hacerse snapshots del disco de datos"]
 
+    # Copias a la base AISENS (6.3): lo que falla, si lleva días sin copiar
+    # (base apagada o desconectada), si un disco se llena y el scrub mensual.
+    ext = leer_json(EXTERNA)
+    for parte, nombre in (("copias", "hdd-copias"), ("replica", "hdd-replica")):
+        e = ext.get(parte, {})
+        for r in e.get("repos", []) if e.get("conectado") else []:
+            if not r.get("ok"):
+                p[f"evento:externa:{r['nombre']}:{int(ext['hora'])}"] = [
+                    f"La copia de {cod(r['nombre'])} al disco {cod(nombre)} falló: "
+                    f"{html.escape(r.get('error', '?'))}", None]
+        if e.get("conectado") and e.get("errores"):
+            p[f"evento:externa:{parte}:{int(ext['hora'])}"] = [
+                f"La réplica al disco {cod(nombre)} falló: "
+                + html.escape("; ".join(e["errores"])), None]
+        ultimo = ext.get("ultimo_ok", {}).get(parte, 0)
+        if ext and time.time() - ultimo > BASE_SIN_COPIA:
+            dias = int((time.time() - ultimo) / 86400) if ultimo else None
+            motivo = "la base está apagada o desconectada" if not e.get("conectado") else "falla"
+            p[f"externa:{parte}"] = [
+                f"El disco {cod(nombre)} lleva " + (f"{dias} días" if dias else "días")
+                + f" sin copia: {motivo}",
+                f"El disco {cod(nombre)} vuelve a tener copia"]
+        pc = e.get("uso", {}).get("pc", 0) if e.get("conectado") else 0
+        if pc >= LLENO:
+            p[f"externa-lleno:{parte}"] = [f"El disco {cod(nombre)} está al {pc:.0f} %",
+                                          f"El disco {cod(nombre)} ya no está casi lleno"]
+    if ext and time.time() - ext.get("hora", 0) > COPIA_VIEJA:
+        p["externa"] = ["Las copias a la base AISENS no se hacen desde hace "
+                        f"{int((time.time() - ext['hora']) / 3600)} h: revisa "
+                        f"{cod('homelab-externa.service')}",
+                        "Las copias a la base AISENS vuelven a hacerse"]
+    sc = leer_json(SCRUB)
+    for d in sc.get("discos", []):
+        if d.get("conectado") and not d.get("ok"):
+            p[f"evento:scrub:{d['punto']}:{int(sc['hora'])}"] = [
+                f"El scrub de {cod(d['punto'])} encontró errores: "
+                f"{html.escape(d.get('resumen', '?'))}", None]
+    if sc and time.time() - sc.get("hora", 0) > SCRUB_VIEJO:
+        p["scrub"] = ["El scrub mensual de los discos no se hace desde hace "
+                      f"{int((time.time() - sc['hora']) / 86400)} días",
+                      "El scrub mensual vuelve a hacerse"]
+
     # Salud de los discos (SMART).
     salud = leer_json(DISCOS)
     for d in salud.get("discos", []):
@@ -253,9 +300,9 @@ def problemas(conf):
             malos = {k: v for k, v in cuentas.items() if v != "0"}
             if malos:
                 p[f"btrfs:{raiz}"] = [
-                    "Errores en el disco de datos (btrfs): " + ", ".join(
+                    f"Errores de btrfs en {cod(punto_btrfs(raiz))}: " + ", ".join(
                         f"{k} {v}" for k, v in sorted(malos.items())),
-                    "Los contadores de errores del disco de datos vuelven a cero"]
+                    "Los contadores de errores de btrfs vuelven a cero"]
 
     ip = conf.get("IP_SERVIDOR", "")
     respuesta = []
@@ -371,8 +418,18 @@ def resumen_snapshots(sn):
     return ("FALLA · " if not sn.get("ok") else "") + (" · ".join(partes) or "ninguno")
 
 
+def punto_btrfs(raiz):
+    """Dónde está montado el btrfs de /sys/fs/btrfs/<uuid>/devinfo/N."""
+    partes = raiz.split("/")
+    uuid = partes[4] if len(partes) > 4 else ""
+    _, salida = ejecutar("findmnt", "-no", "TARGET", "-S", f"UUID={uuid}")
+    return salida.split("\n")[0].strip() or uuid
+
+
 def problemas_disco(d):
     """Lo que está mal en un disco, según SMART."""
+    if d.get("desconectado"):
+        return []
     if not d.get("ok"):
         return [html.escape(d.get("error", "no se puede leer"))]
     fallos = []
@@ -398,6 +455,9 @@ def resumen_discos(salud):
         return "todavía no se mira"
     partes = []
     for d in salud.get("discos", []):
+        if d.get("desconectado"):
+            partes.append(f"{d['nombre']} desconectado")
+            continue
         if not d.get("ok"):
             partes.append(f"{d['nombre']} sin datos")
             continue
@@ -445,6 +505,30 @@ def resumen_copias(cop):
     repos = ", ".join(f"{r['nombre']} {tamano(r.get('ocupa', 0))}" for r in cop.get("repos", []))
     nuevo = sum(r.get("nuevo", 0) for r in cop.get("repos", []))
     return f"bien a las {hora} ({repos}; {tamano(nuevo)} nuevos)"
+
+
+def resumen_externa(ext, sc=None):
+    """Las copias a la base AISENS en una línea, para el informe y el bot."""
+    if not ext:
+        return "todavía no hay"
+    partes = []
+    for parte, nombre in (("copias", "hdd-copias"), ("replica", "hdd-replica")):
+        e = ext.get(parte, {})
+        ultimo = ext.get("ultimo_ok", {}).get(parte)
+        cuando = time.strftime("%d/%m %H:%M", time.localtime(ultimo)) if ultimo else "nunca"
+        if not e.get("conectado"):
+            estado = f"desconectado (última copia buena: {cuando})"
+        elif e.get("ok"):
+            estado = f"bien a las {time.strftime('%H:%M', time.localtime(ext['hora']))}, " \
+                     f"al {e.get('uso', {}).get('pc', 0):.0f} %"
+        else:
+            estado = f"FALLÓ (última buena: {cuando})"
+        partes.append(f"{nombre} {estado}")
+    if sc:
+        malos = [d["punto"] for d in sc.get("discos", []) if d.get("conectado") and not d.get("ok")]
+        dia = time.strftime("%d/%m", time.localtime(sc["hora"]))
+        partes.append(f"scrub del {dia}: " + ("ERRORES en " + ", ".join(malos) if malos else "sin errores"))
+    return " · ".join(partes)
 
 
 def lineas_copias(cop):

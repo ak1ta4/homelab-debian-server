@@ -1,0 +1,36 @@
+# Homelab: copias a los discos de la base AISENS (restic copy y réplica de
+# /srv/datos). Root, porque lee todo y btrfs receive lo pide; sin red. Escribe
+# solo en los dos discos de la base, en su estado y en los cerrojos de los
+# repositorios de restic originales. Si la base está apagada no escribe nada.
+[Unit]
+Description=Homelab: copias a los discos de la base AISENS
+RequiresMountsFor=/srv/datos /var/backups
+After=homelab-copias.service homelab-snapshots.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-externa/externa.py
+TimeoutStartSec=12h
+Nice=10
+IOSchedulingClass=idle
+StateDirectory=homelab-externa
+StateDirectoryMode=0755
+CacheDirectory=homelab-externa
+UMask=0077
+ReadWritePaths=-/mnt/hdd-copias -/mnt/hdd-replica /var/backups/restic /srv/datos/copias/restic
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_FSETID CAP_SETFCAP CAP_MKNOD
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native

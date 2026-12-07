@@ -1,0 +1,11 @@
+# Homelab: scrub el primer domingo de cada mes a las 10:00, con el servidor
+# despierto y sin copias en marcha.
+[Unit]
+Description=Homelab: scrub mensual de los discos btrfs
+
+[Timer]
+OnCalendar=Sun *-*-01..07 10:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

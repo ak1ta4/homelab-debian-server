@@ -1,7 +1,7 @@
 #!/bin/bash
 # Homelab: pone al día en el servidor los scripts y las unidades de los avisos
 # (D, E y F), del actualizador (G), de las copias (Fase 6), de AIDE (5.8) y de la
-# salud de los discos, y el horario de
+# salud de los discos, de las copias a la base AISENS y el horario de
 # apt, desde el repositorio revisado. Para después de cada parche que los
 # cambie. No crea usuarios ni toca secretos ni AdGuard.
 # Ejecutar con: sudo bash /opt/homelab/stacks/avisos/actualizar.sh
@@ -51,6 +51,12 @@ fi
 if [ -d /usr/local/lib/homelab-discos ]; then  # salud de los discos
   install -m 755 "$raiz/discos/salud.py" /usr/local/lib/homelab-discos/
   install -m 644 "$raiz"/discos/homelab-discos.service "$raiz"/discos/homelab-discos.timer \
+    /etc/systemd/system/
+fi
+if [ -d /usr/local/lib/homelab-externa ]; then  # 6.3: copias a la base AISENS
+  install -m 755 "$raiz/discos-copia/externa.py" /usr/local/lib/homelab-externa/
+  install -m 644 "$raiz/discos-copia/btrbk-replica.conf" /etc/homelab/btrbk-replica.conf
+  install -m 644 "$raiz"/discos-copia/homelab-externa.* "$raiz"/discos-copia/homelab-scrub.* \
     /etc/systemd/system/
 fi
 if [ -d /usr/local/lib/homelab-aide ]; then  # 5.8

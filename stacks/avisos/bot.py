@@ -302,10 +302,16 @@ def r_disco(conf):
     errores = [t for k, (t, _) in avisador.problemas(conf).items() if k.startswith("btrfs:")]
     lineas.append("Errores de btrfs: " + ("\n" + avisador.lista(errores) if errores else "ninguno"))
     lineas.append("Snapshots: " + avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS)))
+    lineas.append("Base AISENS: " + avisador.resumen_externa(
+        avisador.leer_json(avisador.EXTERNA), avisador.leer_json(avisador.SCRUB)))
     salud = avisador.leer_json(avisador.DISCOS)
     lineas.append("Salud (SMART): " + avisador.resumen_discos(salud))
     for d in salud.get("discos", []):
-        if d.get("ok"):
+        if d.get("ok") and d.get("reserva") is None and not d.get("desconectado"):
+            lineas.append(f"• {d['nombre']}: {d.get('horas', '?')} h encendido, "
+                          f"{d.get('errores_medio', 0)} sectores malos, "
+                          f"{d.get('errores_cable', 0)} errores del cable o la base")
+        elif d.get("ok") and not d.get("desconectado"):
             lineas.append(f"• {d['nombre']}: {d.get('horas', '?')} h encendido, "
                           f"{d.get('escrito_tb', '?')} TB escritos, {d.get('errores_medio', 0)} errores, "
                           f"reserva {d.get('reserva', '?')} %, {d.get('apagados_bruscos', '?')} apagados bruscos")

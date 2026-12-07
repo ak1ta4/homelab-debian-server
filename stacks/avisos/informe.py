@@ -424,6 +424,8 @@ def informe(conf, guardar):
     filas.append(f"<b>Detección (Wazuh)</b>: {avisador.resumen_wazuh(avisador.leer_json(avisador.WAZUH))}")
     filas.append(f"<b>Antivirus</b>: {avisador.resumen_antivirus(avisador.leer_json(avisador.ANTIVIRUS))}")
     filas.append(f"<b>Snapshots</b>: {avisador.resumen_snapshots(avisador.leer_json(avisador.SNAPSHOTS))}")
+    filas.append("<b>Base AISENS</b>: " + avisador.resumen_externa(
+        avisador.leer_json(avisador.EXTERNA), avisador.leer_json(avisador.SCRUB)))
     filas.append(f"<b>Salud de discos</b>: {avisador.resumen_discos(avisador.leer_json(avisador.DISCOS))}")
 
     # --- SSH y red ---

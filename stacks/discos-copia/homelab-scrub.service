@@ -1,0 +1,33 @@
+# Homelab: scrub de btrfs (lee todo y comprueba las sumas) del disco de datos y
+# de los dos de la base AISENS, uno detrás de otro. Root, sin red.
+[Unit]
+Description=Homelab: scrub de los discos btrfs
+RequiresMountsFor=/srv/datos
+After=homelab-externa.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-externa/externa.py --scrub
+TimeoutStartSec=24h
+Nice=10
+IOSchedulingClass=idle
+StateDirectory=homelab-externa
+StateDirectoryMode=0755
+UMask=0077
+ReadWritePaths=/srv/datos -/mnt/hdd-copias -/mnt/hdd-replica
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
