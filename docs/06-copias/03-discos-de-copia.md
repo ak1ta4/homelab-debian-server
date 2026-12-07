@@ -1,6 +1,6 @@
 # Discos de copia en la base AISENS
 
-> **Estado:** scripts preparados y sin ejecutar (2026-12-07). La base llega el 2026-12-07. Formatear necesita el sí del dueño, ya dado para los dos discos ("todo a formatear"), y que confirme las series que salgan.
+> **Estado (2026-12-07):** discos revisados y formateados. SMART `PASSED`, atributos 5, 197 y 198 a 0 y autoprueba corta sin errores en los dos (el Seagate guarda un error ATA antiguo, de otra vida del disco). Montados en `/mnt/hdd-copias` y `/mnt/hdd-replica`, en `fstab` por UUID con `nofail`; desmontar, montar y escribir comprobado. Faltan las tareas de copia (2.4).
 
 ## 1. Qué vamos a hacer y por qué
 
