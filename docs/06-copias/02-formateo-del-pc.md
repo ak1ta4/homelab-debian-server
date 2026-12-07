@@ -4,7 +4,7 @@
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** antes de formatear, todo el PC queda copiado **dos veces** en el servidor y **comprobado archivo por archivo**. Solo entonces se formatea. Después se recupera lo necesario y el PC vuelve a conectarse con el servidor como un equipo nuevo.
+**En sencillo:** antes de formatear, el PC queda copiado **dos veces**: en un disco del propio PC que no se formatea, y en el servidor, **comprobado archivo por archivo**. Solo entonces se formatea. Después se recupera lo necesario y el PC vuelve a conectarse con el servidor como un equipo nuevo.
 
 **La regla de oro:** no se formatea hasta pasar las 7 comprobaciones del paso 5. Si falta una, se para.
 
@@ -17,7 +17,7 @@
 | Conversaciones de claude.ai y de la app de escritorio | La cuenta de Anthropic, en la nube | No |
 | Conversaciones y memoria de **Claude Code** | `%USERPROFILE%\.claude` y `.claude.json` | **Sí, si no se copian** |
 | Proyectos, sobre todo lo no subido a Git y los `.env` | Donde estén en el PC | **Sí, si no se copian** |
-| Clave SSH del servidor | `%USERPROFILE%\.ssh` | **Sí.** Sin ella, para volver a entrar por SSH hay que pasar otra vez por el servidor |
+| Clave SSH del servidor | `%USERPROFILE%\.ssh` | **Sí.** Va en la copia 1 y en un USB, **no** al servidor: la llave del servidor no se guarda en él |
 | Escritorio, Descargas y configuración de programas | El perfil | **Sí, si no se copian** |
 
 **El único peligro para el servidor:** restaurar la configuración vieja de Syncthing (`%LOCALAPPDATA%\Syncthing`) sin los archivos. Syncthing creería que se borró todo y lo borraría también en el servidor. **Nunca se restaura esa carpeta.**
@@ -40,6 +40,7 @@ powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\subidas\formateo-pc\in
 - `huellas.ps1` ya está dentro.
 - Copia de la configuración en `/etc/samba/smb.conf.bak-20261207-formateo`. `testparm` da `Loaded services file OK`.
 - Sitio: 1,7 TB libres en el disco de datos.
+- **No espera a los discos nuevos de la Fase 6.** El agente del PC propuso una carpeta en ellos; el agente del servidor eligió esta porque ya funciona y tiene sitio de sobra. Los discos nuevos son para las copias nocturnas y su réplica ([discos de copia](03-discos-de-copia.md)), y así el formateo no depende de cuándo lleguen (2026-12-07).
 
 **Comprobar desde el PC:** en el Explorador, `\\<IP_SERVIDOR>\formateo`, con el mismo usuario de Samba de siempre. **Resultado:** se ve `huellas.ps1` y deja crear una carpeta.
 
@@ -55,27 +56,36 @@ powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\subidas\formateo-pc\in
 
 **Con todos los programas cerrados** (Claude Code, VS Code, navegadores, Docker), salvo Syncthing.
 
-### 5.1 Copia 1: el perfil entero al servidor (el dueño)
+### 5.1 Copia 1: en un disco del PC (el dueño, con el agente del PC)
+
+En un disco local del PC que **no** se formatea, y que se desconecta en el paso 6.1. Hecha antes del 2026-12-07, unos 190 GB.
+- Lleva **todo**: el perfil, las carpetas fuera del perfil que encontró el inventario, y `.ssh`.
+- `.ssh` va también en un USB.
+
+Los fallos de robocopy con archivos abiertos por Windows, como `NTUSER.DAT`, son normales.
+
+### 5.2 Copia 2: de la copia 1 al servidor (el dueño)
+
+Con robocopy, desde la copia 1 a `\\<IP_SERVIDOR>\formateo\perfil`. El comando exacto lo da el agente del PC. Se queda fuera:
+- **Documentos, Imágenes y Vídeos**, porque ya están en el servidor por Syncthing, con un año de versiones, snapshots cada hora y la copia de las 3:00. Sin ellos son unos 75 GB. Si el dueño quiere mandarlos también, son unos 190 GB y caben.
+- **`.ssh`**: la llave del servidor no se guarda en el propio servidor.
+
+**Resultado:** `robocopy /L` con las mismas opciones da 0 archivos por copiar.
+
+### 5.3 Huellas y protección de la copia 2 (el dueño y el agente)
 
 ```powershell
-robocopy "$env:USERPROFILE" "\\<IP_SERVIDOR>\formateo\perfil" /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /MT:16 /NP /XD "$env:LOCALAPPDATA\Temp" /UNILOG:"\\<IP_SERVIDOR>\formateo\perfil-robocopy.log" /TEE
+powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\formateo\huellas.ps1" -Origen "<copia 1>" -Nombre perfil -Fuera "<copia 1>\Documents","<copia 1>\Pictures","<copia 1>\Videos","<copia 1>\.ssh"
 ```
-- Copia el perfil entero, `AppData` incluida, para que nada se quede fuera aunque no esté en ninguna lista.
-- `/XJ` salta las uniones, que harían bucles. `/R:1 /W:1` no se atasca en los archivos bloqueados.
-- Fallarán siempre unos pocos archivos abiertos por Windows, como `NTUSER.DAT` y `UsrClass.dat`. Es normal. El agente revisa el registro y confirma que solo fallan esos.
+- Calcula en el PC la huella SHA-256 de cada archivo de la copia 1. `-Fuera` lleva las mismas carpetas que se dejaron fuera en 5.2. El agente calcula en el servidor las de la copia 2 y las compara una a una.
+- **Resultado:** 0 archivos distintos y 0 que falten.
 
-Lo mismo con cada carpeta que el inventario encuentre **fuera** del perfil y que esté en el disco que se formatea, por ejemplo `C:\proyectos` → `\\<IP_SERVIDOR>\formateo\c-proyectos`.
-
-### 5.2 Huellas: comprobación archivo por archivo (el dueño y el agente)
-
-```powershell
-powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\formateo\huellas.ps1" -Origen "$env:USERPROFILE" -Nombre perfil -Fuera "$env:LOCALAPPDATA\Temp"
+Después, el agente hace una **snapshot de solo lectura** de la copia 2. Así nada desde el PC puede borrarla ni cambiarla durante la reinstalación:
+```bash
+sudo btrfs subvolume snapshot -r /srv/datos/respaldo-pc /srv/datos/snapshots/respaldo-pc-antes-formateo
 ```
-Calcula en el PC la huella SHA-256 de cada archivo. El agente calcula en el servidor las de la copia y las compara una a una. **Resultado:** 0 archivos distintos y 0 que falten, salvo los bloqueados de 5.1 y los que los programas abiertos cambiaron entre medias, que el agente revisa uno por uno.
-
-### 5.3 Copia 2 (el agente)
-
-La copia 1 se duplica en otro disco: el HDD de la base AISENS, o el nvme si cabe. Se comprueba con las mismas huellas.
+- No entra en restic ni en las snapshots horarias: es ya la segunda copia.
+- btrbk no la borra, porque no sigue su formato de nombre.
 
 ### 5.4 Justo antes de formatear (el agente)
 
@@ -86,11 +96,11 @@ La copia 1 se duplica en otro disco: el HDD de la base AISENS, o el nvme si cabe
 ### 5.5 Las 7 comprobaciones
 
 - [ ] 1. Inventario revisado por los dos: no queda nada fuera de la lista de copia.
-- [ ] 2. Copia 1 hecha, con un registro de robocopy sin fallos salvo los bloqueados.
-- [ ] 3. Huellas de la copia 1: todo igual.
-- [ ] 4. Copia 2 hecha y con huellas iguales.
+- [ ] 2. Copia 1 en el disco del PC y copia 2 en el servidor, con `robocopy /L` a 0.
+- [ ] 3. Huellas de la copia 2: todo igual.
+- [ ] 4. Snapshot `respaldo-pc-antes-formateo` hecha.
 - [ ] 5. Syncthing al día, el PC en pausa y la snapshot `antes-formateo-pc` hecha.
-- [ ] 6. El dueño abre desde la copia del servidor 3 cosas críticas: un proyecto, `.ssh` y `.claude\projects`.
+- [ ] 6. El dueño abre 3 cosas críticas: un proyecto y `.claude\projects` desde la copia del servidor, y `.ssh` desde el USB.
 - [ ] 7. El USB tiene el driver de red, y la contraseña maestra de Bitwarden y las claves de BitLocker están a mano.
 
 ## 6. Paso 4: formatear (el dueño)
@@ -102,10 +112,10 @@ La copia 1 se duplica en otro disco: el HDD de la base AISENS, o el nvme si cabe
 ## 7. Paso 5: recuperar (el dueño, con el agente)
 
 1. Driver de red y Windows Update.
-2. Desde `\\<IP_SERVIDOR>\formateo\perfil`, con robocopy y **carpeta a carpeta**:
-   - las carpetas personales (Escritorio, Documentos, Descargas, Imágenes, Vídeos, Música);
-   - los proyectos;
-   - `.ssh`, `.claude`, `.claude.json`, `.gitconfig` y las demás de IA y desarrollo del inventario.
+2. Desde la copia 1, con el disco otra vez conectado, y con robocopy **carpeta a carpeta**. Si ese disco falla, desde `\\<IP_SERVIDOR>\formateo\perfil`.
+   - Las carpetas personales: Escritorio, Documentos, Descargas, Imágenes, Vídeos y Música. **Documentos, Imágenes y Vídeos van antes de Syncthing (punto 5).** Si faltasen, Syncthing arrancaría con esas carpetas vacías. El servidor no borraría nada, porque es de solo recibir y guarda un año lo borrado, pero no se arriesga.
+   - Los proyectos.
+   - `.ssh` (o desde el USB), `.claude`, `.claude.json`, `.gitconfig` y las demás de IA y desarrollo del inventario.
 
    `AppData` **no** se copia entera, porque rompería programas recién instalados. Solo la configuración que haga falta, programa a programa.
 3. Permisos de la clave SSH, porque OpenSSH rechaza claves con permisos abiertos:
@@ -127,8 +137,10 @@ La copia 1 se duplica en otro disco: el HDD de la base AISENS, o el nvme si cabe
 ## 8. Paso 6: limpiar (no antes de 30 días)
 
 Cuando el dueño confirme que no falta nada, y con su confirmación expresa, el agente borra:
-- `/srv/datos/respaldo-pc` y la copia 2;
+- `/srv/datos/respaldo-pc`, que es la copia 2, y su snapshot `respaldo-pc-antes-formateo`;
 - la snapshot `antes-formateo-pc`.
+
+La copia 1, en el disco del PC, la borra el dueño cuando quiera.
 
 ## 9. Errores frecuentes
 
@@ -137,5 +149,5 @@ Cuando el dueño confirme que no falta nada, y con su confirmación expresa, el 
 | "No se puede cargar el archivo… la ejecución de scripts está deshabilitada" | Directiva de PowerShell | Usar exactamente `powershell -ExecutionPolicy Bypass -File …` |
 | Error 1219 al abrir el recurso | Ya hay una conexión con otras credenciales | `net use * /delete /y` y repetir |
 | robocopy, error 5 (acceso denegado) en `NTUSER.DAT` | Lo tiene abierto Windows | Normal, no hace falta |
-| Las huellas no coinciden en archivos de `AppData` | Un programa abierto los cambió | Cerrarlo y repetir esa carpeta |
+| Las huellas no coinciden en archivos de `AppData` | Esa carpeta cambió en la copia 1 después de copiarla al servidor | Repetir el robocopy de esa carpeta y sus huellas |
 | Tras el formateo, `ssh` dice "UNPROTECTED PRIVATE KEY FILE" | Permisos heredados | El `icacls` del paso 7.3 |
