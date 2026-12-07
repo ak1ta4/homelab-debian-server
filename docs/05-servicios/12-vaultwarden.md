@@ -54,7 +54,7 @@ sudo bash instalar.sh
 
 ### 4.5 Pasar el almacén desde Bitwarden (el dueño)
 
-1. En la web de Bitwarden (`vault.bitwarden.eu`): **Herramientas → Exportar caja fuerte**, formato **.json (Cifrado)**, tipo **Protegido por contraseña**, con una contraseña de archivo.
+1. En la web de Bitwarden (`vault.bitwarden.com`: la cuenta del dueño está en la región de EE. UU.; en la de la UE dice que la contraseña es incorrecta): **Herramientas → Exportar caja fuerte**, formato **.json (Cifrado)**, tipo **Protegido por contraseña**, con una contraseña de archivo.
 2. En la web de Vaultwarden: **Herramientas → Importar datos**, formato **Bitwarden (json)**, el archivo y su contraseña.
 3. Comprueba que están todas: el número de elementos debe coincidir.
 4. Borra el archivo exportado y vacía la papelera.
@@ -106,7 +106,7 @@ Cópiala a mano, guárdala con los códigos de Tailscale y luego, también, en e
 sudo tailscale serve --https=9443 off
 sudo docker compose -f /srv/vaultwarden/compose.yaml down
 ```
-Los datos quedan en `/srv/vaultwarden/datos`. Para volver a la nube, exportar desde Vaultwarden (paso 4.5 al revés) y cambiar las apps a `bitwarden.eu`.
+Los datos quedan en `/srv/vaultwarden/datos`. Para volver a la nube, exportar desde Vaultwarden (paso 4.5 al revés) y cambiar las apps a `bitwarden.com`.
 
 ## 8. Seguridad
 
