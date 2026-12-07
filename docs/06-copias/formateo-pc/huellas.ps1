@@ -3,6 +3,7 @@
 # Uso, en PowerShell normal (con los programas cerrados):
 #   powershell -ExecutionPolicy Bypass -File "\\<IP_SERVIDOR>\formateo\huellas.ps1" -Origen "$env:USERPROFILE" -Nombre perfil -Fuera "$env:LOCALAPPDATA\Temp"
 # Deja <Nombre>-huellas.tsv junto al script: huella, tamaño y ruta relativa.
+# -Fuera admite varias carpetas separadas por comas: con -File llegan como un solo texto.
 # Salta los enlaces y uniones (como robocopy /XJ). Lo que no puede leer sale como SIN-LEER.
 param(
     [Parameter(Mandatory)][string]$Origen,
@@ -12,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $origen = (Resolve-Path -LiteralPath $Origen).ProviderPath.TrimEnd('\')
 $salida = Join-Path $PSScriptRoot "$Nombre-huellas.tsv"
-$fuera = @($Fuera | ForEach-Object { $_.TrimEnd('\') })
+$fuera = @($Fuera | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim('"').Trim("'").TrimEnd('\') } | Where-Object { $_ })
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $w = New-Object System.IO.StreamWriter($salida, $false, (New-Object System.Text.UTF8Encoding($false)))
 $n = 0L; $sinLeer = 0L; $omitidos = 0L; $bytes = 0L

@@ -97,7 +97,7 @@ sudo btrfs subvolume snapshot -r /srv/datos/respaldo-pc /srv/datos/snapshots/res
     - una copia de Firefox para restaurar (86 MB);
     - una repetición de League of Legends (15 MB).
 
-    Si el dueño los quiere en dos sitios, se copian a `formateo\perfil-extra` y se hace otra snapshot.
+    El dueño los quiso en dos sitios: el agente del PC los copió a `formateo\perfil-extra`, y las 76 huellas coinciden en el servidor. Están en la snapshot `respaldo-pc-antes-formateo-extra` (2026-12-07, 32.226 archivos, solo lectura).
 - En Syncthing hay 60 archivos más que en la copia 1, de `SteamClips` y `Screenshots`. Son posteriores a la copia y siguen a salvo en el servidor.
 
 ### 5.4 Justo antes de formatear (el agente)
@@ -150,7 +150,7 @@ sudo btrfs subvolume snapshot -r /srv/datos/respaldo-pc /srv/datos/snapshots/res
 ## 8. Paso 6: limpiar (no antes de 30 días)
 
 Cuando el dueño confirme que no falta nada, y con su confirmación expresa, el agente borra:
-- `/srv/datos/respaldo-pc`, que es la copia 2, y su snapshot `respaldo-pc-antes-formateo`;
+- `/srv/datos/respaldo-pc`, que es la copia 2, y sus snapshots `respaldo-pc-antes-formateo` y `respaldo-pc-antes-formateo-extra`;
 - la snapshot `antes-formateo-pc`.
 
 La copia 1, en el disco del PC, la borra el dueño cuando quiera.
@@ -162,6 +162,6 @@ La copia 1, en el disco del PC, la borra el dueño cuando quiera.
 | "No se puede cargar el archivo… la ejecución de scripts está deshabilitada" | Directiva de PowerShell | Usar exactamente `powershell -ExecutionPolicy Bypass -File …` |
 | Error 1219 al abrir el recurso | Ya hay una conexión con otras credenciales | `net use * /delete /y` y repetir |
 | robocopy, error 5 (acceso denegado) en `NTUSER.DAT` | Lo tiene abierto Windows | Normal, no hace falta |
-| `-Fuera` no dejó fuera nada (2026-12-07, causa sin confirmar) | | No pasa nada: al comparar, el agente del servidor ignora esas carpetas |
+| `-Fuera` no dejó fuera nada (2026-12-07) | Con `powershell -File`, la lista separada por comas llega como un solo texto (lo encontró el agente del PC) | Arreglado el mismo día: el script la parte por las comas. Al comparar, el agente del servidor ignora esas carpetas igualmente |
 | Las huellas no coinciden en archivos de `AppData` | Esa carpeta cambió en la copia 1 después de copiarla al servidor | Repetir el robocopy de esa carpeta y sus huellas |
 | Tras el formateo, `ssh` dice "UNPROTECTED PRIVATE KEY FILE" | Permisos heredados | El `icacls` del paso 7.3 |

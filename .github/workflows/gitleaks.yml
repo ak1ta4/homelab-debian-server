@@ -32,6 +32,7 @@ jobs:
       - name: Instalar gitleaks (versión y checksum fijados)
         shell: bash
         run: |
+          cd "${RUNNER_TEMP}" # fuera del repositorio, para que la revisión de archivos no lo vea
           f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${f}"
           echo "${GITLEAKS_SHA256}  ${f}" | sha256sum -c -
@@ -40,10 +41,18 @@ jobs:
       - name: Revisar todo el historial
         shell: bash # bash con pipefail: si gitleaks encuentra algo, el paso falla
         run: |
-          ./gitleaks git --redact --no-banner -v . 2>&1 | tee gitleaks.log
+          log="${RUNNER_TEMP}/gitleaks.log"
+          "${RUNNER_TEMP}/gitleaks" git --redact --no-banner -v . 2>&1 | tee "${log}"
           # gitleaks puede terminar sin error aunque git falle y no revise nada:
           # se exige que haya revisado al menos todos los commits de la rama.
-          revisados=$(grep -oE '[0-9]+ commits scanned' gitleaks.log | grep -oE '^[0-9]+')
-          total=$(git rev-list --count HEAD)
+          # Sin contar las fusiones: gitleaks no las cuenta como revisadas. Lo que
+          # una fusión añada al resolver un conflicto lo cubre el paso siguiente.
+          revisados=$(grep -oE '[0-9]+ commits scanned' "${log}" | grep -oE '^[0-9]+')
+          total=$(git rev-list --count --no-merges HEAD)
           echo "Commits revisados: ${revisados:-0} de ${total}"
           test "${revisados:-0}" -ge "${total}"
+
+      - name: Revisar los archivos actuales
+        shell: bash
+        run: |
+          "${RUNNER_TEMP}/gitleaks" dir --redact --no-banner -v .
