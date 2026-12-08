@@ -28,16 +28,18 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 - **No puede leer:** el journal, los `.env` de `/srv/*` (tienen secretos) ni nada de root.
 - El clon del repositorio está en la carpeta del agente; el origen es `/opt/homelab`, del dueño. El agente no puede subir a GitHub.
 - La configuración gestionada de Claude Code (`/etc/claude-code/managed-settings.json`) **solo limita a Claude Code**. Otro agente necesita sus propias restricciones antes de usarse ([ADR 0016](../decisiones/0016-instrucciones-comunes-agents-md.md)). Antigravity no tiene nada equivalente: ver [`antigravity.md`](antigravity.md), 2.
-- **Excepción temporal: `sudo` del 2026-12-05 al 2026-12-08 a las 22:50.** El dueño estaba fuera y se lo dio al agente de Claude, con límites:
+- **Excepción: `sudo` sin contraseña para Antigravity, sin fecha de fin** ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md)). Del 2026-12-05 al 2026-12-08 lo tuvo el agente de Claude, con caducidad; el 2026-12-08 el dueño lo pasó a Antigravity hasta que él lo quite. Límites:
   - nada de SSH, red, firewall, DNS, DHCP, arranque, drivers ni router sin su confirmación;
-  - borrar, formatear o pagar, siempre con su sí.
+  - borrar, formatear o pagar, siempre con su sí;
+  - `agy` pide aprobación para cada orden (`ask: command(*)`), también las de `sudo`.
 
   Cómo está montado:
-  - la regla está en `/etc/sudoers.d/homelab-agent-temporal`, con `NOTAFTER`;
+  - la regla está en `/etc/sudoers.d/homelab-agent-agy`, sin `NOTAFTER`;
   - registra todo en `/var/log/sudo-io/homelab-agent`;
-  - `homelab-agente-restaurar.timer` la borra a las 22:50 y devuelve `managed-settings.json` a su copia (`.bak-20261205`).
+  - `sudo` va por usuario: Claude Code también podría. Desde las 22:50 del 2026-12-08, `homelab-agente-restaurar` le pone `managed-settings.json.sin-sudo`, con `deny` de `sudo` y `su` (una regla de programa, no del sistema);
+  - root se salta el filtro de salida, que filtra por usuario.
 
-  **Vale para cualquier programa que corra como `homelab-agent`:** otra IA no debe usarse hasta que se quite. Después, comprobar que `sudo -n true` vuelve a fallar.
+  **Quitarlo (el dueño):** `sudo rm /etc/sudoers.d/homelab-agent-agy`. Después, `sudo -n true` como `homelab-agent` vuelve a fallar; poner otra vez `command(sudo)` en el `deny` de `agy` y volver a la regla general.
 - **Cada herramienta, sus credenciales.** Claude Code guarda las suyas en `~/.claude` y `~/.claude.json`, y Antigravity en `~/.gemini` y el llavero. Ninguna lee las de la otra: lo prohíben las condiciones de las dos empresas.
 
 ## 3. El dueño
@@ -55,7 +57,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 
 ## 4. Cómo se hace un cambio en el servidor
 
-El agente no tiene `sudo`, así que todo cambio en el sistema es un **script revisable** que el dueño ejecuta. Durante el permiso temporal (2), el agente de Claude los ejecutó él mismo, con el mismo orden:
+El agente no tiene `sudo`, así que todo cambio en el sistema es un **script revisable** que el dueño ejecuta. Con `sudo` (2: Claude del 2026-12-05 al 08, Antigravity desde el 2026-12-08), el agente los ejecuta él mismo, con el mismo orden:
 
 1. **Leer el estado real** antes de escribir nada: el archivo que se va a tocar, su hash, qué escucha, qué versión hay.
 2. **Documentación oficial vigente.** Para una actualización, las notas de la versión y el código si hace falta: qué cambia, qué API se quita, si el Dockerfile o el formato de configuración cambian.

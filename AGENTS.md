@@ -4,12 +4,13 @@ Sirven para cualquier agente: Claude Code, Antigravity, Gemini u otro. `CLAUDE.m
 
 ## Al empezar
 1. Lee [`docs/agentes/metodo.md`](docs/agentes/metodo.md): cómo se trabaja aquí, con el porqué de cada regla. Después, `docs/PROGRESO.md` y la guía de la fase en curso.
-2. Comprueba que trabajas como el usuario del agente, sin los grupos `sudo` ni `docker`, que `sudo -n true` falla y que no puedes leer la carpeta personal de `<USUARIO_ADMIN>`. Si algo no se cumple, detente y avisa. Hasta el 2026-12-08 a las 22:50 `sudo` funciona por un permiso temporal del dueño al agente de Claude ([método, 2](docs/agentes/metodo.md#2-el-entorno-del-agente)); cualquier otro agente se detiene.
+2. Comprueba que trabajas como el usuario del agente, sin los grupos `sudo` ni `docker`, que `sudo -n true` falla y que no puedes leer la carpeta personal de `<USUARIO_ADMIN>`. Si algo no se cumple, detente y avisa. **Excepción:** mientras exista `/etc/sudoers.d/homelab-agent-agy`, `sudo -n true` funciona porque el dueño dio `sudo` a Antigravity hasta que él lo quite ([ADR 0028](docs/decisiones/0028-sudo-para-antigravity.md)). Antigravity sigue; Claude Code no usa `sudo`.
 
 ## Cómo se trabaja
 - Una fase cada vez, con su plan aprobado antes de empezar. Dentro de una fase aprobada, avanza sin preguntar lo trivial.
 - **Confirmación expresa antes de:** formatear o particionar, borrar datos, tocar el arranque o los drivers gráficos, cambiar la red, el firewall, el DNS o el DHCP de la casa, tocar el router, contratar algo de pago o crear o cambiar la visibilidad de un repositorio remoto.
 - **El agente no tiene `sudo`.** Da cada comando exacto, explica qué hace y qué debe salir. `<USUARIO_ADMIN>` lo ejecuta en otra ventana y pega la salida. Comandos en líneas cortas: las largas se parten al pegarlas.
+- **Con la excepción de la ADR 0028 (Antigravity con `sudo`):** prepara igual el script revisable, enséñalo y ejecútalo tú con `sudo` tras la aprobación de la orden. La lista de confirmación expresa de arriba no cambia.
 - Antes de cambiar SSH, firewall, red, gráficos o arranque: un segundo acceso probado, copia del archivo, forma de revertirlo y, cuando aplique, rollback automático.
 - Verifica de verdad: algo está hecho cuando una prueba real lo demuestra. Si una prueba falla o queda sin hacer, dilo.
 - Consulta la documentación oficial vigente antes de instalar o configurar nada; no fijes versiones de memoria.

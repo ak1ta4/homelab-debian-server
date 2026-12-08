@@ -98,7 +98,7 @@ El modelo y el esfuerzo dependen del plan de cada cuenta.
 
 ## 4. Reglas que siguen valiendo
 
-- **Hasta el 2026-12-08 a las 22:50, `homelab-agent` tiene `sudo` sin contraseña.** `ia agy` lo detecta, avisa y no abre Antigravity salvo que contestes `s`. Lo recomendado es esperar ([Antigravity, 2](antigravity.md#2-antes-de-empezar-dónde-están-los-límites-de-verdad)).
+- **Antigravity tiene `sudo` sin contraseña hasta que lo quites** ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md)). `ia agy` lo recuerda al abrirlo, con la orden para quitarlo: `sudo rm /etc/sudoers.d/homelab-agent-agy`.
 - **Una conversación de Claude, en un solo sitio.** Si Claude Code sigue abierto en el escritorio del servidor, ciérralo antes de seguir esa conversación por SSH. `ia claude` avisa si lo ve abierto fuera del menú.
 - **Antigravity pide permiso para cada orden.** Apruébalas leyendo qué hacen; nunca elijas "aprobar siempre".
 - **Las IAs no se hablan entre sí.** Lo que una deba saber de la otra va al repositorio ([método, 9](metodo.md#9-varios-agentes-a-la-vez)).
@@ -121,7 +121,7 @@ sudo install -m 644 -o homelab-agent -g homelab-agent /opt/homelab/stacks/agente
 
 - [x] `ia lista` sin sesiones dice que no hay ninguna (2026-12-08).
 - [x] `ia terminal` abre la sesión `terminal` como `homelab-agent`, y la sesión sigue viva al cortar la terminal que la abrió (2026-12-08).
-- [x] `ia agy` con `sudo` sin contraseña activo: avisa y no abre nada si no se contesta `s` (2026-12-08).
+- [x] `ia agy` con `sudo` sin contraseña activo: lo recuerda al abrir (2026-12-08; antes de la ADR 0028 preguntaba).
 - [ ] Desde el PC: `ssh homelab`, `ia`, entrar en Claude, `Ctrl+b d`, cerrar la terminal, volver a entrar y seguir en la misma conversación.
 - [ ] Lo mismo con Antigravity, después de las 22:50.
 - [ ] El perfil de Windows Terminal `ssh -t homelab ia` abre el menú.

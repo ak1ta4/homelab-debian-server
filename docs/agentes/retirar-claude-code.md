@@ -9,9 +9,9 @@
 | 1 | Paquete `claude-code` 2.1.332-1 | `/usr/bin/claude` | El programa | Desinstalar (paso 3.4) |
 | 2 | Su repositorio de apt y su llave | `/etc/apt/sources.list.d/claude-code.list`, `/etc/apt/keyrings/claude-code.asc` | Instalar y actualizar Claude Code | Borrar con el paquete |
 | 3 | Actualización automática | `/etc/apt/apt.conf.d/57homelab-unattended-upgrades-claude-code` | `unattended-upgrades` actualiza también Claude Code (Fase 5.2 F) | Borrar **antes** del paquete. La crea `stacks/avisos/instalar-informe.sh` (líneas 34-38): quitar ese bloque del script, o la vuelve a crear si se repite |
-| 4 | Configuración gestionada | `/etc/claude-code/managed-settings.json` y `.bak-20261205` | Límites que Claude Code no puede saltarse ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md)) | Borrar la carpeta después del paquete. **No limita a `agy`** |
-| 5 | Temporizador del `sudo` temporal | `homelab-agente-restaurar.timer` y `.service` en `/etc/systemd/system/` | A las 22:50 del 2026-12-08 restaura el punto 4 y **borra la regla de `sudo`**, que también tendría `agy` | **No tocar hasta que haya corrido.** Después, `disable` y borrar las dos unidades (paso 3.1) |
-| 6 | Regla de `sudo` temporal | `/etc/sudoers.d/homelab-agent-temporal` | `sudo` sin contraseña para `homelab-agent`, con `NOTAFTER` | La borra el punto 5. Comprobar que ya no existe |
+| 4 | Configuración gestionada | `/etc/claude-code/managed-settings.json`, `.sin-sudo` y `.bak-20261205` | Límites que Claude Code no puede saltarse ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md)) | Borrar la carpeta después del paquete. **No limita a `agy`** |
+| 5 | Temporizador `homelab-agente-restaurar` | `homelab-agente-restaurar.timer` y `.service` (y `.service.bak-20261208`) en `/etc/systemd/system/` | A las 22:50 del 2026-12-08 pone `managed-settings.json.sin-sudo` (punto 4). Ya **no** borra la regla de `sudo` ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md)) | **No tocar hasta que haya corrido.** Después, `disable` y borrar las unidades (paso 3.1) |
+| 6 | Regla de `sudo` | `/etc/sudoers.d/homelab-agent-agy` (sustituyó a `homelab-agent-temporal` el 2026-12-08) | `sudo` sin contraseña para `homelab-agent`, para Antigravity, sin fecha de fin | **No es de Claude:** se queda hasta que el dueño la quite (ADR 0028) |
 | 7 | Registro de lo hecho con ese `sudo` | `/var/log/sudo-io/homelab-agent` | Auditoría de lo que hizo Claude con root | **Conservar** |
 | 8 | Datos de Claude Code del agente | `~/.claude/`, `~/.claude.json` y `/tmp/claude-1001/` (de `homelab-agent`) | Sesión, conversaciones (con salidas del servidor) y memoria | Cerrar sesión (`/logout`) y borrar, con el sí del dueño. Lo útil de la memoria ya está en el repositorio (2026-12-08). `agy` no los lee ([AGENTS.md](../../AGENTS.md)) |
 | 9 | Opción Claude del menú `ia` | `/usr/local/bin/ia`, `stacks/agentes/ia` | Abrir Claude por SSH | Quitar la opción y la función `claude_` cuando se desinstale |
@@ -27,7 +27,7 @@
 
 ## 2. Antes de quitar nada
 
-1. Que hayan pasado las 22:50 del 2026-12-08 y el temporizador haya corrido: `sudo -n true` como `homelab-agent` **falla**, y `/etc/sudoers.d/homelab-agent-temporal` no existe.
+1. Que hayan pasado las 22:50 del 2026-12-08 y el temporizador haya corrido: `managed-settings.json` igual a `.sin-sudo`. El `sudo` de `homelab-agent` sigue para Antigravity ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md)): no se toca aquí.
 2. Que `agy` funcione en el servidor: la primera prueba de [antigravity.md, 4.5](antigravity.md#45-primera-prueba) hecha.
 3. Que el clon de Claude (`~/homelab`) no tenga nada sin aplicar. El 2026-12-08 solo queda la rama `suricata-tailscale0` ([PROGRESO, Próximo](../PROGRESO.md#próximo)). Pásala antes a `~/homelab-agy` o sácala como parche.
 
@@ -44,6 +44,7 @@ systemctl status homelab-agente-restaurar.service --no-pager
 ```bash
 sudo systemctl disable homelab-agente-restaurar.timer
 sudo rm /etc/systemd/system/homelab-agente-restaurar.*
+# (borra también el .service.bak-20261208)
 sudo systemctl daemon-reload
 ```
 
@@ -86,7 +87,7 @@ Un parche de `agy` con los puntos 9, 10 y 12 de la tabla, y `PROGRESO.md` al dí
 
 ## 4. Verificación
 
-- [ ] `sudo -n true` como `homelab-agent` falla y no existe la regla temporal.
+- [ ] El temporizador `homelab-agente-restaurar` ya no existe. La regla de `sudo` de Antigravity sigue o no según decida el dueño (ADR 0028).
 - [ ] `command -v claude` vacío; `apt-get update` sin el repositorio de Claude.
 - [ ] `nft list table inet agente_salida` sigue cargada: el filtro de salida no depende de Claude.
 - [ ] `agy` sigue funcionando en `~/homelab-agy` y el menú `ia` abre Antigravity.

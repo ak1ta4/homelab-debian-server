@@ -46,13 +46,11 @@ claude_() {
 }
 
 agy_() {
-  local op="" r
+  local op=""
   if ! existe agy; then
     if como_agente sudo -n true 2>/dev/null; then
-      echo "Aviso: $AGENTE tiene sudo sin contraseña ahora mismo."
-      echo "Antigravity lo tendría también (docs/agentes/antigravity.md, 2)."
-      read -r -p "¿Abrirlo igualmente, aprobando cada orden? (s/N) " r
-      case $r in s|S) ;; *) echo "No lo abro."; return 1 ;; esac
+      echo "Nota: Antigravity tiene sudo sin contraseña (docs/agentes/metodo.md, 2)."
+      echo "Se quita con: sudo rm /etc/sudoers.d/homelab-agent-agy"
     fi
     op=$(elegir_conversacion)
   fi
