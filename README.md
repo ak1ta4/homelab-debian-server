@@ -56,7 +56,7 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
 | Integridad y detección | AIDE cada día, ClamAV, Suricata (solo IDS) y Wazuh |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
-| IA | Claude Code y otros agentes con un usuario sin privilegios, reglas comunes en [`AGENTS.md`](AGENTS.md) y cambios revisados por una persona |
+| IA | Antigravity CLI y Claude Code con un usuario propio, reglas comunes en [`AGENTS.md`](AGENTS.md) y cada orden aprobada por una persona. Antigravity con `sudo` hasta que el dueño lo quite ([ADR 0028](docs/decisiones/0028-sudo-para-antigravity.md)) |
 
 ## Cómo leerlo
 

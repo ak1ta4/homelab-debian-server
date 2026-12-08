@@ -328,7 +328,7 @@ Guía: [`05-servicios/06-fotos.md`](05-servicios/06-fotos.md). Decisión: [ADR 0
 
 Guía: [`06-copias/`](06-copias/README.md). [ADR 0019](decisiones/0019-copias-locales-con-restic.md).
 
-- **Hecho con el dueño fuera de casa** (2026-12-05). Le dio al agente `sudo` temporal hasta el 08-12 a las 23:00, con fecha de caducidad en sudoers, el registro de cada orden y un temporizador que lo quita. Lo aprobaba desde la app. No se tocó SSH, red, firewall, arranque, drivers ni router.
+- **Hecho con el dueño fuera de casa** (2026-12-05). Le dio al agente `sudo` temporal hasta el 08-12 a las 23:00, con fecha de caducidad en sudoers, el registro de cada orden y un temporizador que lo quita. Lo aprobaba desde la app. No se tocó SSH, red, firewall, arranque, drivers ni router. El 2026-12-08 el dueño pasó ese `sudo` a Antigravity, sin fecha de fin ([ADR 0028](decisiones/0028-sudo-para-antigravity.md)).
 - **6.1 Copias locales con restic 0.18.0:** cada disco guarda la copia del otro.
   - `datos` en el nvme: Immich (fotos y volcados de su base de datos) y los archivos del PC;
   - `sistema` en el disco de datos: configuración de los servicios y del sistema, con las SQLite volcadas en caliente.
@@ -501,6 +501,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
   - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
   - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
+  - **Permisos de los agentes** (2026-12-08): Antigravity ya tiene `sudo` sin contraseña hasta que el dueño lo quite ([ADR 0028](decisiones/0028-sudo-para-antigravity.md)). Al diseñar la Fase 7, decidir si sigue, si pasa a un usuario propio de Antigravity (para que Claude Code o la IA local no lo compartan) o si se vuelve a la [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md). La IA local y cualquier tarea automática, **nunca** con ese usuario mientras tenga `sudo`.
   - **"Jarvis" en Telegram** (dueño, 2026-11-30): una IA en el bot que use las consultas de la 5.2 como herramientas y proponga acciones con botón de confirmar y TOTP para lo delicado. Con una clave de API de pago por uso o la IA local, no con una suscripción.
   - **Llamadas:** el dueño quiere que pueda llamarle. La Bot API de Telegram no tiene llamadas. Opciones a valorar:
     - notas de voz con el bot, en los dos sentidos (voz a texto y texto a voz);

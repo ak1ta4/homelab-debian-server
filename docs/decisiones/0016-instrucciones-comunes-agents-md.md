@@ -40,9 +40,9 @@ Según la documentación oficial vigente:
 
 - `agy` **no tiene configuración gestionada** por root: sus permisos están en un archivo del usuario y tiene modos que lo aprueban todo. "Restricciones equivalentes" no se puede cumplir del todo con su configuración.
 - Lo que se hace:
-  - **la frontera es el usuario de Linux**, sin `sudo` y con el filtro de salida;
+  - **la frontera es el usuario de Linux**, sin `sudo` y con el filtro de salida. Desde el 2026-12-08, con `sudo` por decisión del dueño ([ADR 0028](0028-sudo-para-antigravity.md)): lo que se ejecuta con `sudo` queda fuera de esa frontera;
   - el dueño aprueba cada orden (`request-review`);
   - las reglas `deny` de `agy` son una segunda capa;
-  - no se usa mientras dure el `sudo` temporal (hasta el 2026-12-08 a las 22:50).
+  - no se usaba mientras durase el `sudo` temporal de Claude (hasta el 2026-12-08 a las 22:50). El dueño lo pasó a Antigravity ese día (ADR 0028).
 - Guía: [`agentes/antigravity.md`](../agentes/antigravity.md).
 
