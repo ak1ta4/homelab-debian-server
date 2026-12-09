@@ -1,11 +1,12 @@
 #!/bin/bash
-# Homelab: elegir con qué IA hablar al entrar por SSH (docs/agentes/acceso-por-ssh.md).
-# Lo ejecuta el dueño, con su usuario. Cada IA corre como homelab-agent, en su
-# propia sesión de tmux: si se corta el SSH, sigue ahí y "ia" vuelve a ella.
+# Homelab: abrir Antigravity o la terminal del agente al entrar por SSH (docs/agentes/acceso-por-ssh.md).
+# Lo ejecuta el dueño, con su usuario. Corre como homelab-agent, en su propia
+# sesión de tmux: si se corta el SSH, sigue ahí y "ia" vuelve a ella.
 # Se instala en /usr/local/bin/ia.
 #   ia            menú
-#   ia claude     Claude Code          ia agy      Antigravity
-#   ia terminal   terminal del agente  ia lista    sesiones abiertas
+#   ia agy        Antigravity
+#   ia terminal   terminal del agente
+#   ia lista      sesiones abiertas
 # Para salir sin cerrar la IA: Ctrl+b y luego d.
 set -u
 AGENTE=homelab-agent
@@ -22,36 +23,19 @@ abrir() {  # sesión, carpeta, orden
     echo "Abro la sesión \"$sesion\". Para salir sin cerrarla: Ctrl+b y luego d."
   fi
   sleep 1
-  # Al cerrar la IA queda una terminal en la misma ventana; "exit" la cierra.
   como_agente tmux new-session -A -s "$sesion" -c "$carpeta" \
     "$orden; echo; echo 'La IA se ha cerrado. exit para cerrar esta ventana.'; exec bash -l"
 }
 
-elegir_conversacion() {  # devuelve la opción para seguir o empezar
+elegir_conversacion() {
   local r
   read -r -p "¿Seguir la última conversación (s) o empezar una nueva (n)? [s] " r
   case ${r:-s} in n|N) echo "" ;; *) echo "--continue" ;; esac
 }
 
-claude_() {
-  local op=""
-  if ! existe claude; then
-    if como_agente pgrep -x claude >/dev/null; then
-      echo "Aviso: Claude Code ya está abierto fuera de este menú (por ejemplo, en el escritorio del servidor)."
-      echo "Ciérralo allí antes de seguir la misma conversación aquí, o empieza una nueva."
-    fi
-    op=$(elegir_conversacion)
-  fi
-  abrir claude /home/homelab-agent/homelab "claude $op"
-}
-
 agy_() {
   local op=""
   if ! existe agy; then
-    if como_agente sudo -n true 2>/dev/null; then
-      echo "Nota: Antigravity tiene sudo sin contraseña (docs/agentes/metodo.md, 2)."
-      echo "Se quita con: sudo rm /etc/sudoers.d/homelab-agent-agy"
-    fi
     op=$(elegir_conversacion)
   fi
   abrir agy /home/homelab-agent/homelab-agy "agy $op"
@@ -60,17 +44,15 @@ agy_() {
 lista() { como_agente tmux ls 2>/dev/null || echo "No hay ninguna sesión abierta."; }
 
 case ${1:-} in
-  claude) claude_ ;;
   agy|antigravity) agy_ ;;
   terminal) abrir terminal /home/homelab-agent "bash -l" ;;
   lista) lista ;;
   "")
     echo "Sesiones abiertas:"; lista; echo
-    echo "  1) Claude Code"
-    echo "  2) Antigravity"
-    echo "  3) Terminal del agente"
-    echo "  4) Salir"
+    echo "  1) Antigravity"
+    echo "  2) Terminal del agente"
+    echo "  3) Salir"
     read -r -p "Elige: " r
-    case $r in 1) claude_ ;; 2) agy_ ;; 3) abrir terminal /home/homelab-agent "bash -l" ;; *) exit 0 ;; esac ;;
+    case $r in 1) agy_ ;; 2) abrir terminal /home/homelab-agent "bash -l" ;; *) exit 0 ;; esac ;;
   *) sed -n '2,10p' "$0"; exit 1 ;;
 esac

@@ -14,6 +14,7 @@
 	@panel host homelab.{$DOMINIO} {$DOMINIO}
 	handle @panel {
 		reverse_proxy https://127.0.0.1:8800 {
+			header_up Host {http.request.host}
 			transport http {
 				tls_insecure_skip_verify
 			}

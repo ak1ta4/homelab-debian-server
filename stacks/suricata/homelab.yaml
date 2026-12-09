@@ -12,6 +12,12 @@ af-packet:
     defrag: yes
     tpacket-v3: yes
     threads: 2
+  - interface: tailscale0
+    cluster-id: 98
+    cluster-type: cluster_flow
+    defrag: yes
+    tpacket-v3: yes
+    threads: 1
   - interface: default
 
 outputs:

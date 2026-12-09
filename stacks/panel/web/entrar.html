@@ -8,7 +8,7 @@
 <title>Homelab · entrar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060606'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ebebec' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='7' r='2' fill='%23ebebec'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/estatico/panel.css">
-<script src="/estatico/entrar.js" defer></script>
+<script src="/estatico/entrar.js?v=2" defer></script>
 </head>
 <body class="entrar-pagina">
 <main class="entrar">
@@ -19,11 +19,16 @@
   <span class="etiqueta">00 — Acceso</span>
   <h1>Entrar al panel.</h1>
   <form id="formulario" autocomplete="on">
-    <label class="campo"><span class="etiqueta">Usuario</span><input id="usuario" name="username" autocomplete="username" required maxlength="64" autocapitalize="none" spellcheck="false"></label>
-    <label class="campo"><span class="etiqueta">Contraseña</span><input id="clave" name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-    <label class="campo"><span class="etiqueta">Código de la app (TOTP)</span><input id="codigo" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+    <div id="paso-clave">
+      <label class="campo"><span class="etiqueta">Usuario</span><input id="usuario" name="username" autocomplete="username" required maxlength="64" autocapitalize="none" spellcheck="false"></label>
+      <label class="campo"><span class="etiqueta">Contraseña</span><input id="clave" name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+    </div>
+    <div id="paso-totp" class="oculto">
+      <label class="campo"><span class="etiqueta">Código de la app (TOTP)</span><input id="codigo" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+    </div>
     <p class="mensaje" id="mensaje" role="alert"></p>
-    <button class="boton-accion" id="entrar" type="submit">Entrar</button>
+    <button class="boton-accion" id="entrar" type="submit">Continuar</button>
+    <button class="boton-accion oculto" id="volver" type="button">Volver</button>
   </form>
   <div id="sin-usuario" class="oculto">
     <p class="mensaje">Todavía no hay usuario. Créalo en el servidor, en una terminal:</p>

@@ -31,12 +31,6 @@ Unattended-Upgrade::Origins-Pattern {
         "origin=Debian,codename=${distro_codename}-updates";
 };
 EOF
-[ -e "$apt/57homelab-unattended-upgrades-claude-code" ] || cat > "$apt/57homelab-unattended-upgrades-claude-code" <<'EOF'
-// Homelab, Fase 5.2 F: Claude Code también se actualiza solo (lo pidió el dueño).
-Unattended-Upgrade::Origins-Pattern {
-        "origin=Anthropic,label=Anthropic,codename=stable";
-};
-EOF
 ls -l "$apt"/5*homelab*
 echo "Prueba en seco (no instala nada; tarda un poco):"
 unattended-upgrade --dry-run -d 2>&1 | grep -E 'Allowed origins|Packages that will be upgraded' \

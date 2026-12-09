@@ -88,6 +88,7 @@ class Estado:
         self.servicios = []
         self.apt = {}
         self.fallos = collections.defaultdict(list)
+        self.pre_sesiones = {}
         self.acciones_recientes = collections.deque(maxlen=50)
 
 
@@ -340,7 +341,9 @@ def sesion_valida(request):
 
 
 def origen_valido(request):
-    host = request.headers.get("host", "")
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
+    if host.endswith(":443"):
+        host = host[:-4]
     return (request.headers.get("origin") == f"https://{host}"
             and request.headers.get("x-panel") == "1"
             and request.headers.get("content-type", "").startswith("application/json"))
@@ -420,31 +423,59 @@ async def api_entrar(request):
         usuario = str(datos.get("usuario", ""))[:64]
         clave = str(datos.get("clave", ""))[:256]
         codigo = str(datos.get("codigo", "")).strip()[:8]
+        pre_token = str(datos.get("pre_token", "")).strip()[:100]
     except Exception:
         return json_({"error": "petición no válida"}, 400)
     u = cargar_usuario()
     if not u:
         return json_({"error": "Falta crear el usuario del panel (usuario.sh)."}, 503)
     bucle = asyncio.get_running_loop()
+    ahora = time.time()
+    E.pre_sesiones = {k: v for k, v in E.pre_sesiones.items() if v[0] > ahora}
 
-    def comprobar():
-        try:
-            ph.verify(u["hash"] if hmac.compare_digest(usuario, u["usuario"]) else HASH_FALSO, clave)
-            return hmac.compare_digest(usuario, u["usuario"])
-        except Argon2Error:
-            return False
-    ok = await bucle.run_in_executor(None, comprobar)
-    ok = ok and await bucle.run_in_executor(None, verificar_totp, u["totp"], codigo)
-    if not ok:
-        E.fallos[ip].append(time.time())
-        E.fallos["*"].append(time.time())
-        log(f"entrada fallida desde {ip}")
-        await asyncio.sleep(1)
-        return json_({"error": "Usuario, contraseña o código incorrectos."}, 401)
+    if pre_token:
+        pre = E.pre_sesiones.get(pre_token)
+        if not pre or pre[1] != ip:
+            return json_({"error": "Sesión caducada. Vuelve a introducir usuario y contraseña."}, 401)
+        ok_totp = await bucle.run_in_executor(None, verificar_totp, u["totp"], codigo)
+        if not ok_totp:
+            E.fallos[ip].append(ahora)
+            E.fallos["*"].append(ahora)
+            log(f"código TOTP fallido desde {ip}")
+            await asyncio.sleep(1)
+            return json_({"error": "Código TOTP incorrecto."}, 401)
+        E.pre_sesiones.pop(pre_token, None)
+        usuario = pre[2]
+    else:
+        def comprobar():
+            try:
+                ph.verify(u["hash"] if hmac.compare_digest(usuario, u["usuario"]) else HASH_FALSO, clave)
+                return hmac.compare_digest(usuario, u["usuario"])
+            except Argon2Error:
+                return False
+        ok_clave = await bucle.run_in_executor(None, comprobar)
+        if not ok_clave:
+            E.fallos[ip].append(ahora)
+            E.fallos["*"].append(ahora)
+            log(f"entrada fallida desde {ip}")
+            await asyncio.sleep(1)
+            return json_({"error": "Usuario o contraseña incorrectos."}, 401)
+        if not codigo:
+            pt = secrets.token_urlsafe(32)
+            E.pre_sesiones[pt] = (ahora + 120, ip, u["usuario"])
+            return json_({"totp_requerido": True, "pre_token": pt})
+        ok_totp = await bucle.run_in_executor(None, verificar_totp, u["totp"], codigo)
+        if not ok_totp:
+            E.fallos[ip].append(ahora)
+            E.fallos["*"].append(ahora)
+            log(f"entrada fallida (TOTP) desde {ip}")
+            await asyncio.sleep(1)
+            return json_({"error": "Código TOTP incorrecto."}, 401)
+
     token = secrets.token_urlsafe(32)
     with bd() as c:
         c.execute("INSERT INTO sesiones VALUES (?, ?, ?, ?)",
-                  (hashlib.sha256(token.encode()).hexdigest(), int(time.time()), int(time.time() + SESION), ip))
+                  (hashlib.sha256(token.encode()).hexdigest(), int(ahora), int(ahora + SESION), ip))
     E.fallos[ip] = []
     log(f"entrada correcta de {usuario} desde {ip}")
     r = json_({"ok": True})

@@ -171,13 +171,10 @@ def problemas(conf):
                                  f"(revisa {cod('clamav-freshclam')})",
                                  "Las firmas del antivirus vuelven a estar al día"]
 
-    # Suricata (5.9): las alertas graves, al momento.
+    # Suricata (5.9): envío inmediato a Telegram silenciado temporalmente (2026-12-09)
+    # a petición del dueño hasta practicar con Suricata. Sigue registrando en Wazuh,
+    # en /seguridad y en el informe diario.
     su = leer_json(SURICATA)
-    if su.get("n_graves_nuevas") and time.time() - su.get("hora", 0) < 3600:
-        p[f"evento:suricata:{int(su['hora'])}"] = [
-            f"Suricata: {su['n_graves_nuevas']} alerta(s) grave(s) de red:\n" + lista(
-                [f"{html.escape(g['firma'])} ({cod(g['origen'])} → {cod(g['destino'])})"
-                 for g in su.get("graves_nuevas", [])[:5]]), None]
     if su and time.time() - su.get("hora", 0) > 3600:
         p["suricata-resumen"] = ["El resumen de Suricata no se hace desde hace "
                                  f"{int((time.time() - su['hora']) / 3600)} h",
