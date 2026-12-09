@@ -535,7 +535,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Decisiones del dueño, preparadas sin aplicar (2026-12-07):**
   - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
   - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md). **Aparcado por ahora (2026-12-09, el dueño):** ya está ClamAV.
-  - **Lista de popups en AdGuard** (AdGuard DNS Popup Hosts) y **bloqueo de IPs maliciosas** (Spamhaus DROP) en el tráfico del nodo de salida: propuestos, sin preparar.
+  - **Lista de popups en AdGuard** (*AdGuard DNS Popup Hosts filter*, añadida 2026-12-09) y **bloqueo de IPs maliciosas (Spamhaus DROP)** en nftables ([`stacks/spamhaus/`](../stacks/spamhaus/README.md), instalado y comprobado el 2026-12-09: tabla `inet homelab_spamhaus` cargada con actualización diaria a las 06:15).
 - **Obsidian (el dueño):** `tcp:6984` ya está en la política de Tailscale (2026-12-07). Faltan la contraseña en Vaultwarden y el plugin en cada equipo; el PC formateado entra como equipo nuevo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:
   - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).

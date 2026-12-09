@@ -1,0 +1,14 @@
+[Unit]
+Description=Homelab: bloquear IPs maliciosas de Spamhaus DROP (nftables)
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-spamhaus/actualizar.py
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

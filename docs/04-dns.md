@@ -224,6 +224,7 @@ Añadido en la [Fase 5, paso 1](05-servicios/README.md) (2026-11-17), a petició
    | *HaGeZi's Threat Intelligence Feeds* | Malware, phishing, estafas y criptominado | 1,46 millones |
    | *HaGeZi's Pro Blocklist* | Anuncios y rastreo, más fuerte que la *AdGuard DNS filter* | 242.000 |
    | *HaGeZi's Encrypted DNS/VPN/TOR/Proxy Bypass* | Los DNS cifrados públicos, para que navegadores y apps no se salten AdGuard | 16.700 |
+   | *AdGuard DNS Popup Hosts filter* (añadida 2026-12-09) | Dominios de ventanas emergentes (*popups*) | Catálogo oficial |
 
    Se queda también la *AdGuard DNS filter*.
 3. **Ajustes → Configuración general → Registro de consultas:** rotación de 7 días.
