@@ -1,6 +1,6 @@
 # ADR 0028: `sudo` sin contraseña para Antigravity, hasta que el dueño lo quite
 
-- **Estado:** aceptada (2026-12-08). Excepción a la [ADR 0002](0002-permisos-del-agente-de-ia.md) mientras exista `/etc/sudoers.d/homelab-agent-agy`.
+- **Estado:** sustituida el 2026-12-09 (vuelta a la [ADR 0002](0002-permisos-del-agente-de-ia.md): `homelab-agent` sin `sudo`). Fue excepción temporal desde el 2026-12-08.
 - **Decide:** el dueño ("migra el permiso del full sudo a Antigravity y que se desactive cuando yo diga").
 
 (El número 0027 está reservado para la decisión de la rama del agente del PC: ver [PROGRESO](../PROGRESO.md#próximo).)

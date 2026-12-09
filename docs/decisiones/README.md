@@ -27,10 +27,10 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0021](0021-catalogo-y-descargas.md) | Catálogo y descargas con Prowlarr, Radarr, Sonarr y qBittorrent, sin VPN ni puertos; sin indexadores de serie | En pausa |
 | [0022](0022-deteccion-con-suricata-y-wazuh.md) | Detección con Suricata 8 y Wazuh de un solo nodo, solo detectar y sin nada expuesto | Aceptada |
 | [0023](0023-panel-propio.md) | Panel propio, con acciones de lista cerrada y un ayudante con root aparte | Aceptada |
-| [0024](0024-vaultwarden-por-tailscale-serve.md) | Vaultwarden en el servidor, solo por la tailnet con Tailscale Serve | Aceptada |
+| [0024](0024-vaultwarden-por-tailscale-serve.md) | Vaultwarden en el servidor, solo por la tailnet con Tailscale Serve | Actualizada (Caddy en 5.0) |
 | [0025](0025-obsidian-con-livesync.md) | Notas de Obsidian con LiveSync y CouchDB, solo por la tailnet | Aceptada |
 | [0026](0026-nodo-de-salida-por-dispositivo.md) | El servidor como nodo de salida de Tailscale, dispositivo a dispositivo | Aceptada, en prueba |
-| [0028](0028-sudo-para-antigravity.md) | `sudo` sin contraseña para Antigravity, hasta que el dueño lo quite | Aceptada |
+| [0028](0028-sudo-para-antigravity.md) | `sudo` sin contraseña para Antigravity, hasta que el dueño lo quite | Sustituida (vuelta a 0002) |
 | [0029](0029-nvidia-solo-para-computo.md) | RTX 3050 solo para cómputo en contenedores mediante CDI | Aceptada |
 
 **Pendientes, en su fase:**

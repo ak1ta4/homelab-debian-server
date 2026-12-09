@@ -2,7 +2,7 @@
 
 > **Versiones usadas:** CouchDB 3.5.3 (fijada por digest), plugin Self-hosted LiveSync 1.0.54 (pide Obsidian 1.7.2 o posterior), Tailscale 1.106.4, Docker Engine 29.10.1, Compose 5.8.1.
 >
-> **Estado (2026-12-07):** servidor instalado y probado (13 `BIEN`). Faltan los pasos del dueño: el puerto en la política de Tailscale y el plugin en cada equipo.
+> **Estado (2026-12-09):** servidor instalado y probado (13 `BIEN`). Desde la [Fase 5, paso 0](00-caddy-y-dominio.md), también está publicado en **`https://obsidian.<DOMINIO>`** por Caddy (funciona sin VPN en el Wi-Fi de casa y con Tailscale fuera, con la misma URL). Tailscale Serve (`:6984`) queda como respaldo. Faltan los pasos del dueño en el PC y el móvil (4.3–4.5), usando `https://obsidian.<DOMINIO>` como URL.
 
 ## 1. Qué vamos a hacer y por qué
 

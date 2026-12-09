@@ -7,7 +7,8 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 | Qué | Dónde |
 |---|---|
 | Reglas obligatorias | [`AGENTS.md`](../../AGENTS.md) |
-| Estado: qué está hecho, comprobado y pendiente | [`docs/PROGRESO.md`](../PROGRESO.md), sobre todo **Próximo**, **Mantenimiento** e **Ideas** |
+| Estado corto actual (leer primero al empezar) | [`docs/HOT.md`](../HOT.md) |
+| Histórico completo: qué está hecho, comprobado y pendiente | [`docs/PROGRESO.md`](../PROGRESO.md), sobre todo **Próximo**, **Mantenimiento** e **Ideas** |
 | Por qué se decidió cada cosa | [`docs/decisiones/`](../decisiones/README.md) (ADR) |
 | Cómo se hizo cada fase, paso a paso | `docs/0X-*.md` y `docs/05-servicios/` |
 | Errores ya cometidos y su solución | [`docs/lecciones-aprendidas.md`](../lecciones-aprendidas.md) |
@@ -28,18 +29,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 - **No puede leer:** el journal, los `.env` de `/srv/*` (tienen secretos) ni nada de root.
 - El clon del repositorio está en la carpeta del agente; el origen es `/opt/homelab`, del dueño. El agente no puede subir a GitHub.
 - La configuración gestionada de Claude Code (`/etc/claude-code/managed-settings.json`) **solo limita a Claude Code**. Otro agente necesita sus propias restricciones antes de usarse ([ADR 0016](../decisiones/0016-instrucciones-comunes-agents-md.md)). Antigravity no tiene nada equivalente: ver [`antigravity.md`](antigravity.md), 2.
-- **Excepción: `sudo` sin contraseña para Antigravity, sin fecha de fin** ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md)). Del 2026-12-05 al 2026-12-08 lo tuvo el agente de Claude, con caducidad; el 2026-12-08 el dueño lo pasó a Antigravity hasta que él lo quite. Límites:
-  - nada de SSH, red, firewall, DNS, DHCP, arranque, drivers ni router sin su confirmación;
-  - borrar, formatear o pagar, siempre con su sí;
-  - `agy` pide aprobación para cada orden (`ask: command(*)`), también las de `sudo`.
-
-  Cómo está montado:
-  - la regla está en `/etc/sudoers.d/homelab-agent-agy`, sin `NOTAFTER`;
-  - registra todo en `/var/log/sudo-io/homelab-agent`;
-  - `sudo` va por usuario: Claude Code también podría. Desde las 22:50 del 2026-12-08, `homelab-agente-restaurar` le pone `managed-settings.json.sin-sudo`, con `deny` de `sudo` y `su` (una regla de programa, no del sistema);
-  - root se salta el filtro de salida, que filtra por usuario.
-
-  **Quitarlo (el dueño):** `sudo rm /etc/sudoers.d/homelab-agent-agy`. Después, `sudo -n true` como `homelab-agent` vuelve a fallar; poner otra vez `command(sudo)` en el `deny` de `agy` y volver a la regla general.
+- **Permisos históricos de `sudo` (cerrados el 2026-12-09):** del 2026-12-05 al 2026-12-08 hubo un permiso temporal para Claude, y del 2026-12-08 al 2026-12-09 la excepción de la [ADR 0028](../decisiones/0028-sudo-para-antigravity.md) para Antigravity. Desde el 2026-12-09 se vuelve a la [ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md): `homelab-agent` sin `sudo`. Los registros de auditoría se conservan en `/var/log/sudo-io/homelab-agent`.
 - **Cada herramienta, sus credenciales.** Claude Code guarda las suyas en `~/.claude` y `~/.claude.json`, y Antigravity en `~/.gemini` y el llavero. Ninguna lee las de la otra: lo prohíben las condiciones de las dos empresas.
 
 ## 3. El dueño
