@@ -11,14 +11,17 @@
 import asyncio
 import collections
 import contextlib
+import datetime
 import hashlib
 import hmac
 import json
 import os
 import secrets
 import sqlite3
+import ssl
 import subprocess
 import time
+from urllib.parse import urlparse
 
 import pyotp
 from argon2 import PasswordHasher
@@ -164,13 +167,50 @@ async def bucle_ayudante():
         await asyncio.sleep(5)
 
 
+_SSL_CTX = ssl.create_default_context()
+
+
 async def comprobar_servicio(s):
+    """Comprueba estado real: por HTTPS vía Caddy (127.0.0.1:443 + SNI) si es
+    subdominio local, o por TCP si es otro protocolo (ej. Samba)."""
+    puerto = s.get("puerto")
+    if not puerto:
+        return {"vivo": None}
+    url = s.get("url", "")
+    inicio = time.monotonic()
+    if url.startswith("https://") and "{dominio}" not in url and "{tailnet}" not in url:
+        parsed = urlparse(url)
+        host = parsed.hostname
+        ruta = s.get("ruta", "/")
+        try:
+            r, w = await asyncio.wait_for(
+                asyncio.open_connection("127.0.0.1", 443, ssl=_SSL_CTX, server_hostname=host), 4
+            )
+            tls_dias = None
+            cert = w.get_extra_info("peercert")
+            if cert and cert.get("notAfter"):
+                exp = ssl.cert_time_to_seconds(cert["notAfter"])
+                tls_dias = max(0, int((exp - time.time()) // 86400))
+            req = f"HEAD {ruta} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode()
+            w.write(req)
+            await w.drain()
+            linea = await asyncio.wait_for(r.readline(), 4)
+            w.close()
+            ms = int(round((time.monotonic() - inicio) * 1000))
+            partes = linea.decode("latin1", "replace").split()
+            codigo = int(partes[1]) if len(partes) >= 2 and partes[1].isdigit() else None
+            vivo = codigo is not None and codigo < 500
+            return {"vivo": vivo, "ms": ms, "http": codigo, "tls_dias": tls_dias}
+        except Exception:
+            ms = int(round((time.monotonic() - inicio) * 1000))
+            return {"vivo": False, "ms": ms}
     try:
-        _, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", s["puerto"]), 3)
+        _, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", puerto), 3)
         w.close()
-        return True
+        ms = int(round((time.monotonic() - inicio) * 1000))
+        return {"vivo": True, "ms": ms}
     except Exception:
-        return False
+        return {"vivo": False}
 
 
 async def bucle_servicios():
@@ -180,7 +220,8 @@ async def bucle_servicios():
                 grupos = json.load(f)
             for g in grupos:
                 for s in g["servicios"]:
-                    s["vivo"] = await comprobar_servicio(s) if s.get("puerto") else None
+                    res = await comprobar_servicio(s)
+                    s.update(res)
             E.servicios = grupos
         except Exception as e:
             log(f"fallo al comprobar los servicios: {e}")

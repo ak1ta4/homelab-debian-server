@@ -451,10 +451,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - `instalar.sh` da 13 `BIEN`: sin usuario no responde, una sola cuenta con la contraseña cifrada, CORS solo para Obsidian y sin Funnel.
   - Probado como la cuenta `obsidian`: escribir, comparar revisiones, leer cambios y leer en bloque. Aguanta un reinicio del contenedor.
 - **Cambio sobre la marcha:** la cuenta normal, limitada a su base, se cambió por una administradora. Al configurar el primer equipo, el plugin borra y crea la base, y eso solo lo puede hacer un administrador. Se hizo sin borrar nada: la cuenta normal y el `admin` del principio quitados por la API, y probado que el `admin` ya no entra.
-- **Falta, el dueño:**
-  - añadir `tcp:6984` a la política de Tailscale;
-  - guardar la contraseña en Vaultwarden;
-  - instalar el plugin en el PC y luego en el iPhone y el iPad.
+- **Hecho con el dueño (2026-12-09):** PC e iPhone conectados con LiveSync (cifrado E2E) contra `https://obsidian.<DOMINIO>` y sincronizando en tiempo real. Falta solo el iPad cuando se añada a Tailscale.
 - CouchDB se actualiza a mano: no publica versiones en GitHub, que es donde mira el actualizador.
 
 ## Mantenimiento

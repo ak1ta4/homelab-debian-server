@@ -9,7 +9,8 @@
 - **Siguiente paso grande:** Fase 7 — IA local en la RTX 3050 (4 GB VRAM, CDI ya listo en [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)), empezando por `gemma3:4b` y comparando *tool calling* con `Nemotron-3.5-Bolt-E4B`, más aprobación externa con TOTP sin dar `sudo` al agente.
 
 ## Cambios recientes (2026-12-09)
-- **Caddy + `<DOMINIO>`:** certificado comodín por DNS-01, panel propio movido a `127.0.0.1:8800` y login en 2 pasos (usuario/clave → TOTP).
+- **Caddy + `<DOMINIO>`:** certificado comodín por DNS-01, panel propio movido a `127.0.0.1:8800`, login en 2 pasos (usuario/clave → TOTP) y estadísticas en vivo por subdominio (ms, HTTP y días de TLS).
+- **Obsidian LiveSync:** PC e iPhone conectados y sincronizando en tiempo real contra `https://obsidian.<DOMINIO>` (cifrado E2E).
 - **Vaultwarden:** cuenta recreada con contraseña maestra nueva e importación desde Bitwarden; funcionando en PC e iPhone en `https://vault.<DOMINIO>`.
 - **Suricata y Telegram:** añadido `tailscale0`, desactivado `emerging-games.rules` y ruido local, y silenciado temporalmente el envío inmediato a Telegram hasta practicar con Suricata.
 - **Claude Code retirado:** desinstalado del servidor y limpiado del menú `ia`.
@@ -17,8 +18,7 @@
 - **Red y AdGuard:** *AdGuard DNS Popup Hosts filter* activa y **Spamhaus DROP** (`inet homelab_spamhaus`) instalado con actualización diaria a las 06:15.
 
 ## Pendientes inmediatos
-- **Dueño (servidor):** ejecutar `sudo bash /home/homelab-agent/volver-adr-0002.sh` para retirar `/etc/sudoers.d/homelab-agent-agy` y verificar que `sudo -n true` falla.
-- **Dueño (PC / móvil):** conectar Obsidian LiveSync en el PC/móvil con `https://obsidian.<DOMINIO>` ([guía](05-servicios/05-obsidian.md)), verificar en Syncthing del PC que las 3 carpetas siguen en *Enviar solamente*, añadir Tailscale al iPad, y en unos días borrar la cuenta de Bitwarden en la nube y `/srv/vaultwarden/datos.bak-20261208`.
+- **Dueño (PC / móvil):** verificar en Syncthing del PC que las 3 carpetas siguen en *Enviar solamente*, añadir Tailscale y LiveSync al iPad, y en unos días borrar la cuenta de Bitwarden en la nube y `/srv/vaultwarden/datos.bak-20261208`.
 - **En persona:** prueba de reinicio completo (Caddy, panel, Moonlight y contenedores), prueba de cargador desenchufado (1.4) y arranque sin disco de datos (1.5).
 - **Decisiones cerradas (no reabrir):** sin compra de hardware, sin tapa cerrada, sin copia fuera de casa por ahora, sin pantalla de bloqueo ni apagado de pantalla, Velociraptor aparcado por ahora.
 

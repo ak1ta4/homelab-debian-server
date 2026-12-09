@@ -830,14 +830,20 @@ function pintarAccesos(d) {
       const a = el("a", "tarjeta acceso");
       if (/^(https?|smb):\/\//.test(s.url)) a.href = s.url;
       a.target = "_blank"; a.rel = "noopener noreferrer";
-      const est = s.vivo === null || s.vivo === undefined ? ["", "Externo"] : s.vivo ? ["bien", "En línea"] : ["grave", "Sin respuesta"];
+      let est;
+      if (s.vivo === null || s.vivo === undefined) est = ["", "Externo"];
+      else if (s.vivo) est = ["bien", s.ms !== undefined ? `${s.ms} ms` : "En línea"];
+      else est = ["grave", "Sin respuesta"];
       const cab = el("div", "acceso-cab");
       cab.append(el("span", "etiqueta", g.grupo), el("span", "estado " + est[0], est[1]));
       const nombre = el("h4", null, s.nombre);
       const flecha = el("span", "flecha", "↗");
       flecha.setAttribute("aria-hidden", "true");
       nombre.append(flecha);
-      a.append(cab, nombre, el("p", null, s.que), el("span", "url", s.url.replace(/^https?:\/\//, "")));
+      const pie = [s.url.replace(/^https?:\/\//, "")];
+      if (s.http) pie.push(`HTTP ${s.http}`);
+      if (s.tls_dias !== null && s.tls_dias !== undefined) pie.push(`TLS ${s.tls_dias} d`);
+      a.append(cab, nombre, el("p", null, s.que), el("span", "url", pie.join(" · ")));
       padre.append(a);
     }
   }

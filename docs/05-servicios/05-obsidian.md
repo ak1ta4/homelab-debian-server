@@ -2,7 +2,7 @@
 
 > **Versiones usadas:** CouchDB 3.5.3 (fijada por digest), plugin Self-hosted LiveSync 1.0.54 (pide Obsidian 1.7.2 o posterior), Tailscale 1.106.4, Docker Engine 29.10.1, Compose 5.8.1.
 >
-> **Estado (2026-12-09):** servidor instalado y probado (13 `BIEN`). Desde la [Fase 5, paso 0](00-caddy-y-dominio.md), también está publicado en **`https://obsidian.<DOMINIO>`** por Caddy (funciona sin VPN en el Wi-Fi de casa y con Tailscale fuera, con la misma URL). Tailscale Serve (`:6984`) queda como respaldo. Faltan los pasos del dueño en el PC y el móvil (4.3–4.5), usando `https://obsidian.<DOMINIO>` como URL.
+> **Estado (2026-12-09):** servidor instalado y probado (13 `BIEN`), publicado en **`https://obsidian.<DOMINIO>`** por Caddy (funciona sin VPN en casa y con Tailscale fuera; Tailscale Serve `:6984` queda como respaldo). **PC e iPhone configurados y sincronizando en tiempo real con LiveSync (2026-12-09).** Falta el iPad cuando se conecte.
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -96,8 +96,8 @@ Crea en Vaultwarden un elemento "Obsidian LiveSync" con:
 - [x] Como la cuenta `obsidian`, funciona lo que usa la sincronización: escribir, comparar revisiones, leer cambios y leer en bloque (2026-12-07).
 - [x] Tras reiniciar el contenedor, vuelve sano y sin avisos (2026-12-07).
 - [x] `tailscale serve status` muestra el 6984 "(tailnet only)", sin Funnel (2026-12-07).
-- [ ] La prueba de conexión del plugin pasa desde el PC y desde el iPhone.
-- [ ] Una nota va del iPhone al PC y del PC al iPhone.
+- [x] La prueba de conexión del plugin pasa desde el PC y desde el iPhone por `https://obsidian.<DOMINIO>` (2026-12-09).
+- [x] Una nota va del iPhone al PC y del PC al iPhone en tiempo real con LiveSync (2026-12-09).
 - [x] La copia de las 3:00 incluye `/srv/obsidian`, la configuración y la contraseña de `/etc/homelab/obsidian` (2026-12-07, instantánea `095b2ded`).
 
 ## 6. Errores frecuentes
