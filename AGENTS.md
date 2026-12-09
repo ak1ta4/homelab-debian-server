@@ -4,7 +4,8 @@ Sirven para cualquier agente: Claude Code, Antigravity, Gemini u otro. `CLAUDE.m
 
 ## Al empezar
 1. Lee [`docs/agentes/metodo.md`](docs/agentes/metodo.md): cómo se trabaja aquí, con el porqué de cada regla. Después, [`docs/HOT.md`](docs/HOT.md) (estado corto actual) y, solo si hace falta histórico, `docs/PROGRESO.md` y la guía de la fase en curso.
-2. Comprueba que trabajas como el usuario del agente, sin los grupos `sudo` ni `docker`, que `sudo -n true` falla y que no puedes leer la carpeta personal de `<USUARIO_ADMIN>`. Si algo no se cumple, detente y avisa ([ADR 0002](docs/decisiones/0002-permisos-del-agente-de-ia.md)).
+2. **Cerebro central privado (`/home/homelab-agent/cerebro`, fuera de GitHub):** cuando necesites contexto de los proyectos del PC o de conversaciones/documentos en `raw/`, lee primero `wiki/hot.md`, luego `wiki/index.md` y solo después las páginas necesarias. Nunca modifiques `raw/` ni copies datos personales del cerebro al repositorio público.
+3. Comprueba que trabajas como el usuario del agente, sin los grupos `sudo` ni `docker`, que `sudo -n true` falla y que no puedes leer la carpeta personal de `<USUARIO_ADMIN>`. Si algo no se cumple, detente y avisa ([ADR 0002](docs/decisiones/0002-permisos-del-agente-de-ia.md)).
 
 ## Cómo se trabaja
 - Una fase cada vez, con su plan aprobado antes de empezar. Dentro de una fase aprobada, avanza sin preguntar lo trivial.

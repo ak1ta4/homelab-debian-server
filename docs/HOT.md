@@ -10,7 +10,7 @@
 
 ## Cambios recientes (2026-12-09)
 - **Caddy + `<DOMINIO>`:** certificado comodín por DNS-01, panel propio movido a `127.0.0.1:8800`, login en 2 pasos (usuario/clave → TOTP) y estadísticas en vivo por subdominio (ms, HTTP y días de TLS).
-- **Obsidian LiveSync:** PC e iPhone conectados y sincronizando en tiempo real contra `https://obsidian.<DOMINIO>` (cifrado E2E).
+- **Obsidian LiveSync y cerebro central:** PC e iPhone sincronizando en tiempo real contra `https://obsidian.<DOMINIO>` (cifrado E2E), y cerebro privado compartido en `/srv/datos/archivos/cerebro` (`/home/homelab-agent/cerebro`) montado en Syncthing con ACL exclusiva (sin acceso a `/srv/datos/archivos/pc`).
 - **Vaultwarden:** cuenta recreada con contraseña maestra nueva e importación desde Bitwarden; funcionando en PC e iPhone en `https://vault.<DOMINIO>`.
 - **Suricata y Telegram:** añadido `tailscale0`, desactivado `emerging-games.rules` y ruido local, y silenciado temporalmente el envío inmediato a Telegram hasta practicar con Suricata.
 - **Claude Code retirado:** desinstalado del servidor y limpiado del menú `ia`.

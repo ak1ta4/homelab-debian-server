@@ -15,6 +15,7 @@ services:
     volumes:
       - ./var:/var/syncthing
       - /srv/datos/archivos/pc:/datos
+      - /srv/datos/archivos/cerebro:/cerebro
     cap_drop:
       - ALL
     security_opt:
