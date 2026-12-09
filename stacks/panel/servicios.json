@@ -1,20 +1,20 @@
 [
   {"grupo": "Multimedia", "servicios": [
-    {"nombre": "Jellyfin", "url": "http://homelab.home.arpa:8096", "puerto": 8096, "que": "Películas y series"},
-    {"nombre": "Immich", "url": "http://homelab.home.arpa:2283", "puerto": 2283, "que": "Fotos"}
+    {"nombre": "Jellyfin", "url": "https://jellyfin.{dominio}", "puerto": 8096, "que": "Películas y series"},
+    {"nombre": "Immich", "url": "https://fotos.{dominio}", "puerto": 2283, "que": "Fotos"}
   ]},
   {"grupo": "Archivos", "servicios": [
-    {"nombre": "Syncthing", "url": "https://homelab.home.arpa:8384", "puerto": 8384, "que": "Copia del PC (solo desde el PC y la tailnet)"},
-    {"nombre": "Carpeta de red", "url": "smb://homelab.home.arpa/pc", "puerto": 445, "que": "Samba: pc (lectura) y subidas"},
-    {"nombre": "Vaultwarden", "url": "https://{tailnet}:9443", "puerto": 8000, "que": "Contraseñas (apps de Bitwarden), solo con Tailscale"}
+    {"nombre": "Syncthing", "url": "https://syncthing.{dominio}", "puerto": 8384, "que": "Copia del PC"},
+    {"nombre": "Carpeta de red", "url": "smb://homelab.{dominio}/pc", "puerto": 445, "que": "Samba: pc (lectura) y subidas"},
+    {"nombre": "Vaultwarden", "url": "https://vault.{dominio}", "puerto": 8000, "que": "Contraseñas (apps de Bitwarden)"}
   ]},
   {"grupo": "Red", "servicios": [
-    {"nombre": "AdGuard Home", "url": "http://homelab.home.arpa:3000", "puerto": 3000, "que": "DNS sin anuncios (solo desde casa)"},
+    {"nombre": "AdGuard Home", "url": "https://adguard.{dominio}", "puerto": 3000, "que": "DNS sin anuncios"},
     {"nombre": "Tailscale", "url": "https://login.tailscale.com/admin/machines", "que": "Acceso desde fuera"}
   ]},
   {"grupo": "Vigilancia", "servicios": [
-    {"nombre": "Wazuh", "url": "https://homelab.home.arpa:8443", "puerto": 8443, "que": "Alertas, CIS y vulnerabilidades"},
-    {"nombre": "Beszel", "url": "http://homelab.home.arpa:8090", "puerto": 8090, "que": "Gráficas e historial"},
-    {"nombre": "Dozzle", "url": "http://homelab.home.arpa:8080", "puerto": 8080, "que": "Registros de los contenedores"}
+    {"nombre": "Wazuh", "url": "https://wazuh.{dominio}", "puerto": 8443, "que": "Alertas, CIS y vulnerabilidades"},
+    {"nombre": "Beszel", "url": "https://beszel.{dominio}", "puerto": 8090, "que": "Gráficas e historial"},
+    {"nombre": "Dozzle", "url": "https://dozzle.{dominio}", "puerto": 8080, "que": "Registros de los contenedores"}
   ]}
 ]

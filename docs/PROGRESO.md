@@ -204,7 +204,7 @@ Guía: [`04-dns.md`](04-dns.md). Decisión: [ADR 0010](decisiones/0010-dns-de-ca
 ## Fase 5: servicios (en curso, desde 2026-11-16)
 
 Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
-- **5.0** Dominio y Caddy (DNS-01 con Cloudflare). Aplazado hasta que el dueño compre el dominio. **Descartado por ahora (2026-12-07, el dueño):** Vaultwarden y Obsidian tienen HTTPS por Tailscale Serve, sin dominio.
+- **5.0** Dominio y Caddy (DNS-01 con Cloudflare). **Hecho (2026-12-09):** el dueño compró `<DOMINIO>` en Cloudflare para entrar sin VPN en casa con HTTPS válido; Caddy `2.11` sirve el panel y todos los servicios en `*.<DOMINIO>`.
 - **5.1** Monitorización: Beszel, Dozzle y Homepage como panel para acceder a todo. Incluye lo que quedó de la Fase 4: hoja imprimible para volver al DNS del router, registros de AdGuard 7 días y filtros más fuertes.
 - **5.2** Alertas por correo dedicado y bot de Telegram (avisos y consultas de una lista cerrada). La parte de hablar con una IA va a la Fase 7.
 - **5.3** Nube, **adelantada por el dueño**: Syncthing del PC al servidor, y Samba para el iPhone y el iPad. File Browser se descarta: está archivado desde el 2026-09-01.
@@ -214,6 +214,18 @@ Guía: [`05-servicios/`](05-servicios/README.md). Plan aprobado por el dueño:
   - **Falco** para los contenedores: avisa de una terminal abierta dentro de un contenedor, de escrituras en rutas del sistema o de conexiones raras. Se valora con su coste: necesita privilegios en el núcleo (eBPF).
   - **Límite:** el servidor no es la puerta de enlace, así que solo ve su propio tráfico, no el del resto de la casa. Un cortafuegos con IDS para toda la casa necesitaría un router propio (por ejemplo OPNsense), que es una compra que decide el dueño. Ponerlo en el servidor se descartó: sería un punto único de fallo. **El dueño no comprará nada (2026-12-07):** ver Ideas.
   - **Descartados** antes, en el encargo: CrowdSec, PSAD y OSSEC. Wazuh, por pesado (pide varios GB de RAM para su índice), salvo que el dueño lo pida.
+
+### 5.0 Dominio y Caddy con HTTPS (hecho, 2026-12-09)
+
+Guía: [`05-servicios/00-caddy-y-dominio.md`](05-servicios/00-caddy-y-dominio.md). Stack: [`stacks/caddy/`](../stacks/caddy/README.md).
+
+- El dueño compró `<DOMINIO>` en Cloudflare para acceder a Vaultwarden y al resto de servicios por HTTPS válido dentro del Wi-Fi de casa sin encender Tailscale (y con la misma dirección fuera por Tailscale).
+- **AdGuard Home:** reescritura `||<DOMINIO>^` con `$client` hacia `<IP_SERVIDOR>` en casa y `<IP_TAILSCALE_SERVIDOR>` en la tailnet. Ninguna IP publicada en Cloudflare ni puertos abiertos en el router.
+- **Caddy `2.11`** en `/srv/caddy` (compilado desde imagen oficial con `caddy-dns/cloudflare`): usuario `caddy`, `network_mode: host` (respeta las reglas UFW de 80/443), `read_only`, `cap_drop: ALL`, `NET_BIND_SERVICE` y `admin off`. Certificado comodín `*.<DOMINIO>` por DNS-01.
+- **Panel propio:** movido a `127.0.0.1:8800` con el drop-in `/etc/systemd/system/homelab-panel.service.d/detras-de-caddy.conf`; accesos actualizados a `https://<servicio>.<DOMINIO>`.
+- **Vaultwarden:** cuenta recreada con contraseña maestra nueva (copia de la base anterior en `/srv/vaultwarden/datos.bak-20261208`), almacén importado desde Bitwarden, alta cerrada y `VAULTWARDEN_DOMINIO` actualizado a `https://vault.<DOMINIO>`.
+- **Comprobado:** las 12 pruebas de `stacks/caddy/instalar.sh` pasan (`homelab`, `vault`, `jellyfin`, `fotos`, `obsidian`, `adguard`, `beszel`, `dozzle`, `syncthing`, `wazuh`, redirección 80 → 308 y usuario `caddy`), y acceso sin VPN desde el PC y el iPhone en casa.
+- **Pendiente:** probar tras un reinicio del servidor, borrar `/srv/vaultwarden/datos.bak-20261208` y la cuenta de Bitwarden en la nube cuando el dueño confirme que lleva unos días todo bien.
 
 ### 5.2 Avisos, consultas e informe por Telegram (A-G instaladas, 2026-11-30)
 

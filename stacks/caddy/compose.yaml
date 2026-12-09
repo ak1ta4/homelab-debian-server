@@ -1,0 +1,29 @@
+# Homelab: Caddy como proxy inverso HTTPS en 80/443 con certificado comodín
+# por DNS-01 de Cloudflare. Usa network_mode: host para respetar las reglas
+# de UFW (solo LAN y tailnet) y llegar a los servicios en 127.0.0.1.
+services:
+  caddy:
+    build: .
+    image: homelab-caddy-cloudflare:2.11.9
+    container_name: caddy
+    user: "${CADDY_UID}:${CADDY_GID}"
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data:/data
+      - ./config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

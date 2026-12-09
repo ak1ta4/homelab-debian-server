@@ -4,7 +4,7 @@ Los servicios del día a día sobre la base de las fases anteriores. Nada se exp
 
 | Paso | Guía | Estado |
 |---|---|---|
-| 0. Dominio y Caddy (HTTPS con DNS-01) | — | Descartado por ahora (2026-12-07, el dueño): el HTTPS lo da Tailscale Serve, sin dominio |
+| 0. Dominio y Caddy (HTTPS con DNS-01) | [`00-caddy-y-dominio.md`](00-caddy-y-dominio.md) | Hecho (2026-12-09): Caddy `2.11` con certificado comodín `*.<DOMINIO>` por DNS-01 de Cloudflare, panel y todos los servicios por HTTPS |
 | 1. Monitorización y panel (Beszel, Dozzle, Homepage) | [`01-panel.md`](01-panel.md) y [`01-monitorizacion.md`](01-monitorizacion.md); filtros en la [Fase 4](../04-dns.md#48-filtros-de-amenazas) | Hecho. Falta la prueba de reinicio y Beszel y Dozzle desde fuera |
 | 2. Avisos por Telegram | [`02-alertas.md`](02-alertas.md) | Instaladas A-G: bot, Beszel, Healthchecks, avisos del sistema, consultas, informe diario y [contenedores que se actualizan solos](02-actualizador.md). Falta probar que el bot no contesta a otra cuenta |
 | 3. Nube: Syncthing del PC al servidor y Samba | [`03-nube.md`](03-nube.md) | Hecho. Falta la prueba de reinicio |

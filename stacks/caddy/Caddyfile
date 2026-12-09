@@ -1,0 +1,89 @@
+# Homelab: Caddy (Fase 5.0). Sin API de administración y solo IPv4.
+{
+	default_bind 0.0.0.0
+	admin off
+}
+
+*.{$DOMINIO}, {$DOMINIO} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	# Panel propio (127.0.0.1:8800, HTTPS interno).
+	@panel host homelab.{$DOMINIO} {$DOMINIO}
+	handle @panel {
+		reverse_proxy https://127.0.0.1:8800 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	# Vaultwarden (127.0.0.1:8000).
+	@vault host vault.{$DOMINIO}
+	handle @vault {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	# Jellyfin (127.0.0.1:8096).
+	@jellyfin host jellyfin.{$DOMINIO}
+	handle @jellyfin {
+		reverse_proxy 127.0.0.1:8096
+	}
+
+	# Immich / Fotos (127.0.0.1:2283).
+	@fotos host fotos.{$DOMINIO}
+	handle @fotos {
+		reverse_proxy 127.0.0.1:2283
+	}
+
+	# Obsidian LiveSync / CouchDB (127.0.0.1:5984).
+	@obsidian host obsidian.{$DOMINIO}
+	handle @obsidian {
+		reverse_proxy 127.0.0.1:5984
+	}
+
+	# AdGuard Home (127.0.0.1:3000).
+	@adguard host adguard.{$DOMINIO}
+	handle @adguard {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Beszel (127.0.0.1:8090).
+	@beszel host beszel.{$DOMINIO}
+	handle @beszel {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	# Dozzle (127.0.0.1:8080).
+	@dozzle host dozzle.{$DOMINIO}
+	handle @dozzle {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Syncthing (127.0.0.1:8384, HTTPS interno).
+	@syncthing host syncthing.{$DOMINIO}
+	handle @syncthing {
+		reverse_proxy https://127.0.0.1:8384 {
+			header_up Host localhost:8384
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	# Wazuh Dashboard (127.0.0.1:8443, HTTPS interno).
+	@wazuh host wazuh.{$DOMINIO}
+	handle @wazuh {
+		reverse_proxy https://127.0.0.1:8443 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	handle {
+		abort
+	}
+}

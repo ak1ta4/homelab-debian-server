@@ -32,19 +32,20 @@ install -d -m 755 "$nuevo/panel" "$nuevo/web"
 install -m 644 "$origen"/panel/*.py "$nuevo/panel/"
 install -m 755 "$origen/arranque.py" "$origen/ayudante.py" "$nuevo/"
 install -m 644 "$origen/servicios.json" "$nuevo/"
-# {tailnet}: el nombre del servidor en la tailnet (no va al repositorio). Sin
-# Tailscale, esos enlaces se quitan.
+# {dominio}: dominio propio en /srv/caddy/.env (no va al repositorio).
+# {tailnet}: nombre del servidor en la tailnet (no va al repositorio).
+dominio=$(awk -F= '$1=="DOMINIO"{print $2}' /srv/caddy/.env 2>/dev/null || true)
 ts_nombre=$(tailscale status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null || true)
-python3 - "$nuevo/servicios.json" "$ts_nombre" <<'PY'
+python3 - "$nuevo/servicios.json" "$ts_nombre" "$dominio" <<'PY'
 import json, sys
-ruta, nombre = sys.argv[1], sys.argv[2]
+ruta, nombre, dom = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(ruta) as f:
     grupos = json.load(f)
 for g in grupos:
-    g["servicios"] = [s for s in g["servicios"] if nombre or "{tailnet}" not in s.get("url", "")]
+    g["servicios"] = [s for s in g["servicios"] if (nombre or "{tailnet}" not in s.get("url", "")) and (dom or "{dominio}" not in s.get("url", ""))]
     for s in g["servicios"]:
         if "url" in s:
-            s["url"] = s["url"].replace("{tailnet}", nombre)
+            s["url"] = s["url"].replace("{tailnet}", nombre).replace("{dominio}", dom)
 with open(ruta, "w") as f:
     json.dump(grupos, f, ensure_ascii=False, indent=1)
 PY
