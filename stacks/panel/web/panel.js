@@ -536,10 +536,10 @@ function pintarContenedores() {
       const [clase, texto] = claseCont(c);
       const tr = el("tr");
       tr.dataset.nombre = c.nombre;
-      const nombre = el("td");
+      const nombre = el("td", "celda-nombre");
       nombre.append(el("span", "nombre", c.nombre), el("span", "sub", c.puertos.length ? "puerto " + c.puertos.join(", ") : "sin puertos fuera"));
       const imagen = el("td", "num ocultable", c.imagen.replace(/^(docker\.io|ghcr\.io|lscr\.io)\//, ""));
-      const acciones = el("td");
+      const acciones = el("td", "celda-acciones");
       const caja = el("div", "acciones");
       if (c.estado === "running") {
         caja.append(boton("Reiniciar", () => confirmarCont("reiniciar", c.nombre)), boton("Parar", () => confirmarCont("parar", c.nombre)));
@@ -547,8 +547,10 @@ function pintarContenedores() {
         caja.append(boton("Arrancar", () => confirmarCont("arrancar", c.nombre)));
       }
       acciones.append(caja);
-      const estado = el("td"); estado.append(el("span", "estado " + clase, texto));
-      tr.append(estado, nombre, imagen, el("td", "num c-cpu"), el("td", "num c-ram"), el("td", "num ocultable c-desde"), acciones);
+      const estado = el("td", "celda-estado"); estado.append(el("span", "estado " + clase, texto));
+      const tdCpu = el("td", "num c-cpu celda-dato"); tdCpu.dataset.etiqueta = "CPU";
+      const tdRam = el("td", "num c-ram celda-dato"); tdRam.dataset.etiqueta = "RAM";
+      tr.append(estado, nombre, imagen, tdCpu, tdRam, el("td", "num ocultable c-desde"), acciones);
       tb.append(tr);
     }
     if (!tb.childElementCount) { const tr = el("tr"); const td = el("td", null, "Ningún contenedor con ese filtro."); td.colSpan = 7; tr.append(td); tb.append(tr); }
@@ -593,7 +595,7 @@ function confirmarCont(tipo, nombre) {
   const extra = tipo === "arrancar" ? "" : (AVISOS_CONT[nombre] ? " " + AVISOS_CONT[nombre] : "");
   const verbo = { reiniciar: "Reiniciar", parar: "Parar", arrancar: "Arrancar" }[tipo];
   confirmar({
-    etiqueta: "03 — Contenedores", titulo: `¿${verbo} ${nombre}?`, texto: textos[tipo] + extra,
+    etiqueta: "06 — Contenedores", titulo: `¿${verbo} ${nombre}?`, texto: textos[tipo] + extra,
     boton: verbo, peligro: tipo === "parar",
     ejecutar: () => post("/api/accion", { tipo, contenedor: nombre }),
   });
@@ -601,7 +603,7 @@ function confirmarCont(tipo, nombre) {
 
 function confirmarTarea(clave, descripcion) {
   confirmar({
-    etiqueta: "04 — Tareas", titulo: `¿Ejecutar ahora: ${descripcion}?`,
+    etiqueta: "07 — Tareas", titulo: `¿Ejecutar ahora: ${descripcion}?`,
     texto: "Se lanza en el momento, en segundo plano. Su resultado aparecerá en la tabla cuando termine; sigue también en su horario de siempre.",
     boton: "Ejecutar", peligro: false,
     ejecutar: () => post("/api/accion", { tipo: "tarea", tarea: clave }),
@@ -640,15 +642,16 @@ function pintarTareas() {
     else if (x.resultado === "success") { clase = "bien"; texto = "Bien"; }
     else if (x.resultado) { clase = "grave"; texto = "Falló"; }
     const tr = el("tr");
-    const e = el("td"); e.append(el("span", "estado " + clase, texto));
-    const n = el("td");
+    const e = el("td", "celda-estado"); e.append(el("span", "estado " + clase, texto));
+    const n = el("td", "celda-nombre");
     const desc = (x.descripcion || "").replace(/^Homelab:\s*/i, "");
     n.append(el("span", "nombre", desc || x.unidad), el("span", "sub", x.unidad.replace(/\.service$/, "")));
-    const acc = el("td"); const caja = el("div", "acciones");
+    const acc = el("td", "celda-acciones"); const caja = el("div", "acciones");
     if (x.tarea) caja.append(boton("Ejecutar ahora", () => confirmarTarea(x.tarea, desc || x.unidad), clase === "atencion"));
     acc.append(caja);
-    tr.append(e, n, el("td", "num", x.ultima ? relativo(x.ultima) : "nunca"), el("td", "num ocultable", x.duracion !== null ? duracion(x.duracion) : "—"),
-      el("td", "num", x.proxima ? (x.proxima < ahora() ? "ahora" : relativo(x.proxima)) : "—"), acc);
+    const tdUlt = el("td", "num celda-dato", x.ultima ? relativo(x.ultima) : "nunca"); tdUlt.dataset.etiqueta = "Última";
+    const tdProx = el("td", "num celda-dato", x.proxima ? (x.proxima < ahora() ? "ahora" : relativo(x.proxima)) : "—"); tdProx.dataset.etiqueta = "Próxima";
+    tr.append(e, n, tdUlt, el("td", "num ocultable", x.duracion !== null ? duracion(x.duracion) : "—"), tdProx, acc);
     tb.append(tr);
   }
 }

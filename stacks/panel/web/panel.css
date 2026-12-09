@@ -319,6 +319,29 @@ footer { border-top: .5px solid var(--regla); margin-top: 5rem;
   .datos-rapidos div:nth-child(3) { border-left: 0; padding-left: 0; }
   .buscar { width: 100%; }
   .lista .ocultable { display: none; }
+  /* En móvil (iPhone): tablas de contenedores y tareas como tarjetas sin scroll horizontal */
+  .desliza { overflow-x: visible; padding: .6rem .9rem; }
+  .lista, .lista tbody { display: block; width: 100%; }
+  .lista thead { display: none; }
+  .lista tr {
+    display: grid; grid-template-columns: 1fr auto; gap: .45rem .75rem; align-items: center;
+    padding: .9rem 0; border-bottom: .5px solid var(--regla-fuerte);
+  }
+  .lista tr:last-child { border-bottom: 0; }
+  .lista td { display: block; padding: 0; border: 0; }
+  .lista tr.lista-proyecto { display: block; padding: 1.1rem 0 .45rem; }
+  .lista tr.lista-proyecto td { padding: 0; }
+  .lista .celda-nombre { grid-column: 1; grid-row: 1; min-width: 0; }
+  .lista .celda-nombre .nombre { font-size: 15px; overflow-wrap: anywhere; }
+  .lista .celda-estado { grid-column: 2; grid-row: 1; justify-self: end; }
+  .lista .celda-dato { font-size: 12px; display: flex; gap: .4rem; align-items: baseline; }
+  .lista .celda-dato::before {
+    content: attr(data-etiqueta); font: 500 10px var(--f-mono); letter-spacing: .12em;
+    text-transform: uppercase; color: var(--apagada);
+  }
+  .lista .celda-acciones { grid-column: 1 / -1; margin-top: .25rem; }
+  .lista .acciones { justify-content: flex-start; flex-wrap: wrap; gap: .5rem; }
+  .lista .acciones .boton-fantasma { flex: 1 1 auto; min-height: 36px; text-align: center; padding: .45rem .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

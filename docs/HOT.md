@@ -9,7 +9,8 @@
 - **Siguiente paso grande:** Fase 7 — IA local en la RTX 3050 (4 GB VRAM, CDI ya listo en [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)), empezando por `gemma3:4b` y comparando *tool calling* con `Nemotron-3.5-Bolt-E4B`, más aprobación externa con TOTP sin dar `sudo` al agente.
 
 ## Cambios recientes (2026-12-09)
-- **Caddy + `<DOMINIO>`:** certificado comodín por DNS-01, panel propio movido a `127.0.0.1:8800`, login en 2 pasos (usuario/clave → TOTP) y estadísticas en vivo por subdominio (ms, HTTP y días de TLS).
+- **Caddy + `<DOMINIO>`:** certificado comodín por DNS-01, panel propio movido a `127.0.0.1:8800`, login en 2 pasos (usuario/clave → TOTP), stats por subdominio, Contenedores y Tareas al final con vista móvil en tarjetas.
+- **Horarios nocturnos (2026-12-09):** restic `04:15`, base AISENS `05:30`, ClamAV `06:00` (con `CPUQuota=60%` para evitar picos de 85 °C) y actualizador `06:45`.
 - **Obsidian LiveSync y cerebro central:** PC e iPhone sincronizando en tiempo real contra `https://obsidian.<DOMINIO>` (cifrado E2E), y cerebro privado compartido en `/srv/datos/archivos/cerebro` (`/home/homelab-agent/cerebro`) montado en Syncthing con ACL exclusiva (sin acceso a `/srv/datos/archivos/pc`).
 - **Vaultwarden:** cuenta recreada con contraseña maestra nueva e importación desde Bitwarden; funcionando en PC e iPhone en `https://vault.<DOMINIO>`.
 - **Suricata y Telegram:** añadido `tailscale0`, desactivado `emerging-games.rules` y ruido local, y silenciado temporalmente el envío inmediato a Telegram hasta practicar con Suricata.

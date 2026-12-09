@@ -1,10 +1,10 @@
-# Homelab: copias a la base AISENS a las 4:20, después de la copia de las 3:00
+# Homelab: copias a la base AISENS a las 5:30, después de la copia de las 4:15
 # (si aún no ha terminado, espera) y lejos de los snapshots de cada hora.
 [Unit]
-Description=Homelab: copias a la base AISENS a las 4:20
+Description=Homelab: copias a la base AISENS a las 5:30
 
 [Timer]
-OnCalendar=*-*-* 04:20:00
+OnCalendar=*-*-* 05:30:00
 Persistent=true
 AccuracySec=1min
 

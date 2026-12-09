@@ -8,9 +8,9 @@
 <title>Homelab · panel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060606'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ebebec' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='7' r='2' fill='%23ebebec'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/estatico/vendor/uPlot.min.css">
-<link rel="stylesheet" href="/estatico/panel.css">
+<link rel="stylesheet" href="/estatico/panel.css?v=2">
 <script src="/estatico/vendor/uPlot.iife.min.js" defer></script>
-<script src="/estatico/panel.js?v=2" defer></script>
+<script src="/estatico/panel.js?v=3" defer></script>
 </head>
 <body>
 <header class="barra">
@@ -22,10 +22,10 @@
     <a href="#accesos"><span>01</span>Accesos</a>
     <a href="#rendimiento"><span>02</span>Rendimiento</a>
     <a href="#temperaturas"><span>03</span>Temperaturas</a>
-    <a href="#contenedores"><span>04</span>Contenedores</a>
-    <a href="#tareas"><span>05</span>Tareas</a>
-    <a href="#seguridad"><span>06</span>Seguridad</a>
-    <a href="#copias"><span>07</span>Copias</a>
+    <a href="#seguridad"><span>04</span>Seguridad</a>
+    <a href="#copias"><span>05</span>Copias</a>
+    <a href="#contenedores"><span>06</span>Contenedores</a>
+    <a href="#tareas"><span>07</span>Tareas</a>
   </nav>
   <div class="derecha">
     <span class="reloj" id="reloj">--:--:--</span>
@@ -156,9 +156,23 @@
     <div class="rejilla r3" id="sensores"></div>
   </section>
 
+  <section id="seguridad">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">04 — Seguridad</span><h2>Seguridad</h2></div>
+    </div>
+    <div class="rejilla r3" id="cajas-seguridad"></div>
+  </section>
+
+  <section id="copias">
+    <div class="cabecera revelar">
+      <div><span class="etiqueta">05 — Copias y discos</span><h2>Copias y discos</h2></div>
+    </div>
+    <div class="rejilla r3" id="cajas-copias"></div>
+  </section>
+
   <section id="contenedores">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">04 — Contenedores</span><h2 id="titulo-cont">Contenedores</h2></div>
+      <div><span class="etiqueta">06 — Contenedores</span><h2 id="titulo-cont">Contenedores</h2></div>
       <div class="filtros">
         <button type="button" class="chip" data-filtro="todos" aria-pressed="true">Todos</button>
         <button type="button" class="chip" data-filtro="marcha" aria-pressed="false">En marcha</button>
@@ -176,7 +190,7 @@
 
   <section id="tareas">
     <div class="cabecera revelar">
-      <div><span class="etiqueta">05 — Tareas</span><h2>Tareas programadas</h2></div>
+      <div><span class="etiqueta">07 — Tareas</span><h2>Tareas programadas</h2></div>
     </div>
     <div class="tarjeta revelar desliza">
       <table class="lista">
@@ -188,20 +202,6 @@
       <div class="tarjeta-cab"><span class="etiqueta">Acciones desde el panel</span></div>
       <ul class="top" id="historial-acciones"></ul>
     </div>
-  </section>
-
-  <section id="seguridad">
-    <div class="cabecera revelar">
-      <div><span class="etiqueta">06 — Seguridad</span><h2>Seguridad</h2></div>
-    </div>
-    <div class="rejilla r3" id="cajas-seguridad"></div>
-  </section>
-
-  <section id="copias">
-    <div class="cabecera revelar">
-      <div><span class="etiqueta">07 — Copias y discos</span><h2>Copias y discos</h2></div>
-    </div>
-    <div class="rejilla r3" id="cajas-copias"></div>
   </section>
 </main>
 
