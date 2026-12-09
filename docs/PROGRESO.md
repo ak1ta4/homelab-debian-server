@@ -510,7 +510,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - Tailscale en el iPad: con Tailnet Lock saldrá "Locked out" y hay que firmarlo desde el servidor (`tailscale lock sign`, como el PC).
   - **Syncthing tras el formateo (comprobado el 2026-12-07 a las 23:05):** el PC volvió a conectar y sincroniza, sin borrados ni versiones nuevas en el servidor y sin errores. Se presenta con **el mismo ID de dispositivo** que antes: se restauraron sus claves. Falta que el dueño compruebe en el PC que las tres carpetas son "Enviar solamente".
 - **Fase 5.2, lo que queda por probar:** que el bot no contesta a otra cuenta de Telegram. El aviso "Servidor reiniciado" llegó (2026-12-06).
-- **GPU para contenedores (preparado, sin ejecutar):** [`stacks/gpu/nvidia-cdi.sh`](../stacks/gpu/nvidia-cdi.sh) (deshacer: `nvidia-cdi-revertir.sh`), con `nvidia-container-toolkit-base` 1.20.2-1 y CDI, preparado el 2026-11-29. Antes de ejecutarlo, comprobar la versión vigente en la documentación de NVIDIA y la huella de su llave. No toca el driver, `daemon.json` ni Docker, y el repositorio de NVIDIA queda fijado a ese paquete. Es para la IA local de la Fase 7 y necesita la confirmación del dueño. Tras ejecutarlo, ADR "NVIDIA solo para cómputo".
+- **GPU para contenedores (hecho, 2026-12-09):** instalado `nvidia-container-toolkit-base` `1.20.2-1` con CDI ([`stacks/gpu/nvidia-cdi.sh`](../stacks/gpu/nvidia-cdi.sh), [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)). **Comprobado:** huella GPG correcta, `daemon.json`, contenedores, Sunshine y pantalla del portátil sin cambios, y contenedor aislado (`--device nvidia.com/gpu=all --network none --cap-drop ALL --read-only`) ve la RTX 3050 (`nvidia-smi -L`).
 - **Fase 7, en el futuro:**
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB);
   - aprobaciones desde Moshi (iPhone) y un harness en el PC, varias IAs que se revisan entre sí y las tareas arrancadas por el dueño.
@@ -534,7 +534,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **`sudo` de Antigravity:** activo desde el 2026-12-08 sin fecha de fin. Cuando el dueño diga, `sudo rm /etc/sudoers.d/homelab-agent-agy` y lo demás de la [ADR 0028, Cómo quitarlo](decisiones/0028-sudo-para-antigravity.md#cómo-quitarlo). El temporizador `homelab-agente-restaurar` se puede borrar después de las 22:50 del 2026-12-08.
 - **Decisiones del dueño, preparadas sin aplicar (2026-12-07):**
   - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
-  - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md).
+  - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md). **Aparcado por ahora (2026-12-09, el dueño):** ya está ClamAV.
   - **Lista de popups en AdGuard** (AdGuard DNS Popup Hosts) y **bloqueo de IPs maliciosas** (Spamhaus DROP) en el tráfico del nodo de salida: propuestos, sin preparar.
 - **Obsidian (el dueño):** `tcp:6984` ya está en la política de Tailscale (2026-12-07). Faltan la contraseña en Vaultwarden y el plugin en cada equipo; el PC formateado entra como equipo nuevo ([guía, 4](05-servicios/05-obsidian.md#4-pasos)).
 - Sesión en persona:

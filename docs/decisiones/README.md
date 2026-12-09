@@ -31,12 +31,12 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0025](0025-obsidian-con-livesync.md) | Notas de Obsidian con LiveSync y CouchDB, solo por la tailnet | Aceptada |
 | [0026](0026-nodo-de-salida-por-dispositivo.md) | El servidor como nodo de salida de Tailscale, dispositivo a dispositivo | Aceptada, en prueba |
 | [0028](0028-sudo-para-antigravity.md) | `sudo` sin contraseña para Antigravity, hasta que el dueño lo quite | Aceptada |
+| [0029](0029-nvidia-solo-para-computo.md) | RTX 3050 solo para cómputo en contenedores mediante CDI | Aceptada |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.
 - LiveSync.
 - Caddy con DNS-01.
 - `network_mode: host`.
-- NVIDIA solo para cómputo.
 - `rest-server` en modo `append-only`.
 - Moshi con Mosh frente a SSH con tmux.
