@@ -33,6 +33,30 @@
 		reverse_proxy 127.0.0.1:8096
 	}
 
+	# Seerr (127.0.0.1:5055).
+	@seerr host seerr.{$DOMINIO}
+	handle @seerr {
+		reverse_proxy 127.0.0.1:5055
+	}
+
+	# Radarr (127.0.0.1:7878).
+	@radarr host radarr.{$DOMINIO}
+	handle @radarr {
+		reverse_proxy 127.0.0.1:7878
+	}
+
+	# Sonarr (127.0.0.1:8989).
+	@sonarr host sonarr.{$DOMINIO}
+	handle @sonarr {
+		reverse_proxy 127.0.0.1:8989
+	}
+
+	# Prowlarr (127.0.0.1:9696).
+	@prowlarr host prowlarr.{$DOMINIO}
+	handle @prowlarr {
+		reverse_proxy 127.0.0.1:9696
+	}
+
 	# Immich / Fotos (127.0.0.1:2283).
 	@fotos host fotos.{$DOMINIO}
 	handle @fotos {

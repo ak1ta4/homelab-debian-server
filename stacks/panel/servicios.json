@@ -1,13 +1,13 @@
 [
   {"grupo": "Multimedia", "servicios": [
     {"nombre": "Jellyfin", "url": "https://jellyfin.{dominio}", "puerto": 8096, "ruta": "/health", "que": "Películas y series"},
-    {"nombre": "Seerr", "url": "http://homelab.{dominio}:5055", "puerto": 5055, "que": "Peticiones de películas y series"},
+    {"nombre": "Seerr", "url": "https://seerr.{dominio}", "puerto": 5055, "que": "Peticiones de películas y series"},
     {"nombre": "Immich", "url": "https://fotos.{dominio}", "puerto": 2283, "ruta": "/api/server/ping", "que": "Fotos"}
   ]},
   {"grupo": "Descargas", "servicios": [
-    {"nombre": "Radarr", "url": "http://homelab.{dominio}:7878", "puerto": 7878, "que": "Películas"},
-    {"nombre": "Sonarr", "url": "http://homelab.{dominio}:8989", "puerto": 8989, "que": "Series"},
-    {"nombre": "Prowlarr", "url": "http://homelab.{dominio}:9696", "puerto": 9696, "que": "Fuentes de Radarr y Sonarr"}
+    {"nombre": "Radarr", "url": "https://radarr.{dominio}", "puerto": 7878, "que": "Películas"},
+    {"nombre": "Sonarr", "url": "https://sonarr.{dominio}", "puerto": 8989, "que": "Series"},
+    {"nombre": "Prowlarr", "url": "https://prowlarr.{dominio}", "puerto": 9696, "que": "Fuentes de Radarr y Sonarr"}
   ]},
   {"grupo": "Archivos", "servicios": [
     {"nombre": "Syncthing", "url": "https://syncthing.{dominio}", "puerto": 8384, "ruta": "/rest/noauth/health", "que": "Copia del PC"},
