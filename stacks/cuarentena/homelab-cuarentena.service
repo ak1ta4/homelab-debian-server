@@ -1,0 +1,11 @@
+[Unit]
+Description=Homelab: análisis anti-malware de carpetas nuevas de la biblioteca
+After=network-online.target
+# Sin límite de arranque: el path unit puede llamarlo muchas veces.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/multimedia/cuarentena/analisis.py
+Nice=10
+IOSchedulingClass=idle
