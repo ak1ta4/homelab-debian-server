@@ -1,0 +1,6 @@
+[Unit]
+Description=Homelab: actualizar estado de descargas (Radarr/Sonarr) sin secretos
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-descargas-recolector

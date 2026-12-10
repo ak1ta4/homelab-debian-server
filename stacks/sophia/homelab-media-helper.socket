@@ -1,0 +1,12 @@
+[Unit]
+Description=Homelab: socket para borrado seguro de multimedia (S.O.P.H.I.A)
+
+[Socket]
+ListenStream=/run/homelab-media-helper.sock
+SocketUser=root
+SocketGroup=hermes
+SocketMode=0660
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

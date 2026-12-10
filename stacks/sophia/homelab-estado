@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+echo "=== CPU y Carga ==="
+LC_ALL=C top -bn1 | awk '/Cpu\(s\)/ {printf "CPU usada: %.1f%% (libre: %.1f%%)\n", 100-$8, $8}'
+uptime -p
+echo "=== RAM ==="
+free -h | awk '/^Mem:/ {print "RAM usada: " $3 " / " $2 " (disponible: " $7 ")"}'
+echo "=== GPU (RTX 3050) ==="
+nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader 2>/dev/null || echo "sin nvidia-smi"
+echo "=== Temperaturas (CPU, placa, NVMe y discos) ==="
+for h in /sys/class/hwmon/hwmon*; do
+  name=$(cat "$h/name" 2>/dev/null)
+  for t in "$h"/temp*_input; do
+    [ -r "$t" ] || continue
+    val=$(cat "$t" 2>/dev/null)
+    lbl=$(cat "${t%_input}_label" 2>/dev/null || basename "$t" _input)
+    awk -v n="$name" -v l="$lbl" -v v="$val" 'BEGIN{printf "%s (%s): %.1f C\n", n, l, v/1000}'
+  done
+done
+echo "=== Discos ==="
+df -h / /srv/datos | awk 'NR>1 {printf "%-12s Tamaño:%-6s Usado:%-6s Libre:%-6s Uso:%s\n", $6, $2, $3, $4, $5}'

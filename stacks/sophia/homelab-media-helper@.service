@@ -1,0 +1,7 @@
+[Unit]
+Description=Homelab: borrado seguro de 1 película/serie (S.O.P.H.I.A)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/homelab-media-helper.py
+StandardInput=socket

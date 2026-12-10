@@ -1,0 +1,32 @@
+[Unit]
+Description=S.O.P.H.I.A — Bot ligero de Discord con IA local (homelab)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/srv/hermes
+Environment=HOME=/srv/hermes
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/srv/hermes/.env
+ExecStart=/usr/local/bin/homelab-sophia-python /usr/local/lib/homelab-sophia/sophia.py
+Restart=on-failure
+RestartSec=5
+
+# Mismo endurecimiento estricto (ADR 0002)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/srv/datos/archivos/cerebro
+ReadWritePaths=/srv/hermes /srv/datos/archivos/cerebro/inbox.md /srv/datos/archivos/cerebro/sophia
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

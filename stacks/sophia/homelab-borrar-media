@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+import socket, sys
+
+if len(sys.argv) < 2:
+    print("Uso: homelab-borrar-media <nombre de película o serie>")
+    sys.exit(1)
+query = " ".join(sys.argv[1:]).strip()
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(30)
+s.connect("/run/homelab-media-helper.sock")
+s.sendall((query + "\n").encode("utf-8"))
+out = b""
+while True:
+    chunk = s.recv(4096)
+    if not chunk:
+        break
+    out += chunk
+s.close()
+print(out.decode("utf-8", errors="replace").strip())

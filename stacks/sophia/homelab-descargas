@@ -1,0 +1,2 @@
+#!/bin/sh
+cat /run/homelab-descargas.txt 2>/dev/null || echo 'Sin datos de descargas todavía.'

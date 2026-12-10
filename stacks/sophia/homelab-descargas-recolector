@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Genera /run/homelab-descargas.txt (644, sin secretos) con colas de Radarr/Sonarr y últimas carpetas."""
+import json, os, time, urllib.request
+from pathlib import Path
+
+ENV = Path("/srv/multimedia/.env")
+OUT = Path("/run/homelab-descargas.txt")
+
+
+def cargar_env():
+    d = {}
+    if ENV.exists():
+        for l in ENV.read_text(encoding="utf-8").splitlines():
+            s = l.strip()
+            if "=" in s and not s.startswith("#"):
+                k, v = s.split("=", 1)
+                d[k.strip()] = v.strip().strip('"').strip("'")
+    return d
+
+
+def get_queue(url, key):
+    if not key:
+        return None, "sin API key"
+    try:
+        req = urllib.request.Request(url, headers={"X-Api-Key": key})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return json.loads(r.read()).get("records", []), None
+    except Exception as e:
+        return None, str(e)
+
+
+def fmt_queue(nombre, recs, err):
+    lines = [f"=== Cola {nombre} ==="]
+    if err:
+        lines.append(f"Error consultando {nombre}: {err}")
+        return lines
+    if not recs:
+        lines.append("(cola vacía: no hay descargas activas ni pendientes)")
+        return lines
+    for r in recs[:15]:
+        titulo = r.get("title") or "?"
+        estado = r.get("status") or "?"
+        tracked = r.get("trackedDownloadState") or ""
+        size = float(r.get("size") or 0)
+        left = float(r.get("sizeleft") or 0)
+        pct = round((1.0 - left / size) * 100.0, 1) if size > 0 else 0.0
+        eta = r.get("timeleft") or "sin ETA"
+        msgs = []
+        for m in r.get("statusMessages") or []:
+            msgs.extend(m.get("messages") or [])
+        extra = f" | aviso: {'; '.join(msgs[:2])}" if msgs else ""
+        lines.append(f"- {titulo} | {pct}% | queda: {eta} | estado: {estado}/{tracked}{extra}")
+    return lines
+
+
+def main():
+    env = cargar_env()
+    out = [f"Actualizado: {time.strftime('%Y-%m-%d %H:%M:%S')}"]
+    r_recs, r_err = get_queue("http://127.0.0.1:7878/api/v3/queue", env.get("RADARR_API"))
+    s_recs, s_err = get_queue("http://127.0.0.1:8989/api/v3/queue", env.get("SONARR_API"))
+    out.extend(fmt_queue("Radarr (Películas)", r_recs, r_err))
+    out.extend(fmt_queue("Sonarr (Series)", s_recs, s_err))
+
+    out.append("=== Últimas carpetas en biblioteca ===")
+    items = []
+    for base in (Path("/srv/datos/Videos/Películas"), Path("/srv/datos/Videos/Series")):
+        if base.is_dir():
+            for p in base.iterdir():
+                if p.is_dir():
+                    try:
+                        items.append((p.stat().st_mtime, f"{base.name}/{p.name}"))
+                    except OSError:
+                        pass
+    items.sort(reverse=True)
+    for ts, rel in items[:10]:
+        out.append(f"- {rel} ({time.strftime('%Y-%m-%d %H:%M', time.localtime(ts))})")
+
+    tmp = Path("/run/homelab-descargas.txt.tmp")
+    tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, OUT)
+
+
+if __name__ == "__main__":
+    main()
