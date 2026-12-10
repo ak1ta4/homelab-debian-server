@@ -10,6 +10,7 @@ User=homelab-avisos
 Group=homelab-avisos
 ExecStart=/usr/local/lib/homelab-avisos/avisador.py --arranque
 LoadCredential=telegram_token:/etc/homelab/avisos/telegram_token
+LoadCredential=discord_alertas:/etc/homelab/avisos/discord_alertas
 UMask=0077
 CapabilityBoundingSet=
 NoNewPrivileges=yes

@@ -1,5 +1,7 @@
 # Homelab: /etc/homelab/avisos/avisos.conf (root:homelab-avisos, 640).
-# Sin secretos: el token y la ping URL van aparte, en archivos de root 600.
+# Sin secretos: el token, los webhooks y la ping URL van aparte, en archivos de root 600.
+# Canales de envío para avisador.py e informe.py: telegram, discord o telegram,discord.
+CANALES=telegram
 CHAT_ID=<CHAT_ID_TELEGRAM>
 IP_SERVIDOR=<IP_SERVIDOR>
 INTERFAZ=eno1

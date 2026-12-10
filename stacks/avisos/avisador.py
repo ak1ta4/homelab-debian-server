@@ -15,6 +15,7 @@ avisador roto también se note.
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -591,11 +592,105 @@ def mensaje(actuales, previos):
     return "\n\n".join(partes)
 
 
-def enviar(conf, texto):
+CLAVES_SEGURIDAD = {
+    "fail2ban_error",
+    "aide",
+    "antivirus",
+    "antivirus-firmas",
+    "suricata",
+    "suricata-resumen",
+    "suricata-reglas",
+    "wazuh",
+    "wazuh-resumen",
+    "wazuh-agente",
+}
+PREFIJOS_SEGURIDAD = (
+    "f2b:",
+    "evento:aide",
+    "evento:antivirus",
+    "evento:wazuh",
+)
+
+
+def es_seguridad(clave):
+    return clave in CLAVES_SEGURIDAD or clave.startswith(PREFIJOS_SEGURIDAD)
+
+
+def canales(conf):
+    bruto = conf.get("CANALES", "telegram")
+    return {c.strip().lower() for c in bruto.split(",") if c.strip()}
+
+
+def html_a_discord(texto):
+    """Convierte el subconjunto HTML de Telegram a Markdown de Discord."""
+    texto = re.sub(r'<a\s+href=["\']([^"\']+)["\']>(.*?)</a>', r'[\2](\1)', texto, flags=re.DOTALL)
+    texto = re.sub(r'<b>(.*?)</b>', r'**\1**', texto, flags=re.DOTALL)
+    texto = re.sub(r'<i>(.*?)</i>', r'*\1*', texto, flags=re.DOTALL)
+    texto = re.sub(r'<code>(.*?)</code>', r'`\1`', texto, flags=re.DOTALL)
+    texto = re.sub(r'<[^>]+>', '', texto)
+    return html.unescape(texto)
+
+
+def trocear_discord(texto, limite=1950):
+    """Divide el texto en bloques de <= limite caracteres, cortando por líneas."""
+    if not texto:
+        return []
+    if len(texto) <= limite:
+        return [texto]
+    bloques = []
+    actual = []
+    largo = 0
+    for linea in texto.splitlines():
+        while len(linea) > limite:
+            if actual:
+                bloques.append("\n".join(actual))
+                actual = []
+                largo = 0
+            bloques.append(linea[:limite])
+            linea = linea[limite:]
+        extra = len(linea) + (1 if actual else 0)
+        if largo + extra > limite:
+            bloques.append("\n".join(actual))
+            actual = [linea]
+            largo = len(linea)
+        else:
+            actual.append(linea)
+            largo += extra
+    if actual:
+        bloques.append("\n".join(actual))
+    return bloques
+
+
+def enviar_discord(nombre_cred, texto):
+    """Envía un mensaje en HTML de Telegram a un webhook de Discord."""
+    url = credencial(nombre_cred)
+    if not url:
+        return True
+    md = html_a_discord(texto)
+    for bloque in trocear_discord(md):
+        datos = json.dumps({"content": bloque}).encode()
+        peticion = urllib.request.Request(
+            url, data=datos,
+            headers={"Content-Type": "application/json", "User-Agent": "homelab-avisos"})
+        try:
+            with urllib.request.urlopen(peticion, timeout=20) as r:
+                if not 200 <= r.status < 300:
+                    print(f"Discord ({nombre_cred}) respondió {r.status}", file=sys.stderr)
+                    return False
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            # Sin la URL: lleva el token del webhook.
+            print(f"Discord ({nombre_cred}) falló: {e.__class__.__name__} {getattr(e, 'code', '')}",
+                  file=sys.stderr)
+            return False
+    return True
+
+
+def enviar_telegram(conf, texto):
+    if "telegram" not in canales(conf):
+        return True
     token = credencial("telegram_token")
     if not token:
-        print("Sin token (LoadCredential=telegram_token).", file=sys.stderr)
-        return False
+        return True
     if len(texto) > 4000:  # límite de Telegram, cortando por líneas
         texto = texto[:texto.rfind("\n", 0, 3900)] + "\n…"
     datos = json.dumps({"chat_id": conf["CHAT_ID"], "text": texto, "parse_mode": "HTML",
@@ -613,6 +708,34 @@ def enviar(conf, texto):
         print(f"Telegram falló: {e.__class__.__name__} {getattr(e, 'code', '')}",
               file=sys.stderr)
         return False
+
+
+def enviar(conf, texto, canal_discord="discord_alertas"):
+    ok = enviar_telegram(conf, texto)
+    if canal_discord and "discord" in canales(conf):
+        if not enviar_discord(canal_discord, texto):
+            ok = False
+    return ok
+
+
+def enviar_a_canales(conf, actuales, previos):
+    """Envía los cambios a los canales configurados (Telegram y/o Discord)."""
+    ok = True
+    texto_tg = mensaje(actuales, previos)
+    if texto_tg and not enviar(conf, texto_tg, canal_discord=None):
+        ok = False
+    if "discord" in canales(conf):
+        seg_act = {k: v for k, v in actuales.items() if es_seguridad(k)}
+        ale_act = {k: v for k, v in actuales.items() if not es_seguridad(k)}
+        seg_prev = None if previos is None else {k: v for k, v in previos.items() if es_seguridad(k)}
+        ale_prev = None if previos is None else {k: v for k, v in previos.items() if not es_seguridad(k)}
+        texto_seg = mensaje(seg_act, seg_prev) if (seg_act or previos is not None) else ""
+        texto_ale = mensaje(ale_act, ale_prev)
+        if texto_seg and not enviar_discord("discord_seguridad", texto_seg):
+            ok = False
+        if texto_ale and not enviar_discord("discord_alertas", texto_ale):
+            ok = False
+    return ok
 
 
 def latido(bien):
@@ -652,7 +775,7 @@ def main():
     if "--prueba" in sys.argv:
         print(texto or "(nada nuevo que avisar)")
         return
-    bien = enviar(conf, texto) if texto else True
+    bien = enviar_a_canales(conf, actuales, previos) if texto else True
     if bien:
         temporal = PREVIO + ".tmp"
         with open(temporal, "w") as f:
