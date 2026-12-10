@@ -1,0 +1,38 @@
+# Homelab: motor de IA local (Ollama) en la RTX 3050 mediante CDI (ADR 0029).
+# Solo escucha en 127.0.0.1:11434 para scripts locales del servidor.
+# Modelos y claves en /srv/datos/ia-local (disco de datos de 2 TB).
+services:
+  ia-local:
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    container_name: ia-local
+    user: "${OLLAMA_UID}:${OLLAMA_GID}"
+    environment:
+      HOME: /datos
+      OLLAMA_MODELS: /datos/models
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_TMPDIR: /tmp
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"
+      OLLAMA_KEEP_ALIVE: "5m"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    devices:
+      - "nvidia.com/gpu=all"
+    ports:
+      - "127.0.0.1:11434:11434/tcp"
+    volumes:
+      - ${IA_DATOS:-/srv/datos/ia-local}:/datos
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
