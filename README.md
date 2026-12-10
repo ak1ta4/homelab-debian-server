@@ -93,6 +93,10 @@ Cada guía tiene las mismas secciones:
 - No contiene secretos ni datos identificativos: los valores reales viven fuera de Git, en el servidor.
 - gitleaks revisa cada commit, cada parche aplicado y cada subida, con una configuración local que también bloquea datos de la red de casa. En GitHub lo repite un workflow.
 
+## Aviso legal y finalidad educativa
+
+Este repositorio documenta un laboratorio doméstico con fines estrictamente educativos, de administración de sistemas, automatización y ciberseguridad. La automatización multimedia documentada está concebida exclusivamente para la gestión de bibliotecas personales, material con licencia libre o contenido de dominio público. No se incluyen, configuran ni recomiendan indexadores externos ni fuentes de contenido protegido por derechos de autor.
+
 ## Fuentes
 
 La securización se basa en [How To Secure A Linux Server](https://github.com/imthenachoman/How-To-Secure-A-Linux-Server), de imthenachoman, bajo licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las guías están escritas con palabras propias y la citan como fuente.
