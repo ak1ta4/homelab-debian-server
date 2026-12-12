@@ -14,6 +14,7 @@ La guía completa, con el porqué, está en la [Fase 5, paso 3](../../docs/05-se
 |---|---|---|
 | `pc` | `/srv/datos/archivos/pc` | Lee y descarga. **No escribe**: es el espejo de Syncthing |
 | `subidas` | `/srv/datos/archivos/subidas` | Lee, descarga y sube. Fuera de Syncthing |
+| `peliculas` | `/srv/datos/Videos/Películas` | Lee, descarga y sube. Añadido con [`anadir-peliculas.sh`](anadir-peliculas.sh): arrastrar una película a una carpeta `Nombre (Año)` la deja en la biblioteca; el vigilante de cuarentena la analiza y Jellyfin la muestra |
 
 El usuario de Samba es del sistema, sin shell ni carpeta personal, y está en el grupo `syncthing` (que solo puede leer la copia). Su contraseña de Samba es propia y se pone con `smbpasswd -a`.
 
