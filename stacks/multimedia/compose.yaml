@@ -2,10 +2,13 @@
 # qBittorrent, Prowlarr, Radarr y Sonarr de linuxserver.io, sin root (su modo
 # "non-root"), con el usuario `multimedia`. Sin read_only: linuxserver no da
 # soporte a los dos modos a la vez (lo avisa al arrancar).
-# Paneles de Prowlarr (9696), Radarr (7878) y Sonarr (8989) publicados en todas
-# las IPv4 (2026-12-06, con el dueño) y limitados a la LAN y la tailnet en
-# DOCKER-USER (homelab-multimedia-lan.service). qBittorrent, sin publicar: su panel
-# solo desde el servidor (172.30.0.13:8080). Los valores de este equipo, en .env.
+# Seerr (peticiones para la app de TV; sucesor de Jellyseerr, que quedó
+# obsoleto el 2026-02-14), añadido el 2026-12-09.
+# Paneles de Prowlarr (9696), Radarr (7878), Sonarr (8989) y Jellyseerr (5055)
+# publicados en todas las IPv4 (2026-12-06, con el dueño) y limitados a la LAN
+# y la tailnet en DOCKER-USER (homelab-multimedia-lan.service). qBittorrent, sin
+# publicar: su panel solo desde el servidor (172.30.0.13:8080). Los valores de
+# este equipo, en .env.
 name: multimedia
 
 x-endurecido: &endurecido
@@ -93,9 +96,91 @@ services:
       - ./sonarr:/config
       - /srv/datos/Videos:/data
 
+  seerr:
+    <<: *endurecido
+    container_name: seerr
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.14  # fija: el panel, en http://172.30.0.14:5055
+      # Red compartida con Jellyfin (y el resto del panel). Por ella Seerr
+      # alcanza a Jellyfin en http://jellyfin:8096 sin pasar por DOCKER-USER
+      # (el 8096 publicado solo admite la LAN, y Seerr no está ahí).
+      panel:
+    ports:
+      # Todas las IPv4; el origen se limita en DOCKER-USER (homelab-multimedia-lan.service).
+      - "0.0.0.0:5055:5055/tcp"
+    # Seerr 3.5.2 (sucesor de Jellyseerr), fijado por digest multi-arquitectura.
+    image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+    volumes:
+      - ./seerr:/app/config
+
+  # Jackett: indexador con definición nativa de MejorTorrent (Jackett trae
+  # cientos de trackers; Prowlarr solo los genéricos Torznab/TorrentRss).
+  # Prowlarr lo consume como proxy (Indexer Types > Proxy), así Radarr/Sonarr
+  # siguen sincronizándose solo con Prowlarr.
+  jackett:
+    <<: *endurecido
+    container_name: jackett
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.15  # fija: http://172.30.0.15:9117 (solo red interna)
+    ports:
+      # Panel solo desde el servidor (depuración); Prowlarr entra por la red interna.
+      - "127.0.0.1:9117:9117/tcp"
+    image: docker.io/linuxserver/jackett@sha256:ccd7ac3b60cca497f82470c6fce9a88907f11f984daea90d45f118ab16feb58c
+    environment:
+      <<: *entorno
+      # La CA del proxy TLS→QUIC va al bundle de confianza de .NET, para que
+      # acepte el certificado del proxy en vez del sitio real (ver el
+      # docstring de quicproxy/quicproxy.py).
+      SSL_CERT_FILE: /certs/ca-combined.crt
+    extra_hosts:
+      # www48.mejortorrent.eu solo responde por QUIC; el proxy termina TLS
+      # aquí y reenvía por curl --http3 (stacks/multimedia/quicproxy).
+      - "www48.mejortorrent.eu:172.30.0.17"
+    volumes:
+      - ./jackett:/config
+      - ./quicproxy/certs:/certs:ro
+
+  # quicproxy: termina TLS con la CA local y reenvía por QUIC hacia los
+  # trackers que reinician TLS sobre TCP. Sin puertos publicados.
+  quicproxy:
+    build: ./quicproxy
+    image: homelab/quicproxy:1.0
+    container_name: quicproxy
+    restart: unless-stopped
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.17  # fija: la usa el extra_hosts de jackett
+    volumes:
+      - ./quicproxy/certs:/certs:ro
+    environment:
+      <<: *entorno
+
+  # FlareSolverr: navegador headless que resuelve el reto de Cloudflare
+  # («Just a moment...») que protege a MejorTorrent; Jackett se apoya en él
+  # para buscar y descargar. Sin puerto publicado: solo la red interna.
+  # Sin el ancla endurecida a propósito: el navegador headless necesita
+  # escribir su caché y parchear su propio chromedriver en /app (como root de
+  # la imagen). Sin puertos publicados y en red aislada, el riesgo es mínimo.
+  flaresolverr:
+    container_name: flaresolverr
+    restart: unless-stopped
+    networks:
+      multimedia:
+        ipv4_address: 172.30.0.16  # fija: http://172.30.0.16:8191 (solo red interna)
+    image: docker.io/flaresolverr/flaresolverr@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+    environment:
+      TZ: Europe/Madrid
+      LOG_LEVEL: info
+
 networks:
   multimedia:
     name: multimedia
     ipam:
       config:
         - subnet: 172.30.0.0/24
+  # La crea fase-5-red-panel.sh. Se declara externa para poder unir Seerr a
+  # Jellyfin (stacks/jellyfin) por esta red común.
+  panel:
+    external: true

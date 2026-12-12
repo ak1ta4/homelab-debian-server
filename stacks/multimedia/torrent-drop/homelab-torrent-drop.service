@@ -1,0 +1,7 @@
+[Unit]
+Description=Homelab: drop de torrents a qBittorrent
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/multimedia/torrent-drop/drop-torrent.sh

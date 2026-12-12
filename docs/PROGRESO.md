@@ -409,17 +409,22 @@ Guía: [`05-servicios/08-auditoria.md`](05-servicios/08-auditoria.md). [ADR 0020
 - **Comprobado:** cambios a propósito en `/etc/homelab` (otros) y en `/root/.ssh` (crítico); un archivo sin commit en `/opt/homelab` (otros); un cambio crítico simulado da el aviso grave, sin enviarlo.
 - Pendiente: la primera comprobación con actualizaciones de apt de por medio.
 
-### 5.10 Catálogo y descargas para Jellyfin (en pausa desde 2026-12-06)
+### 5.10 Catálogo y descargas para Jellyfin (retomado el 2026-12-09)
 
 Guía: [`05-servicios/10-multimedia.md`](05-servicios/10-multimedia.md). [ADR 0021](decisiones/0021-catalogo-y-descargas.md). Plan de viabilidad del 2026-12-01, aprobado por el dueño (sin VPN, sin puertos, después de las copias).
 
-- **En pausa (2026-12-06):** el dueño quiere replantearlo. Quitados los cuatro contenedores, su red y sus imágenes, y el grupo Descargas de Homepage y del panel. La configuración sigue en `/srv/multimedia`; qué se guardó y cómo retomarlo, en el [README del stack](../stacks/multimedia/README.md#en-pausa).
+- **Retomado (2026-12-09):** cinco contenedores arriba (se añadió **Seerr 3.5.2**, sucesor de Jellyseerr, que quedó obsoleto el 2026-02-14; la carpeta de datos pasó a `/srv/multimedia/seerr`). Unidad `homelab-multimedia-lan.service` regenerada con el puerto 5055.
+- **Pipeline anti-malware (2026-12-09):** `stacks/cuarentena/`, unidades systemd del host (no custom scripts de Radarr/Sonarr, porque los contenedores linuxserver no llevan python ni clamscan). Analiza cada carpeta nueva de `Películas`/`Series` antes de que Jellyfin la muestre: análisis estructural + `clamscan` + veredicto de `gemma3:4b` (Ollama del stack `ia-local`, 127.0.0.1:11434). Fallo cerrado = cuarentena, nunca borra. Probado de punta a punta con EICAR y carpetas limpias.
+- **Búsqueda en MejorTorrent cerrada (2026-12-09):** Prowlarr 3.1.0 no trae definición nativa de los trackers españoles, pero **Jackett sí** (`MejorTorrent.cs`). Como MejorTorrent está protegido por Cloudflare y **solo responde por QUIC** (TLS sobre TCP reiniciado en esa zona), se montó la cadena `Prowlarr → Jackett → quicproxy (TLS→QUIC) → FlareSolverr → Mejortorrent`, con **Jackett y FlareSolverr** nuevos en el compose y el proxy `stacks/multimedia/quicproxy/` (CA local de 10 años, `curl --http3`). Jackett se dio de alta en Prowlarr como **indexador Torznab** (ruta `/api/v2.0/indexers/mejortorrent/results/torznab`, alta con `?forceSave=true`) y Radarr/Sonarr se sincronizan solos vía `http://prowlarr:9696/2/`. **Comprobado end-to-end:** búsqueda `spiderman` → 8 resultados reales en castellano; download clients de Radarr y Sonarr completados contra qBittorrent. DonTorrent sigue pendiente (sin torznab público; se sondea el canal de Telegram).
 - qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 de linuxserver.io, sin root (`multimedia`), sin capacidades y **sin puertos publicados**. qBittorrent sin UPnP ni NAT-PMP.
 - Descargas en el subvolumen Videos, para enlazar. En `Películas` (del dueño), solo una ACL para `multimedia`.
-- Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. Los añade él.
+- Sin indexadores de serie: Internet Archive solo para la prueba, y se quitó a petición del dueño. El de MejorTorrent (Torznab vía Jackett) ya está dado de alta; DonTorrent lo añade el dueño con su passkey.
 - **Comprobado:** búsqueda en Internet Archive (79 resultados, antes de quitarlo) y una película de dominio público de punta a punta: Radarr la pide, qBittorrent la baja en modo pasivo y Radarr la coloca en `Películas`.
 - **Paneles en la LAN y la tailnet (2026-12-06, con el dueño):** Prowlarr (9696), Radarr (7878) y Sonarr (8989), limitados en `DOCKER-USER` con `homelab-multimedia-lan.service`, y en Homepage (grupo Descargas). **Comprobado:** desde una IP de fuera de la LAN se descartan; desde el servidor responden. Falta que el dueño cree su usuario en cada uno la primera vez.
-- **Pendiente, con el dueño:** Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
+- **Drop manual de torrents (2026-12-09):** `stacks/multimedia/torrent-drop/`, un `.path` de systemd que vigila el share Samba `[subidas]` (`/srv/datos/archivos/subidas`) y carga en qBittorrent los `.torrent` que el dueño suelte desde su PC; los archiva en `procesados/`. Probado con ficheros dummy.
+- **Pendiente, con el dueño:** Seerr (pide la cuenta de administrador de Jellyfin), la biblioteca `Series` en Jellyfin, Jellyfin Enhanced en la tele, mirar el router, y soltar el primer `.torrent` real para probar la cadena completa hasta Jellyfin. Las imágenes ya están en el actualizador (y la de los álbumes de Immich).
+- **Torrentio como segunda fuente (2026-12-10):** contenedor `tweakio` (proxy Torznab de Torrentio, `varthe/tweakio` fijado por digest, IP fija 172.30.0.18, sin puertos publicados) añadido al compose de multimedia y dado de alta en Prowlarr como indexador Torznab genérico (ruta `/api`). Devuelve **magnets puros**, así que Radarr los pasa directo a qBittorrent sin enlaces que caduquen. Motivo: los `.torrent` de MejorTorrent daban 502 del origen (la búsqueda funciona, la descarga del fichero no).
+- **Primera descarga real (2026-12-10):** *Spider-Man: Brand New Day (2026)* capturada por Tweakio (`1080p WEB-DL [Latino-Castellano-Inglés]`, 8,06 GB) y en marcha en qBittorrent; al terminar pasará por la cuarentena antes de Jellyfin. Para que entraran releases en castellano se ajustó el perfil HD-1080p de Radarr: idioma a **Spanish** (antes era Original) y `DVD` permitido de forma temporal (copia del perfil original en `/tmp/perfil4.bak.json` del servidor; se revertirá cuando haya un 1080p estable). Pendiente: formato personalizado para direct play (H.264 + AAC) y decidir política de idioma.
 
 ### 5.11 Panel propio (instalado, 2026-12-06)
 
@@ -537,6 +542,84 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - Sesión en persona:
   - Prueba física del paso 4: el cargador desenchufado. La tapa cerrada se descartó (2026-12-07).
   - Arranque con el disco de datos conectado y desconectado.
+
+## Sesión 2026-12-10 (PC → servidor, pi): multimedia, Seerr, Tweakio, bot y perfil 4K
+
+- **Stack multimedia terminado y Seerr enlazado:** Radarr y Sonarr añadidos a
+  Seerr como servidores por defecto (perfil de entonces: 4, HD-1080p).
+- **Primera descarga real:** *Spider-Man: Brand New Day* (2026), WEB-DL 1080p,
+  8,06 GB. **Vino de Mejortorrent** (vía Jackett, por magnet desde que
+  `preferMagnetUrl=True`; el 502 al servir `.torrent` es de FlareSolverr, es
+  externo). Pasó por el filtro de cuarentena (`"accion":"permitir"`,
+  `riesgo_ia: 1` en `/var/log/homelab-cuarentena.log`), Radarr la importó y
+  renombró, y ya se ve en Jellyfin.
+- **Tweakio** (proxy Torznab de Torrentio) desplegado en `172.30.0.18:3185`,
+  sin puertos publicados y con digest pinning; indexer 3 en Prowlarr
+  (501 resultados). Queda como fuente de magnets que sí pasan por el filtro.
+- **Perfil de calidad 7, «4K prioritaria (mixta)»:** 2160p primero, 1080p de
+  respaldo, cutoff WEBDL-2160p y `upgradeAllowed`; asignado a Spider-Man.
+  Dos detalles de la API v3 de Radarr que costaron tiempo: el POST de un
+  perfil exige `formatItems` (sin él, 500 con `source` nulo en el validador)
+  y el cutoff debe ser una calidad **permitida** en el perfil (el 4 no tenía
+  nada de 2160p).
+- **Búsqueda 4K de Spider-Man: 0 reports.** El único release «[4K]» de
+  Mejortorrent pesa 1,61 GB (sospechoso, probablemente un 1080p mal etiquetado)
+  y Tweakio por Prowlarr contestó «usa el IMDb ID». La copia de la biblioteca
+  sigue siendo la de 8 GB en 1080p.
+- **Bot de Telegram:** integrado en el bot de avisos (`stacks/avisos/bot.py`),
+  con `/descargas` y preguntas en lenguaje natural vía gemma3:4b en el chat
+  privado. Credenciales por `LoadCredential` (`radarr_api`,
+  `qbittorrent_password`). qBittorrent 5.x exige cabecera Referer (CSRF) y el
+  login responde 204 sin cuerpo. Detalles y despliegue en
+  [15-bot-telegram.md](05-servicios/15-bot-telegram.md).
+- **Contraseña permanente de qBittorrent (2026-12-10):** fijada por API con
+  `POST /api/v2/app/setPreferences` (en 5.x no existe `app/setPassword`, da
+  404), y sincronizada en los tres sitios que la usan: el fichero
+  `/etc/homelab/avisos/qbittorrent_password` (600, vía `LoadCredential` del
+  bot, que se reinició), el cliente de descarga de Radarr
+  (`PUT /api/v3/downloadclient/1`) y nada más. Ya no rota en cada reinicio del
+  contenedor (la nueva vive en `qBittorrent.conf`, en el volumen).
+- **Perfil 7 con respaldo 1080p activado (2026-12-10):** `WEBDL-1080p` y
+  `WEBRip-1080p` pasaron a `allowed: true` con `PUT /api/v3/qualityprofile`
+  (el POST es para insertar y con un id existente daba 500: «existing ID 7»). Queda así el
+  comportamiento «mixta»: 2160p primero, 1080p de respaldo, corte en
+  WEBDL-2160p.
+- **«Radarr devuelve 000» resuelto: no es un fallo, es el filtro de salida
+  ([ADR 0007](decisiones/0007-filtro-de-salida-del-agente.md)).** Como
+  `homelab-agent` (uid 1001) la tabla `agente_salida` rechaza `127.0.0.1` y
+  todos los rangos privados, así que desde su sesión `curl` a
+  `172.30.0.11:7878` sale con código 000 aunque root, `homelab-avisos` y
+  `nobody` conecten sin problema. No se tocó el filtro: para operar se usa
+  `sudo` o los puertos publicados (`<IP_SERVIDOR>:7878` etc.). Detalle y
+  fila nueva de errores en
+  [07-firewall.md](01-base-y-endurecimiento/07-firewall.md).
+- **Comprobado desde el PC (2026-12-10):** los puertos publicados de
+  Radarr (7878), qBittorrent (8080), Jellyfin (8096) y Prowlarr (9696)
+  responden por LAN con UFW activo — Docker publica puertos por la cadena
+  `DOCKER` de FORWARD antes que el `deny (routed)` de UFW, así que el contrato
+  de la app de Neon funciona sin abrir nada más.
+- **Limpieza de diagnóstico (2026-12-10):** UFW, que se había quedado
+  desactivado durante las pruebas, vuelto a activar con sus reglas originales;
+  borrada la regla temporal `172.16.0.0/12` (innecesaria: el filtro que
+  bloqueaba era nft, no UFW); eliminados `tcpdump`, `strace` y `bpftool` y los
+  ficheros de `/tmp` creados con root.
+- **Contrato de la app de catálogo (Neon):** escrito en
+  [14-app-neon.md](05-servicios/14-app-neon.md) (Radarr + Jellyfin +
+  qBittorrent; Seerr no guarda apiKey en `settings.json`).
+- **Relanzada la búsqueda 4K tras activar el respaldo 1080p (2026-12-10):**
+  el perfil 7 sigue asignado a Spider-Man (confirmado en la película), pero
+  el comando `MoviesSearch` terminó en `failed`. Mirar en el historial de
+  Radarr (Actividad) qué indexador falló; puede estar relacionado con el 502
+  de Mejortorrent/FlareSolverr, no con el perfil.
+- **Pendiente de esta sesión:**
+  - cambiar el perfil por defecto de Seerr al 7 (panel de Seerr);
+  - investigar por qué la búsqueda 4K no tomó el release de Mejortorrent;
+  - documentar Tweakio y el stack multimedia en
+    [10-multimedia.md](05-servicios/10-multimedia.md);
+  - limpieza: decidir si se conserva `stacks/multimedia/bot-telegram/` (sin
+    trackear) y qué hacer con `.tmp-remoto/`;
+  - revertir la allow de DVD en el perfil 4 cuando haya un 1080p estable
+    (copia en `/tmp/perfil4.bak.json` del servidor).
 
 ## Ideas (sin decidir)
 

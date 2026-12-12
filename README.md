@@ -34,6 +34,8 @@ Servidor doméstico privado montado sobre un portátil con Debian 13 y GNOME: si
 
 El repositorio documenta **lo que se hizo de verdad**, paso a paso. Así se puede reconstruir a mano, un principiante puede seguirlo y se entiende el porqué de cada decisión.
 
+![Vista gráfica del vault de Obsidian del homelab](docs/imagenes/grafo-vault-obsidian.png)
+
 ## Estado
 
 Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).

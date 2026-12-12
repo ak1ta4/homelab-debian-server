@@ -14,7 +14,8 @@ import urllib.parse
 import urllib.request
 
 ENV = "/srv/multimedia/.env"
-PUERTOS = {"qbittorrent": 8080, "prowlarr": 9696, "radarr": 7878, "sonarr": 8989}
+PUERTOS = {"qbittorrent": 8080, "prowlarr": 9696, "radarr": 7878, "sonarr": 8989,
+           "seerr": 5055}
 # Lo que se comparte, y hasta cuándo: ratio 1 o 7 días, y después se para.
 COMPARTIR = {"max_ratio_enabled": True, "max_ratio": 1,
              "max_seeding_time_enabled": True, "max_seeding_time": 7 * 24 * 60,
@@ -156,6 +157,36 @@ def prowlarr(clave, claves):
     print(f"Prowlarr {estado['version']}: conectado a Radarr y Sonarr; {n} indexadores")
 
 
+def seerr(claves):
+    """Conecta Seerr con Jellyfin, Radarr y Sonarr. Si no hay SEERR_API en .env,
+    solo avisa: el asistente del navegador (/setup) también sirve."""
+    if "SEERR_API" not in claves:
+        print("Seerr: sin SEERR_API en .env; conéctalo desde http://<IP>:5055/setup")
+        return
+    esperar("seerr", "/api/v1/status", claves["SEERR_API"])
+    base = url("seerr", "/api/v1")
+    clave = claves["SEERR_API"]
+    # Jellyfin: a qué servidor de Jellyfin pedirle la biblioteca.
+    if "JELLYFIN_API" in claves:
+        jf = pedir("GET", f"{base}/settings/jellyfin", clave) or {}
+        if jf.get("hostname") != "http://jellyfin:8096" or jf.get("apiKey") != claves["JELLYFIN_API"]:
+            jf.update(hostname="http://jellyfin:8096", apiKey=claves["JELLYFIN_API"],
+                      externalUrlHint="http://jellyfin:8096")
+            pedir("PUT", f"{base}/settings/jellyfin", clave, jf)
+    # Radarr y Sonarr: donde Seerr manda las peticiones.
+    for app, raiz, perfil in (("radarr", "/data/Películas", "HD-1080p"),
+                              ("sonarr", "/data/Series", "SD-720p")):
+        cfg = pedir("GET", f"{base}/settings/{app}", clave) or {}
+        cambio = (cfg.get("hostname") != app or cfg.get("apiKey") != claves[app.upper() + "_API"]
+                  or cfg.get("rootFolder") != raiz)
+        if cambio:
+            cfg.update(hostname=app, port=PUERTOS[app], useSsl=False, baseUrl="",
+                       apiKey=claves[app.upper() + "_API"], rootFolder=raiz,
+                       activeProfile=perfil)
+            pedir("PUT", f"{base}/settings/{app}", clave, cfg)
+    print("Seerr: conectado con Jellyfin, Radarr y Sonarr")
+
+
 def main():
     claves = leer_env()
     qbittorrent()
@@ -163,6 +194,7 @@ def main():
     radarr_castellano(claves["RADARR_API"])
     starr("sonarr", claves["SONARR_API"], "/data/Series", ("tvCategory", "series"))
     prowlarr(claves["PROWLARR_API"], claves)
+    seerr(claves)
     # Que Prowlarr llega a Radarr y Sonarr (su prueba de conexión).
     base = url("prowlarr", "/api/v1")
     for app in pedir("GET", f"{base}/applications", claves["PROWLARR_API"]):

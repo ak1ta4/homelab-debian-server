@@ -1,6 +1,6 @@
 # Fase 5, paso 10: catálogo y descargas para Jellyfin
 
-> **Versiones usadas:** qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3 y Sonarr 4.0.20 (imágenes de linuxserver.io, fijadas por digest), Docker Engine 29.10.1, Compose 5.8.1. Jellyfin 12.4.
+> **Versiones usadas:** qBittorrent 5.3.1, Prowlarr 3.1.0, Radarr 7.0.3, Sonarr 4.0.20 y Seerr 3.5.2 (imágenes fijadas por digest), más Jackett v0.25.118, FlareSolverr 3.5.2 y el proxy `quicproxy` para los trackers españoles (2026-12-09). Docker Engine 29.10.1, Compose 5.8.1. Jellyfin 12.4.
 
 > **En pausa desde el 2026-12-06.** El dueño quiere replantear el plan. Los cuatro contenedores y sus imágenes están quitados; la configuración sigue en `/srv/multimedia`. Qué se guardó y cómo retomarlo: [README del stack](../../stacks/multimedia/README.md#en-pausa).
 
@@ -82,6 +82,36 @@ Sin tocar el firewall ni SSH (que tiene los túneles desactivados): con Moonligh
 2. Biblioteca `Series` en Jellyfin (`/media/Series`).
 3. Jellyfin Enhanced, para pedir desde la app de la tele. Prueba en la LG con el mando.
 
+### 4.6 Trackers españoles (MejorTorrent), añadido el 2026-12-09
+
+Prowlarr no trae definición nativa de los trackers españoles; Jackett sí (trae
+`MejorTorrent.cs`). Pero MejorTorrent está protegido por Cloudflare y, además,
+**solo responde por QUIC**: Cloudflare reinicia TLS sobre TCP (1.2 y 1.3) en
+esa zona, y el .NET de Jackett no habla QUIC. Por eso hacen falta dos piezas
+más, ambas en la red interna `multimedia` y sin puertos publicados:
+
+- **`quicproxy/`**: termina TLS con una CA local (que Jackett confía vía
+  `SSL_CERT_FILE`) y reenvía cada petición con `curl --http3`. Así la conexión
+  «directa» de Jackett *devuelve* el 403 del reto de Cloudflare y
+  `FlareSolverrSharp` activa su flujo de navegador.
+- **`flaresolverr/`**: navegador headless que resuelve el reto
+  «Just a moment...». Se le quita el ancla `*endurecido` a propósito: necesita
+  escribir su caché y parchear su propio chromedriver en `/app`.
+
+Jackett se da de alta en Prowlarr como **indexador Torznab** (su `indexerProxy`
+solo cubre FlareSolverr/Http/Socks, no hay «proxy Jackett»). La ruta torznab de
+Jackett es `/api/v2.0/indexers/mejortorrent/results/torznab` (el `/results`
+pelado devuelve JSON para la UI web, no RSS).
+
+```
+Seerr / Radarr / Sonarr  →  Prowlarr  →  Jackett  →  quicproxy  →  FlareSolverr
+                                                              ↘  Mejortorrent
+```
+
+El drop manual de torrents (soltar un `.torrent` en `\\<IP>\subidas` y que el
+servidor lo cargue solo) es [`torrent-drop/`](../../stacks/multimedia/torrent-drop/):
+un `.path` de systemd vigila la carpeta y la carga en qBittorrent.
+
 ## 5. Verificación
 
 - [x] Instalado el 2026-12-05 por el agente, con `sudo` temporal y el dueño fuera. Sin cambios en el firewall, el router ni Jellyfin.
@@ -94,6 +124,7 @@ Sin tocar el firewall ni SSH (que tiene los túneles desactivados): con Moonligh
   - Radarr la colocó en `Películas/Night of the Living Dead (1968)/` como **enlace duro**: el mismo inodo que la descarga, con 2 enlaces;
   - el archivo es de `multimedia`, con permisos `644`: Jellyfin lo puede leer.
 - Después de la prueba, Internet Archive se quitó a petición del dueño: Prowlarr queda sin indexadores.
+- [x] **Búsqueda en MejorTorrent (2026-12-09), end-to-end:** Jackett con la definición nativa + quicproxy + FlareSolverr; indexador dado de alta en Prowlarr como Torznab (`HTTP 201`) y sincronizado a Radarr y Sonarr (fullSync, vía `http://prowlarr:9696/2/`). Una búsqueda `GET /api/v1/search?query=spiderman&indexerIds=2` desde Prowlarr devuelve **8 resultados reales en castellano** (Spider-Man 2002/2004/2007 SPANISH BDRip/4K, etc.) con seeders. Download clients de Radarr y Sonarr completados contra qBittorrent (`PUT /api/v3/downloadclient/{id}` → `HTTP 202`, `/api/v3/health` sin avisos).
 - **Ajustes que sacó la prueba, ya hechos:** el renombrado al importar estaba desactivado, y qBittorrent guardaba en `descargas/` en vez de en la carpeta de cada categoría (faltaba la gestión automática).
 - [ ] Que Jellyfin la muestre (el dueño, en la tele).
 - [ ] Los paneles desde la LAN (4.4), Seerr y la tele (4.5).
@@ -112,6 +143,8 @@ Sin tocar el firewall ni SSH (que tiene los túneles desactivados): con Moonligh
 | "Import failed: hardlink" o se copia en vez de enlazar | Descargas fuera del subvolumen Videos o en otro montaje | Que Radarr y Sonarr monten `/srv/datos/Videos` entero en `/data` |
 | Radarr importa el `.ogv` y no el `.mp4` | El torrent trae varios formatos del mismo vídeo (pasó con Internet Archive) | Da igual para verlo (Jellyfin convierte si hace falta). Para elegir, en Radarr: **Interactive Search** o importar a mano |
 | Radarr no puede crear la carpeta de la película | Falta la ACL de `Películas` | `getfacl -p /srv/datos/Videos/Películas`: tiene que salir `user:multimedia:rwx` |
+| Jackett/FlareSolverr contra MejorTorrent: «connection reset» o un 403 sin resolver | Cloudflare solo acepta QUIC en esa zona y el .NET de Jackett no habla QUIC | Pasar el tráfico por `quicproxy` (TLS→QUIC) y dejar que `FlareSolverrSharp` detecte el 403 y resuelva el reto; verificar con `curl --http3` desde el servidor |
+| Prowlarr da `HTTP 400` al crear el indexador Torznab con warnings `isWarning: true` | La validación rechaza avisos (semilla mínima, ratio…) | Añadir `?forceSave=true` al `POST /api/v1/indexer` (ProviderControllerBase los ignora) y poner valores > 0 razonables |
 
 ## 7. Cómo revertirlo
 

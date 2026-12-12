@@ -11,12 +11,14 @@ ejecuta ni se pasa a un comando.
   bot.py --prueba ORDEN  imprime la respuesta a una orden, sin Telegram
 """
 import html
+import http.cookiejar
 import importlib.util
 import json
 import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -32,6 +34,8 @@ PREVIO = avisador.PREVIO
 INFORME = os.path.join(os.path.dirname(PREVIO), "informe.json")
 MAX_POR_MINUTO = 20
 
+MODELO_IA = "gemma3:4b"  # IA local (Ollama) para preguntas en lenguaje natural
+
 ORDENES = {
     "estado": "Todo junto: sistema, discos, contenedores, seguridad y red",
     "rendimiento": "CPU, carga, RAM, swap, temperaturas y red",
@@ -40,6 +44,7 @@ ORDENES = {
     "seguridad": "IPs bloqueadas, actualizaciones, reinicio pendiente y problemas",
     "red": "Tailscale, AdGuard y el DNS que reparte el router",
     "copias": "La última copia de seguridad de cada disco y cuándo se comprobó",
+    "descargas": "Descargas: cola de Radarr y qBittorrent (seeds, velocidad, ETA)",
     "menu": "Pone los botones con las órdenes en la caja de texto",
     "informe": "El informe diario de las 9:00: problemas por gravedad, actualizaciones, red y recursos",
     "ayuda": "Esta guía",
@@ -180,6 +185,113 @@ def equipos_tailscale():
             situacion = "desconectado"
         equipos.append((nombre, situacion))
     return ts.get("BackendState", "?"), equipos
+
+
+# ---------- Descargas (Radarr y qBittorrent, solo lectura) ----------
+
+
+def _llamar(url, datos=None, cabeceras=None, form=None, cookiejar=None, espera=20):
+    """GET/POST JSON o formulario; devuelve JSON. Solo lectura en este bot."""
+    data, cab = None, dict(cabeceras or {})
+    if datos is not None:
+        data = json.dumps(datos).encode()
+        cab["Content-Type"] = "application/json"
+    elif form is not None:
+        data = urllib.parse.urlencode(form).encode()
+        cab["Content-Type"] = "application/x-www-form-urlencoded"
+    opener = (urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookiejar))
+              if cookiejar is not None else urllib.request.build_opener())
+    req = urllib.request.Request(url, data=data, headers=cab)
+    with opener.open(req, timeout=espera) as r:
+        cuerpo = r.read()
+        return json.loads(cuerpo) if cuerpo else {}  # qBittorrent responde 204 sin cuerpo al iniciar sesión
+
+
+def datos_descargas(conf):
+    """Estado vivo de las descargas. Claves vía LoadCredential (radarr_api y,
+    opcional, qbittorrent_password). Sin credenciales, devuelve el motivo."""
+    clave = avisador.credencial("radarr_api")
+    if not clave:
+        return {"error": "falta la credencial radarr_api"}
+    try:
+        d = _llamar(conf.get("RADARR_URL", "http://172.30.0.11:7878")
+                    + "/api/v3/queue?pageSize=20", cabeceras={"X-Api-Key": clave})
+    except Exception as e:
+        return {"error": f"radarr no responde ({e.__class__.__name__})"}
+    salida = {"cola_radarr": [{
+        "titulo": t.get("title"),
+        "estado": t.get("trackedDownloadState"),
+        "tamano_gb": round(t.get("size", 0) / 2**30, 2),
+        "restan_gb": round(t.get("sizeleft", 0) / 2**30, 2),
+        "min_restantes_radarr": round(t.get("timeleft", 0) / 60, 1),
+    } for t in d.get("records", [])]}
+    pw_qb = avisador.credencial("qbittorrent_password")
+    if pw_qb:
+        url_qb = conf.get("QB_URL", "http://172.30.0.13:8080")
+        try:
+            jar = http.cookiejar.CookieJar()
+            _llamar(url_qb + "/api/v2/auth/login",
+                    form={"username": conf.get("QB_USUARIO", "admin"), "password": pw_qb},
+                    cabeceras={"Referer": url_qb},  # qBittorrent 5.x valida CSRF
+                    cookiejar=jar)
+            ts = _llamar(url_qb + "/api/v2/torrents/info", cookiejar=jar,
+                         cabeceras={"Referer": url_qb})
+            salida["qbittorrent"] = [{
+                "nombre": t.get("name"), "estado": t.get("state"),
+                "pct": round(t.get("progress", 0) * 100, 1),
+                "seeds": t.get("num_seeds"), "conectados": t.get("num_complete"),
+                "mb_s": round(t.get("dlspeed", 0) / 2**20, 1),
+                "min_restantes": round(t.get("eta", 0) / 60, 1),
+                "gb": round(t.get("size", 0) / 2**30, 2),
+            } for t in ts[:10]]
+        except Exception as e:
+            salida["qbittorrent_error"] = e.__class__.__name__
+    return salida
+
+
+def r_descargas(conf):
+    d = datos_descargas(conf)
+    if d.get("error"):
+        return f"<b>Descargas</b>\n{cod(d['error'])}"
+    lineas = ["<b>Descargas</b>"]
+    cola = d.get("cola_radarr", [])
+    if not cola:
+        lineas.append("Radarr: cola vacía.")
+    for t in cola:
+        extra = (f", ETA Radarr {t['min_restantes_radarr']} min"
+                 if t.get("min_restantes_radarr") else "")
+        lineas.append(f"• {cod(t['titulo'])}: {t['estado']}, {t['tamano_gb']} GB, "
+                      f"restan {t['restan_gb']} GB{extra}")
+    if d.get("qbittorrent") is not None:
+        lineas.append("<b>qBittorrent</b>")
+        if not d["qbittorrent"]:
+            lineas.append("sin descargas activas (ni siquiera semilla).")
+        for t in d["qbittorrent"]:
+            lineas.append(f"• {cod(t['nombre'])}: {t['pct']} %, {t['seeds']} seeds, "
+                          f"{t['mb_s']} MB/s, faltan {t['min_restantes']} min")
+    elif d.get("qbittorrent_error"):
+        lineas.append(f"qBittorrent: no se pudo leer ({cod(d['qbittorrent_error'])})")
+    return "\n".join(lineas)
+
+
+def responder_ia(conf, pregunta):
+    """Pregunta en lenguaje natural: contexto vivo a la IA local (gemma3:4b)."""
+    contexto = json.dumps(datos_descargas(conf), ensure_ascii=False)
+    mensajes = [
+        {"role": "system", "content": (
+            "Eres el asistente del homelab de Adrián (Debian, Jellyfin, Radarr, Sonarr, "
+            "qBittorrent, Prowlarr). Responde SIEMPRE en español, breve y claro, basado "
+            "solo en este contexto JSON. Si los datos no bastan, dilo en vez de inventar. "
+            "Sin markdown."),
+        },
+        {"role": "user", "content": f"Contexto:\n{contexto}\n\nPregunta: {pregunta}"},
+    ]
+    try:
+        r = _llamar("http://127.0.0.1:11434/api/chat", datos={
+            "model": MODELO_IA, "messages": mensajes, "stream": False}, espera=120)
+        return r["message"]["content"].strip()[:4000]
+    except Exception as e:
+        return f"La IA local no contestó: {cod(e.__class__.__name__)}"
 
 
 # ---------- Respuestas ----------
@@ -379,7 +491,7 @@ TECLADO = {"keyboard": [[{"text": "/estado"}, {"text": "/informe"}],
                         [{"text": "/rendimiento"}, {"text": "/contenedores"}],
                         [{"text": "/disco"}, {"text": "/copias"}],
                         [{"text": "/seguridad"}, {"text": "/red"}],
-                        [{"text": "/ayuda"}]],
+                        [{"text": "/descargas"}, {"text": "/ayuda"}]],
            "is_persistent": True, "resize_keyboard": True,
            "input_field_placeholder": "Elige una orden"}
 CON_TECLADO = ("menu", "ayuda", "start")
@@ -415,7 +527,7 @@ def r_ayuda(conf):
 
 RESPUESTAS = {"estado": r_estado, "rendimiento": r_rendimiento, "contenedores": r_contenedores,
               "disco": r_disco, "seguridad": r_seguridad, "red": r_red, "informe": r_informe,
-              "copias": r_copias, "menu": r_menu,
+              "copias": r_copias, "menu": r_menu, "descargas": r_descargas,
               "ayuda": r_ayuda,
               "start": r_ayuda}
 
@@ -494,6 +606,11 @@ def escuchar(conf):
             ahora = time.time()
             recientes = [t for t in recientes if ahora - t < 60] + [ahora]
             if len(recientes) > MAX_POR_MINUTO:
+                continue
+            # En el chat privado, texto libre (sin /) se lo pasa la IA local;
+            # en el grupo, como antes, solo órdenes.
+            if m["chat"]["type"] == "private" and not orden:
+                tg.enviar(chat, responder_ia(conf, texto))
                 continue
             tg.enviar(chat, responder(conf, orden), TECLADO if orden in CON_TECLADO else None)
 

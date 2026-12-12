@@ -1,0 +1,9 @@
+[Unit]
+Description=Homelab: añade a qBittorrent los .torrent que lleguen a subidas
+
+[Path]
+PathChanged=/srv/datos/archivos/subidas
+Unit=homelab-torrent-drop.service
+
+[Install]
+WantedBy=multi-user.target

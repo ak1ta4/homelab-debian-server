@@ -2,6 +2,8 @@
 
 > Esta carpeta es una **plantilla opcional para tu PC** (fuera de `/opt/homelab`). El repositorio del homelab sigue siendo la única fuente de verdad del servidor; este vault es para tus notas personales, estudios e investigación.
 
+![Vista gráfica del vault de Obsidian](../../imagenes/grafo-vault-obsidian.png)
+
 ## 1. Estructura recomendada
 
 ```text

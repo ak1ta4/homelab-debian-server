@@ -124,6 +124,9 @@ table inet agente_salida {
 
 	chain agente {
 		ct state established,related accept
+		# Excepción puntual añadida el 2026-12-09: el servicio local de T3 Code
+		# (homelab-agent) escucha en 127.0.0.1:3773 y el agente necesita hablar con él.
+		oif "lo" ip daddr 127.0.0.1 tcp dport 3773 accept
 		# Nada hacia el propio equipo: ni el panel de Sunshine ni otros servicios locales.
 		oif "lo" reject
 		# Nada hacia la red de casa ni otros rangos privados.
@@ -206,6 +209,7 @@ sudo systemctl stop agente-rescate.timer
 | UFW se apaga solo a los 5 minutos | El temporizador de rescate no se canceló a tiempo | Es la protección funcionando: repite A.3 |
 | `nft -c` da `Operation not permitted` | Hace falta root incluso para validar | Con `sudo` |
 | El agente falla con "connection refused" hacia un servicio | El filtro lo rechaza, como debe | Decidir si se permite y documentarlo en la ADR 0007 |
+| Desde la sesión del agente, `curl` a `172.30.0.x`, `127.0.0.1` o `<IP_SERVIDOR>` sale con código 000 (exit 7), pero como root o como `homelab-avisos` conecta | El filtro de salida rechaza todos los rangos privados para `skuid "homelab-agent"`, incluido el propio equipo | No es un fallo: usar `sudo` o los puertos publicados en `eno1`/`tailscale0`. Si el agente necesitara de forma permanente un servicio local o de la red de casa, se decide como excepción en la ADR 0007 (como la del 3773) |
 
 ## 7. Cómo revertirlo
 
