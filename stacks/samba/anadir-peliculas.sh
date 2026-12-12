@@ -17,7 +17,7 @@ CONF=/etc/samba/smb.conf
 BIBLIOTECA="/srv/datos/Videos/Películas"
 
 echo "== Usuario Samba (el mismo de [pc] y [subidas]) =="
-USUARIO_SAMBA=$(awk '/^\[pc\]/{f=1} f && /valid users/{print $3; exit}' "$CONF")
+USUARIO_SAMBA=$(awk '/^\[pc\]/{f=1} f && /valid users/{print $NF; exit}' "$CONF")
 [ -n "$USUARIO_SAMBA" ] || { echo "FALLA: no encuentro 'valid users' en [pc]"; exit 1; }
 echo "Usuario: $USUARIO_SAMBA"
 
