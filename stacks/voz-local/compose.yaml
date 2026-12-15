@@ -1,0 +1,63 @@
+name: homelab-voz-local
+
+services:
+  voz-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    image: homelab-voz-api:local
+    container_name: voz-api
+    devices:
+      - "nvidia.com/gpu=all"
+    environment:
+      VOZ_MODEL_DIR: /modelos
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-auto}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-es}
+      PIPER_VOICE: ${PIPER_VOICE:-es_ES-davefx-medium}
+    ports:
+      - "127.0.0.1:${VOZ_API_PORT:-8120}:8120/tcp"
+    volumes:
+      - voz-modelos:/modelos
+    mem_limit: 1536m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8120/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  voz-discord:
+    build:
+      context: ./discord
+      dockerfile: Dockerfile
+    image: homelab-voz-discord:local
+    container_name: voz-discord
+    depends_on:
+      voz-api:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      VOZ_API_URL: http://voz-api:8120
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_ALLOWED_USER_IDS: ${DISCORD_ALLOWED_USER_IDS:-}
+      LLM_API_URL: ${LLM_API_URL:-http://host.docker.internal:11434/v1/chat/completions}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      VOZ_SYSTEM_PROMPT: ${VOZ_SYSTEM_PROMPT:-}
+    mem_limit: 256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  voz-modelos:
