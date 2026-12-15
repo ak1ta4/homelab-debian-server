@@ -13,7 +13,7 @@ Diseño de referencia del equipo de agentes sobre [Nuphos](https://github.com/nu
 
 ## 2. Memoria compartida, Bot-a-Bot y Subagentes
 
-- **Base compartida en solo lectura:** `nuphos-runtime` monta `/cerebro:ro` y `/homelab-repo:ro`. Todos los bots leen desde ahí y pivotan a la nota exacta que necesiten; ninguno puede escribir en esos montajes.
+- **Base compartida en solo lectura + memoria escribible acotada:** `nuphos-runtime` monta `/cerebro:ro` y `/homelab-repo:ro` (blindando `raw/` y `wiki/`), más una única subcarpeta escribible `/cerebro/agentes:/cerebro-rw:rw` donde cada bot documenta su memoria viva (`<bot>.md`) y hallazgos (`inbox-bots.md`) en modo solo añadir (*append-only*), sincronizada con Obsidian y respaldada en las copias 3-2-1.
 - **Comunicación Bot-a-Bot (en chat grupal con `@menciones`):**
   - `Kino` <-> `Pulse` (disco lleno, contenedor caído).
   - `Pulse` <-> `Aegis` (pico anómalo de red/CPU).
