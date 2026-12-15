@@ -23,5 +23,8 @@
     {"nombre": "Wazuh", "url": "https://wazuh.{dominio}", "puerto": 8443, "ruta": "/", "que": "Alertas, CIS y vulnerabilidades"},
     {"nombre": "Beszel", "url": "https://beszel.{dominio}", "puerto": 8090, "ruta": "/", "que": "Gráficas e historial"},
     {"nombre": "Dozzle", "url": "https://dozzle.{dominio}", "puerto": 8080, "ruta": "/healthcheck", "que": "Registros de los contenedores"}
+  ]},
+  {"grupo": "Agentes", "servicios": [
+    {"nombre": "T3 Code", "url": "https://t3.{dominio}", "puerto": 3773, "que": "Orquestador y sesiones 24/7"}
   ]}
 ]
