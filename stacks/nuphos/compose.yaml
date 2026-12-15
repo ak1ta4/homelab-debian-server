@@ -184,6 +184,8 @@ services:
     volumes:
       - runtime-home:/home/node
       - runtime-workspace:/workspace
+      - /srv/datos/archivos/cerebro:/cerebro:ro
+      - /opt/homelab:/homelab-repo:ro
     mem_limit: 2048m
     restart: unless-stopped
 
