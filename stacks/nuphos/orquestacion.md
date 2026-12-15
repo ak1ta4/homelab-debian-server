@@ -1,0 +1,47 @@
+# Orquestación de Nuphos (Jerarquía, Privilegios y Capas de IA)
+
+Diseño de referencia del equipo de agentes sobre [Nuphos](https://github.com/nuphos/nuphos) self-hosted en `https://nuphos.<DOMINIO>`, siguiendo el principio de mínimo privilegio (ADR 0002).
+
+## 1. Árbol jerárquico
+
+- **Dueño (`<USUARIO_ADMIN>` · Nivel L4):** única autoridad con `sudo`, TOTP, cambios de red/firewall/SSH, pagos y secretos.
+- **Sophia (Coordinadora · Nivel L2):** planifica por fases, delega con handoffs de 6 campos, revisa entregas y pide confirmación humana antes de cualquier acción sensible.
+- **Aegis (Cyber · Nivel L1):** seguridad defensiva (Wazuh, Suricata, AIDE, Fail2ban, SSH, UFW, gitleaks).
+- **Pulse (Rendimiento · Nivel L1):** CPU, RAM, swap, GPU, discos btrfs, temperaturas, Docker y Beszel.
+- **Kino (Multimedia · Nivel L1):** Jellyfin, Seerr, Radarr, Sonarr, Prowlarr, qBittorrent y cuarentena.
+- **Forge (Dev · Nivel L1-L2):** ingeniería de software, investigación con documentación oficial y parches en `/workspace`.
+
+## 2. Memoria compartida, Bot-a-Bot y Subagentes
+
+- **Base compartida en solo lectura:** `nuphos-runtime` monta `/cerebro:ro` y `/homelab-repo:ro`. Todos los bots leen desde ahí y pivotan a la nota exacta que necesiten; ninguno puede escribir en esos montajes.
+- **Comunicación Bot-a-Bot (en chat grupal con `@menciones`):**
+  - `Kino` <-> `Pulse` (disco lleno, contenedor caído).
+  - `Pulse` <-> `Aegis` (pico anómalo de red/CPU).
+  - `Forge` <-> `Aegis` (revisión de seguridad obligatoria antes de proponer cambios).
+  - Todos -> `Sophia` (síntesis, conflicto o propuesta al dueño).
+  - **Límite anti-bucle:** máximo 2 saltos por petición; en salas de grupo responde solo el bot mencionado.
+- **Subagentes efímeros:** solo `Sophia`, `Aegis` y `Forge` pueden lanzar hasta 3 subagentes en paralelo, siempre en **L0/L1 (solo lectura)** y con modelo rápido/gratuito. `Pulse` y `Kino` trabajan en modo directo sin subagentes.
+
+## 3. Escala de privilegios (L0 a L4)
+
+| Nivel | Roles | Permitido | Prohibido |
+|---|---|---|---|
+| **L0** | Bot por defecto / Subagentes | Lectura de `/cerebro:ro`, `/homelab-repo:ro`, borradores en `/workspace` | Red externa, APIs, credenciales, host |
+| **L1** | `Aegis`, `Pulse`, `Kino` | Lectura operativa acotada a su dominio | Modificar configs, reiniciar, borrar, `Acceso total`, credenciales ajenas |
+| **L2** | `Sophia`, `Forge` | Planificar, delegar, escribir parches en `/workspace`, proponer acciones L3 | `sudo`, `docker.sock`, `git push` directo a `main` |
+| **L3** | `Sophia` + aprobación TOTP del dueño | Verbos fijos de lista blanca (reiniciar contenedor concreto, borrar cuarentena, WoL `despertar-pc`) | Cualquier comando arbitrario |
+| **L4** | Solo `<USUARIO_ADMIN>` | `sudo`, SSH, UFW, red, discos, drivers, arranque, pagos, secretos | Nunca se delega |
+
+## 4. Cuatro capas de cómputo
+
+1. **Capa 0 — GPU local del servidor (4 GB VRAM, 24/7, 0 EUR):** oído/voz (`stacks/voz-local`: Faster-Whisper `small int8` + Piper CPU), cuarentena local (`ia-local` con Qwen 3B/4B) y fallback offline.
+   - Candidatos Qwen 3B/4B *cyber/abliterated* en GGUF (`Q4_K_M`, 2-2,6 GB VRAM): `sillykiwi/Qwen3-4B-Cybersecurity-Heretic-16bit-Q4_K_M-GGUF`, `Voidreaper2026/qwen3-4b-cybersec-GGUF`, `ferhatcil/Cybersecurity-LLM-Qwen2.5-3B-GGUF`.
+2. **Capa 1 — OpenCode Free (`DeepSeek V4.1 Flash`) + OpenCode Go:** especialistas 24/7 (`Pulse`, `Kino`, `Aegis`, `Forge`) y subagentes paralelos.
+3. **Capa 2 — Orquestador principal (Antigravity `Neon Medium`):** asignado a `Sophia` bajo demanda del dueño para dirigir y desplegar especialistas.
+4. **Capa 3 — Escalado local al PC principal vía WoL (L3):** disponible solo para `Sophia`, `Aegis` y `Kino` previa aprobación del dueño para tareas largas de alto volumen de tokens o análisis de ciberseguridad local sobre Tintero (`:8085` vía Tailscale).
+
+## 5. Disparadores (Triggers)
+
+- `Pulse`: diario a las 09:00 (`Europe/Madrid`, modelo Free) para aviso breve solo si hay anomalía.
+- `Aegis`: semanal los domingos a las 20:00 (`Europe/Madrid`) para repaso de pendientes de seguridad.
+- Resto de bots: sin disparadores automáticos (solo bajo demanda).
