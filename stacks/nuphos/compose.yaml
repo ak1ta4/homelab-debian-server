@@ -184,7 +184,7 @@ services:
     volumes:
       - runtime-home:/home/node
       - runtime-workspace:/workspace
-    mem_limit: 1024m
+    mem_limit: 2048m
     restart: unless-stopped
 
 networks:
