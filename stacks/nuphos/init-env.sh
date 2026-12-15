@@ -9,7 +9,9 @@ if [[ -f .env ]]; then
 fi
 
 dominio=""
-if [[ -f /opt/homelab/stacks/caddy/.env ]]; then
+if [[ -f /srv/caddy/.env ]]; then
+  dominio="$(grep -E '^DOMINIO=' /srv/caddy/.env | head -n1 | cut -d= -f2- | tr -d '\r' || true)"
+elif [[ -f /opt/homelab/stacks/caddy/.env ]]; then
   dominio="$(grep -E '^DOMINIO=' /opt/homelab/stacks/caddy/.env | head -n1 | cut -d= -f2- | tr -d '\r' || true)"
 fi
 

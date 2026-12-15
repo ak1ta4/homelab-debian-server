@@ -44,9 +44,10 @@ for i in $(seq 1 60); do
   sleep 2
 done
 
-echo "== 5. Recargando Caddy =="
-if [[ -d "${CADDY_DIR}" ]]; then
-  (cd "${CADDY_DIR}" && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile) || true
+echo "== 5. Actualizando Caddy =="
+if [[ -f /opt/homelab/stacks/caddy/Caddyfile && -d /srv/caddy ]]; then
+  install -m 640 -o root -g caddy /opt/homelab/stacks/caddy/Caddyfile /srv/caddy/Caddyfile
+  docker restart caddy >/dev/null || true
 fi
 
 echo "== 6. Bootstrap inicial (usuario admin + equipo) =="

@@ -137,7 +137,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
       MONGODB_DB: nuphos
       ATLAS_REDIS_ENABLED: 'true'
-      REDIS_URL: redis://redis:6379
+      ATLAS_REDIS_URL: redis://redis:6379
       NUPHOS_JWT_SECRET: ${NUPHOS_JWT_SECRET:?Ejecuta ./init-env.sh primero}
       NUPHOS_AUTH_BASE_URL: https://nuphos.${DOMINIO:?Define DOMINIO en .env}
       NUPHOS_DEV_EMAIL_OTP_LOG: 'true'
