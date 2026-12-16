@@ -13,10 +13,15 @@ import pathlib
 import re
 import shutil
 import subprocess
+import time
+import urllib.request
 from typing import Any
 
 OUT_DIR = pathlib.Path(os.getenv("HOMELAB_ESTADO_DIR", "/var/lib/homelab-estado"))
 OUT_FILE = OUT_DIR / "snapshot.json"
+COOLDOWN_FILE = OUT_DIR / "alert-cooldown.json"
+WEBHOOKS_ENV = pathlib.Path(os.getenv("HOMELAB_WEBHOOKS_ENV", "/etc/homelab/nuphos-webhooks.env"))
+COOLDOWN_SECONDS = 1800  # 30 min por tipo de anomalia para no spamear ni quemar cuota
 
 
 def run_cmd(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
@@ -220,7 +225,155 @@ def read_security_summary() -> dict[str, Any]:
                 "ultima_salida": kv.get("ExecMainExitTimestamp", ""),
             }
     summary["servicios_systemd"] = servicios
+
+    # Integrar resumenes ya generados por Wazuh y Suricata (sin credenciales)
+    for key, ruta in (
+        ("wazuh", pathlib.Path("/var/lib/homelab-wazuh/resultado.json")),
+        ("suricata", pathlib.Path("/var/lib/homelab-suricata/resultado.json")),
+    ):
+        if ruta.exists():
+            try:
+                summary[key] = json.loads(ruta.read_text(encoding="utf-8"))
+            except Exception:
+                summary[key] = {"disponible": False}
     return summary
+
+
+def load_webhooks() -> dict[str, str]:
+    hooks: dict[str, str] = {}
+    if not WEBHOOKS_ENV.exists():
+        return hooks
+    try:
+        for line in WEBHOOKS_ENV.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            hooks[k.strip()] = v.strip().strip('"').strip("'")
+    except Exception:
+        return {}
+    return hooks
+
+
+def detect_anomalies(payload: dict[str, Any]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    sec_alerts: list[dict[str, str]] = []
+    perf_alerts: list[dict[str, str]] = []
+
+    mem = payload.get("memoria") or {}
+    if mem.get("ram_disponible_mib") and mem["ram_disponible_mib"] < 1500:
+        perf_alerts.append(
+            {
+                "id": "ram_baja",
+                "detalle": f"RAM disponible baja: {mem['ram_disponible_mib']} MiB",
+            }
+        )
+
+    for d in payload.get("discos") or []:
+        if d.get("pct", 0) >= 88.0:
+            perf_alerts.append(
+                {
+                    "id": f"disco_{d['punto']}",
+                    "detalle": f"Disco {d['punto']} al {d['pct']}% ({d['libre_gb']} GB libres)",
+                }
+            )
+
+    for t in payload.get("temperaturas") or []:
+        if t.get("celsius", 0) >= 85.0:
+            perf_alerts.append(
+                {
+                    "id": f"temp_{t['sensor']}",
+                    "detalle": f"Temperatura alta en {t['sensor']}: {t['celsius']} C",
+                }
+            )
+
+    gpu = payload.get("gpu") or {}
+    if gpu.get("temp_c") and gpu["temp_c"] >= 85:
+        perf_alerts.append(
+            {"id": "temp_gpu", "detalle": f"GPU a {gpu['temp_c']} C"}
+        )
+
+    dk = payload.get("docker") or {}
+    if dk.get("unhealthy", 0) > 0:
+        bad = [
+            c["nombre"]
+            for c in dk.get("contenedores", [])
+            if "unhealthy" in (c.get("detalle") or "").lower()
+        ]
+        perf_alerts.append(
+            {"id": "docker_unhealthy", "detalle": f"Contenedores unhealthy: {', '.join(bad)}"}
+        )
+
+    seg = payload.get("seguridad_y_tareas") or {}
+    wazuh = seg.get("wazuh") or {}
+    graves_w = wazuh.get("graves_nuevas") or wazuh.get("graves") or []
+    if isinstance(graves_w, list) and len(graves_w) > 0:
+        sec_alerts.append(
+            {"id": "wazuh_graves", "detalle": f"Wazuh reporta {len(graves_w)} alerta(s) grave(s)"}
+        )
+
+    suri = seg.get("suricata") or {}
+    graves_s = suri.get("graves_nuevas") or []
+    if isinstance(graves_s, list) and len(graves_s) > 0:
+        sec_alerts.append(
+            {"id": "suricata_graves", "detalle": f"Suricata reporta {len(graves_s)} alerta(s) gravedad 1"}
+        )
+
+    f2b = seg.get("fail2ban_sshd") or {}
+    if f2b.get("activos", 0) >= 3:
+        sec_alerts.append(
+            {"id": "fail2ban_pico", "detalle": f"Fail2ban SSH activos: {f2b['activos']}"}
+        )
+
+    return sec_alerts, perf_alerts
+
+
+def dispatch_webhooks(sec_alerts: list[dict[str, str]], perf_alerts: list[dict[str, str]]) -> None:
+    hooks = load_webhooks()
+    if not hooks:
+        return
+
+    now = int(time.time())
+    try:
+        cooldowns = json.loads(COOLDOWN_FILE.read_text(encoding="utf-8")) if COOLDOWN_FILE.exists() else {}
+    except Exception:
+        cooldowns = {}
+
+    def send_group(hook_key: str, alerts: list[dict[str, str]], dominio: str) -> None:
+        url = hooks.get(hook_key, "")
+        if not url or not alerts:
+            return
+        fresh = [a for a in alerts if now - int(cooldowns.get(a["id"], 0)) >= COOLDOWN_SECONDS]
+        if not fresh:
+            return
+        body = json.dumps(
+            {
+                "origen": "homelab-estado-snapshot",
+                "dominio": dominio,
+                "alertas": fresh,
+                "snapshot": "/homelab-estado/snapshot.json",
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8):
+                for a in fresh:
+                    cooldowns[a["id"]] = now
+        except Exception:
+            pass
+
+    send_group("WEBHOOK_AEGIS", sec_alerts, "seguridad")
+    send_group("WEBHOOK_PULSE", perf_alerts, "rendimiento")
+
+    try:
+        COOLDOWN_FILE.write_text(json.dumps(cooldowns, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
 
 
 def main() -> None:
@@ -250,11 +403,19 @@ def main() -> None:
         "seguridad_y_tareas": read_security_summary(),
     }
 
+    sec_alerts, perf_alerts = detect_anomalies(payload)
+    payload["anomalias_activas"] = {
+        "seguridad": sec_alerts,
+        "rendimiento": perf_alerts,
+    }
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     tmp_file = OUT_DIR / "snapshot.json.tmp"
     tmp_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.chmod(tmp_file, 0o644)
     os.replace(tmp_file, OUT_FILE)
+
+    dispatch_webhooks(sec_alerts, perf_alerts)
 
 
 if __name__ == "__main__":
