@@ -40,8 +40,11 @@ Diseño de referencia del equipo de agentes sobre [Nuphos](https://github.com/nu
 3. **Capa 2 — Orquestador principal (Antigravity `Neon Medium`):** asignado a `Sophia` bajo demanda del dueño para dirigir y desplegar especialistas.
 4. **Capa 3 — Escalado local al PC principal vía WoL (L3):** disponible solo para `Sophia`, `Aegis` y `Kino` previa aprobación del dueño para tareas largas de alto volumen de tokens o análisis de ciberseguridad local sobre Tintero (`:8085` vía Tailscale).
 
-## 5. Disparadores (Triggers)
+## 5. Disparadores (Triggers) y alertas en tiempo real
 
-- `Pulse`: diario a las 09:00 (`Europe/Madrid`, modelo Free) para aviso breve solo si hay anomalía.
-- `Aegis`: semanal los domingos a las 20:00 (`Europe/Madrid`) para repaso de pendientes de seguridad.
-- Resto de bots: sin disparadores automáticos (solo bajo demanda).
+- **Telemetría solo lectura (`/homelab-estado:ro`):** `stacks/nuphos/estado/generar-snapshot.py` (timer `systemd` cada 5 min, 0 tokens) vuelca CPU, RAM, swap, discos, temperaturas, GPU, Docker, Fail2ban, Wazuh (`/var/lib/homelab-wazuh/resultado.json`) y Suricata (`/var/lib/homelab-suricata/resultado.json`).
+- **Alertas súbitas (flujo lineal de 2 turnos, cooldown 30 min):** solo ante una anomalía real (Wazuh grave, Suricata gravedad 1, pico Fail2ban, contenedor `unhealthy`, RAM < 1,5 GiB, disco >= 88 % o temp >= 85 C) se dispara el webhook en `/etc/homelab/nuphos-webhooks.env` (`chmod 600`) siguiendo `Webhook -> Pulse/Aegis (diagnostica y propone) -> Sophia (valida riesgos/rollback y abre tarjeta al dueño) -> FIN`.
+- **Informes programados:**
+  - `Pulse`: diario a las 09:00 (`Europe/Madrid`) comparando `/homelab-estado/snapshot.json` con `/cerebro-rw/pulse.md`.
+  - `Aegis`: semanal los domingos a las 20:00 (`Europe/Madrid`) revisando `/homelab-estado/snapshot.json` y `/cerebro/wiki/hot.md`.
+  - Resto de bots: sin disparadores automáticos (solo bajo demanda).

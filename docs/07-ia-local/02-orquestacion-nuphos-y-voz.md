@@ -114,6 +114,29 @@ flowchart LR
 - `Voidreaper2026/qwen3-4b-cybersec-GGUF` (entrenado en NVD, ExploitDB, MITRE ATT&CK y herramientas de Kali).
 - `ferhatcil/Cybersecurity-LLM-Qwen2.5-3B-GGUF` (~2,0 GB VRAM, orientado a vulnerabilidades y JSON estructurado).
 
+### 2.4 Flujo lineal de alertas en tiempo real (0 tokens en reposo)
+
+```mermaid
+flowchart LR
+    HOST["Host Debian (timer 5 min · 0 tokens)<br/>CPU/RAM/GPU/Docker + Wazuh + Suricata + Fail2ban"]
+    SNAP["generar-snapshot.py<br/>/var/lib/homelab-estado/snapshot.json (:ro)<br/>Detector determinista + cooldown 30 min"]
+    OK["Sin anomalias<br/>(FIN · 0 tokens)"]
+    SPEC["Alerta real -> Webhook Nuphos<br/>Pulse (rendimiento) o Aegis (seguridad)<br/>1 turno: diagnostico + propuesta"]
+    SOPHIA["Sophia (Coordinadora · L2)<br/>1 turno: valida riesgos + rollback<br/>Tarjeta en Bandeja de entrada"]
+    DUENO["Dueno (<USUARIO_ADMIN> · L4)<br/>Aprueba, descarta o ejecuta"]
+
+    HOST --> SNAP
+    SNAP -->|"Todo normal"| OK
+    SNAP -->|"Anomalia nueva"| SPEC
+    SPEC -->|"Handoff lineal (sin replica)"| SOPHIA
+    SOPHIA -->|"FIN del hilo"| DUENO
+```
+
+**Tres frenos verificados contra bucles y acciones autónomas:**
+1. **Blindaje de sistema (duro):** `nuphos-runtime` corre como `uid=1000(node)`, sin `sudo`, sin `docker.sock`, sin SSH al host, aislado de la red `data` y con `/cerebro`, `/homelab-repo` y `/homelab-estado` en `:ro`. Ningún bot puede ejecutar cambios destructivos por su cuenta.
+2. **Cooldown y tope de cuota (duros):** `generar-snapshot.py` aplica cooldown de 30 min por tipo de alerta (`alert-cooldown.json`) y la suscripción OpenCode Go tiene límite fijo sin recarga automática.
+3. **Flujo estrictamente lineal (2 turnos exactos):** `Webhook -> Especialista (diagnostica y propone) -> Sophia (planifica y abre tarjeta al dueño) -> FIN`. Sin réplicas circulares entre bots.
+
 ---
 
 ## 3. Escala de privilegios (L0 a L4) y reglas de seguridad
