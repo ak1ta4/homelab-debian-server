@@ -187,6 +187,7 @@ services:
       - /srv/datos/archivos/cerebro:/cerebro:ro
       - /srv/datos/archivos/cerebro/agentes:/cerebro-rw:rw
       - /opt/homelab:/homelab-repo:ro
+      - /var/lib/homelab-estado:/homelab-estado:ro
     mem_limit: 2048m
     restart: unless-stopped
 

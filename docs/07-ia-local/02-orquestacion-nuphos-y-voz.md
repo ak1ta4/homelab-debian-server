@@ -8,7 +8,7 @@ Esta guía documenta la arquitectura real desplegada y verificada en el homelab:
 
 - **Workspace multi-agente 100 % self-hosted:** [Nuphos](https://github.com/nuphos/nuphos) (Apache-2.0) en `https://nuphos.<DOMINIO>`, auditado directamente en código fuente para verificar ausencia de telemetría obligatoria y cero dependencia de servidores de terceros.
 - **Cinco especialistas con jerarquía y límites duros:** `Sophia` (Coordinadora), `Aegis` (Cyber), `Pulse` (Rendimiento), `Kino` (Multimedia) y `Forge` (Dev).
-- **Memoria compartida y autosuficiente en Obsidian:** lectura de `/cerebro` (`:ro`) y `/homelab-repo` (`:ro`), más escritura *append-only* en una única carpeta aislada `/cerebro-rw` (`:rw`) sincronizada por Syncthing/LiveSync y respaldada en las copias 3-2-1.
+- **Memoria compartida y autosuficiente en Obsidian:** lectura de `/cerebro` (`:ro`), `/homelab-repo` (`:ro`) y `/homelab-estado/snapshot.json` (`:ro`, generado cada 5 min por `systemd` con CPU/RAM/GPU/discos/Docker/Fail2ban/tareas sin exponer `docker.sock`), más escritura *append-only* en una única carpeta aislada `/cerebro-rw` (`:rw`) sincronizada por Syncthing/LiveSync y respaldada en las copias 3-2-1.
 - **Motor compartido de voz local (`stacks/voz-local`):** `faster-whisper` en la RTX 3050 + `piper-tts` en CPU (API compatible OpenAI en `127.0.0.1:8120`) con puente de canal de voz de Discord (`!entrar` / `!salir`) y base para el asistente de voz del hogar.
 
 ---

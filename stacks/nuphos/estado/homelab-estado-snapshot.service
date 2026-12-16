@@ -1,0 +1,10 @@
+[Unit]
+Description=Homelab: generar snapshot JSON de solo lectura para agentes (Nuphos)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-estado-snapshot
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
