@@ -8,14 +8,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --system --create-home --home-dir /app --shell /usr/sbin/nologin vozbot
+RUN groupadd --system --gid 10001 vozbot \
+    && useradd --system --uid 10001 --gid vozbot --no-create-home --home-dir /tmp --shell /usr/sbin/nologin vozbot
 
+ENV NODE_ENV=production
 WORKDIR /app
-COPY package.json ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
 COPY bot.mjs ./
-RUN chown -R vozbot:vozbot /app
+RUN chown -R 10001:10001 /app
 
-USER vozbot
+USER 10001:10001
 CMD ["node", "bot.mjs"]

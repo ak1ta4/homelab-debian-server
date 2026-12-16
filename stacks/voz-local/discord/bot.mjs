@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import {
   AudioPlayerStatus,
@@ -14,33 +15,52 @@ import {
 import { Client, GatewayIntentBits } from "discord.js";
 import prism from "prism-media";
 
-const DISCORD_TOKEN = (process.env.DISCORD_BOT_TOKEN || "").trim();
+function readSecret(fileVar, envVar) {
+  const ruta = (process.env[fileVar] || "").trim();
+  if (ruta) {
+    try {
+      return readFileSync(ruta, "utf-8").trim();
+    } catch (err) {
+      console.error(`[voz-discord] No se puede leer ${ruta}: ${err.message}`);
+      return "";
+    }
+  }
+  return (process.env[envVar] || "").trim();
+}
+
+const DISCORD_TOKEN = readSecret("DISCORD_BOT_TOKEN_FILE", "DISCORD_BOT_TOKEN");
 const ALLOWED_USERS = new Set(
-  (process.env.DISCORD_ALLOWED_USER_IDS || "")
+  readSecret("DISCORD_ALLOWED_USER_IDS_FILE", "DISCORD_ALLOWED_USER_IDS")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
 );
 const VOZ_API_URL = (process.env.VOZ_API_URL || "http://voz-api:8120").replace(/\/+$/, "");
+const VOZ_API_TOKEN = readSecret("VOZ_API_TOKEN_FILE", "VOZ_API_TOKEN");
 const LLM_API_URL = (
-  process.env.LLM_API_URL || "http://host.docker.internal:11434/v1/chat/completions"
+  process.env.LLM_API_URL || "http://ia-local:11434/v1/chat/completions"
 ).trim();
-const LLM_API_KEY = (process.env.LLM_API_KEY || "").trim();
+const LLM_API_KEY = readSecret("LLM_API_KEY_FILE", "LLM_API_KEY");
 const LLM_MODEL = (process.env.LLM_MODEL || "qwen2.5:3b").trim();
 const SYSTEM_PROMPT = (
   process.env.VOZ_SYSTEM_PROMPT ||
   "Eres Jarvis, asistente de voz del homelab. Responde en español, de forma natural, directa y breve (1 a 3 frases) porque tu respuesta se lee en voz alta."
 ).trim();
 
+if (!VOZ_API_TOKEN) {
+  console.error("[voz-discord] Falta VOZ_API_TOKEN_FILE/VOZ_API_TOKEN: no arranco sin token de voz-api.");
+  process.exit(1);
+}
+
 if (!DISCORD_TOKEN) {
-  console.log("[voz-discord] DISCORD_BOT_TOKEN vacio. Bot en espera hasta configurar .env.");
+  console.log("[voz-discord] DISCORD_BOT_TOKEN vacio. Bot en espera hasta configurar secrets/discord_bot_token.");
   setInterval(() => {}, 3600_000);
 } else {
   startBot();
 }
 
 function isAllowed(userId) {
-  if (ALLOWED_USERS.size === 0) return true;
+  if (ALLOWED_USERS.size === 0) return false;
   return ALLOWED_USERS.has(userId);
 }
 
@@ -80,6 +100,7 @@ async function transcribeWav(wavBuffer) {
   form.append("language", "es");
   const res = await fetch(`${VOZ_API_URL}/v1/audio/transcriptions`, {
     method: "POST",
+    headers: { Authorization: `Bearer ${VOZ_API_TOKEN}` },
     body: form,
   });
   if (!res.ok) throw new Error(`STT HTTP ${res.status}`);
@@ -117,7 +138,10 @@ async function askLlm(history, userText) {
 async function synthesizeSpeech(text) {
   const res = await fetch(`${VOZ_API_URL}/v1/audio/speech`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${VOZ_API_TOKEN}`,
+    },
     body: JSON.stringify({ input: text }),
   });
   if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
@@ -140,6 +164,9 @@ function startBot() {
 
   client.once("ready", () => {
     console.log(`[voz-discord] Conectado como ${client.user.tag}`);
+    if (ALLOWED_USERS.size === 0) {
+      console.warn("[voz-discord] DISCORD_ALLOWED_USER_IDS vacio: se rechazara a todos los usuarios.");
+    }
   });
 
   client.on("messageCreate", async (msg) => {

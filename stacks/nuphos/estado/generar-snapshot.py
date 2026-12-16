@@ -13,6 +13,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import time
 import urllib.request
 from typing import Any
@@ -20,6 +21,8 @@ from typing import Any
 OUT_DIR = pathlib.Path(os.getenv("HOMELAB_ESTADO_DIR", "/var/lib/homelab-estado"))
 OUT_FILE = OUT_DIR / "snapshot.json"
 COOLDOWN_FILE = OUT_DIR / "alert-cooldown.json"
+STATE_FILE = OUT_DIR / "alert-state.json"
+SURICATA_VENTANA = pathlib.Path("/var/lib/homelab-suricata/ventana.json")
 WEBHOOKS_ENV = pathlib.Path(os.getenv("HOMELAB_WEBHOOKS_ENV", "/etc/homelab/nuphos-webhooks.env"))
 COOLDOWN_SECONDS = 1800  # 30 min por tipo de anomalia para no spamear ni quemar cuota
 
@@ -255,9 +258,20 @@ def load_webhooks() -> dict[str, str]:
     return hooks
 
 
-def detect_anomalies(payload: dict[str, Any]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def load_state() -> dict[str, Any]:
+    try:
+        data = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def detect_anomalies(
+    payload: dict[str, Any], state: dict[str, Any], first_run: bool
+) -> tuple[list[dict[str, str]], list[dict[str, str]], dict[str, tuple[str, float]]]:
     sec_alerts: list[dict[str, str]] = []
     perf_alerts: list[dict[str, str]] = []
+    marcas: dict[str, tuple[str, float]] = {}
 
     mem = payload.get("memoria") or {}
     if mem.get("ram_disponible_mib") and mem["ram_disponible_mib"] < 1500:
@@ -304,19 +318,70 @@ def detect_anomalies(payload: dict[str, Any]) -> tuple[list[dict[str, str]], lis
         )
 
     seg = payload.get("seguridad_y_tareas") or {}
-    wazuh = seg.get("wazuh") or {}
-    graves_w = wazuh.get("graves_nuevas") or wazuh.get("graves") or []
-    if isinstance(graves_w, list) and len(graves_w) > 0:
-        sec_alerts.append(
-            {"id": "wazuh_graves", "detalle": f"Wazuh reporta {len(graves_w)} alerta(s) grave(s)"}
-        )
 
+    # Wazuh: solo alertas graves NUEVAS (n_graves_nuevas) o una tanda reciente
+    # que aun no se haya procesado. No usar la lista historica "graves" de 24 h,
+    # que reenviaria la misma alerta vieja cada 30 min y quemaria cuota.
+    wazuh = seg.get("wazuh") or {}
+    try:
+        n_wazuh = int(wazuh.get("n_graves_nuevas") or 0)
+    except (TypeError, ValueError):
+        n_wazuh = 0
+    max_tanda = 0.0
+    for tanda in wazuh.get("tandas_graves") or []:
+        try:
+            max_tanda = max(max_tanda, float(tanda.get("hora", 0)))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    wazuh_visto = float(state.get("wazuh_tanda_vista", 0) or 0)
+    if first_run and max_tanda > wazuh_visto:
+        state["wazuh_tanda_vista"] = max_tanda
+        wazuh_visto = max_tanda
+    if n_wazuh > 0 or max_tanda > wazuh_visto:
+        detalle = (
+            f"Wazuh reporta {n_wazuh} alerta(s) grave(s) nueva(s)"
+            if n_wazuh > 0
+            else "Wazuh registra una tanda reciente de alertas graves"
+        )
+        sec_alerts.append({"id": "wazuh_graves", "detalle": detalle})
+        if max_tanda > wazuh_visto:
+            marcas["wazuh_graves"] = ("wazuh_tanda_vista", max_tanda)
+
+    # Suricata: graves nuevas de esta pasada o cualquier gravedad 1 de la
+    # ventana de 24 h posterior a la ultima ya procesada (evita perderla si
+    # el resumen y el snapshot se cruzan de orden).
     suri = seg.get("suricata") or {}
     graves_s = suri.get("graves_nuevas") or []
-    if isinstance(graves_s, list) and len(graves_s) > 0:
+    try:
+        n_suri = int(suri.get("n_graves_nuevas") or 0)
+    except (TypeError, ValueError):
+        n_suri = 0
+    if n_suri == 0 and isinstance(graves_s, list):
+        n_suri = len(graves_s)
+    max_suri = 0.0
+    if SURICATA_VENTANA.exists():
+        try:
+            for item in json.loads(SURICATA_VENTANA.read_text(encoding="utf-8")):
+                try:
+                    if int(item.get("gravedad") or 0) == 1:
+                        max_suri = max(max_suri, float(item.get("t", 0)))
+                except (AttributeError, TypeError, ValueError):
+                    continue
+        except Exception:
+            pass
+    suri_visto = float(state.get("suricata_grave_vista", 0) or 0)
+    if first_run and max_suri > suri_visto:
+        state["suricata_grave_vista"] = max_suri
+        suri_visto = max_suri
+    if n_suri > 0 or max_suri > suri_visto:
         sec_alerts.append(
-            {"id": "suricata_graves", "detalle": f"Suricata reporta {len(graves_s)} alerta(s) gravedad 1"}
+            {
+                "id": "suricata_graves",
+                "detalle": f"Suricata reporta {n_suri or 1} alerta(s) gravedad 1 nueva(s)",
+            }
         )
+        if max_suri > suri_visto:
+            marcas["suricata_graves"] = ("suricata_grave_vista", max_suri)
 
     f2b = seg.get("fail2ban_sshd") or {}
     if f2b.get("activos", 0) >= 3:
@@ -324,13 +389,16 @@ def detect_anomalies(payload: dict[str, Any]) -> tuple[list[dict[str, str]], lis
             {"id": "fail2ban_pico", "detalle": f"Fail2ban SSH activos: {f2b['activos']}"}
         )
 
-    return sec_alerts, perf_alerts
+    return sec_alerts, perf_alerts, marcas
 
 
-def dispatch_webhooks(sec_alerts: list[dict[str, str]], perf_alerts: list[dict[str, str]]) -> None:
+def dispatch_webhooks(
+    sec_alerts: list[dict[str, str]],
+    perf_alerts: list[dict[str, str]],
+    state: dict[str, Any],
+    marcas: dict[str, tuple[str, float]],
+) -> None:
     hooks = load_webhooks()
-    if not hooks:
-        return
 
     now = int(time.time())
     try:
@@ -339,8 +407,17 @@ def dispatch_webhooks(sec_alerts: list[dict[str, str]], perf_alerts: list[dict[s
         cooldowns = {}
 
     def send_group(hook_key: str, alerts: list[dict[str, str]], dominio: str) -> None:
-        url = hooks.get(hook_key, "")
-        if not url or not alerts:
+        if not alerts:
+            return
+        url = hooks.get(f"{hook_key}_URL") or hooks.get(hook_key, "")
+        secret = hooks.get(f"{hook_key}_SECRET", "")
+        if "|" in url:
+            url, sep_secret = url.split("|", 1)
+            secret = secret or sep_secret
+        if not url:
+            return
+        if not secret:
+            print(f"webhook {hook_key}: falta {hook_key}_SECRET, no envío", file=sys.stderr)
             return
         fresh = [a for a in alerts if now - int(cooldowns.get(a["id"], 0)) >= COOLDOWN_SECONDS]
         if not fresh:
@@ -357,21 +434,32 @@ def dispatch_webhooks(sec_alerts: list[dict[str, str]], perf_alerts: list[dict[s
         req = urllib.request.Request(
             url,
             data=body,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "X-Webhook-Secret": secret},
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=8):
-                for a in fresh:
-                    cooldowns[a["id"]] = now
-        except Exception:
-            pass
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                if 200 <= resp.status < 300:
+                    for a in fresh:
+                        cooldowns[a["id"]] = now
+                        marca = marcas.get(a["id"])
+                        if marca:
+                            clave, valor = marca
+                            if valor > float(state.get(clave, 0) or 0):
+                                state[clave] = valor
+        except Exception as exc:
+            print(f"webhook {hook_key}: fallo de envío ({exc})", file=sys.stderr)
 
     send_group("WEBHOOK_AEGIS", sec_alerts, "seguridad")
     send_group("WEBHOOK_PULSE", perf_alerts, "rendimiento")
 
     try:
         COOLDOWN_FILE.write_text(json.dumps(cooldowns, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        STATE_FILE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        os.chmod(STATE_FILE, 0o600)
     except Exception:
         pass
 
@@ -403,7 +491,9 @@ def main() -> None:
         "seguridad_y_tareas": read_security_summary(),
     }
 
-    sec_alerts, perf_alerts = detect_anomalies(payload)
+    state = load_state()
+    first_run = not STATE_FILE.exists()
+    sec_alerts, perf_alerts, marcas = detect_anomalies(payload, state, first_run)
     payload["anomalias_activas"] = {
         "seguridad": sec_alerts,
         "rendimiento": perf_alerts,
@@ -415,7 +505,7 @@ def main() -> None:
     os.chmod(tmp_file, 0o644)
     os.replace(tmp_file, OUT_FILE)
 
-    dispatch_webhooks(sec_alerts, perf_alerts)
+    dispatch_webhooks(sec_alerts, perf_alerts, state, marcas)
 
 
 if __name__ == "__main__":

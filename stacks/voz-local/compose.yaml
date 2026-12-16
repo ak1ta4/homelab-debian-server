@@ -1,5 +1,11 @@
 name: homelab-voz-local
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   voz-api:
     build:
@@ -16,15 +22,25 @@ services:
       WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
       WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-es}
       PIPER_VOICE: ${PIPER_VOICE:-es_ES-davefx-medium}
+      VOZ_API_TOKEN_FILE: /run/secrets/voz_api_token
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+    secrets:
+      - voz_api_token
     ports:
       - "127.0.0.1:${VOZ_API_PORT:-8120}:8120/tcp"
     volumes:
       - voz-modelos:/modelos
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=256m
     mem_limit: 1536m
+    pids_limit: 512
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8120/health"]
       interval: 15s
@@ -42,22 +58,50 @@ services:
     depends_on:
       voz-api:
         condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - ia-local
     environment:
       VOZ_API_URL: http://voz-api:8120
-      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-      DISCORD_ALLOWED_USER_IDS: ${DISCORD_ALLOWED_USER_IDS:-}
-      LLM_API_URL: ${LLM_API_URL:-http://host.docker.internal:11434/v1/chat/completions}
-      LLM_API_KEY: ${LLM_API_KEY:-}
+      VOZ_API_TOKEN_FILE: /run/secrets/voz_api_token
+      DISCORD_BOT_TOKEN_FILE: /run/secrets/discord_bot_token
+      DISCORD_ALLOWED_USER_IDS_FILE: /run/secrets/discord_allowed_user_ids
+      LLM_API_URL: ${LLM_API_URL:-http://ia-local:11434/v1/chat/completions}
+      LLM_API_KEY_FILE: /run/secrets/llm_api_key
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
       VOZ_SYSTEM_PROMPT: ${VOZ_SYSTEM_PROMPT:-}
+      HOME: /tmp
+    secrets:
+      - voz_api_token
+      - discord_bot_token
+      - discord_allowed_user_ids
+      - llm_api_key
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=128m
     mem_limit: 256m
+    pids_limit: 256
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    logging: *default-logging
     restart: unless-stopped
+
+networks:
+  ia-local:
+    external: true
+    name: ia-local_default
+
+secrets:
+  voz_api_token:
+    file: ./secrets/voz_api_token
+  discord_bot_token:
+    file: ./secrets/discord_bot_token
+  discord_allowed_user_ids:
+    file: ./secrets/discord_allowed_user_ids
+  llm_api_key:
+    file: ./secrets/llm_api_key
 
 volumes:
   voz-modelos:

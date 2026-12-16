@@ -190,10 +190,18 @@ Aunque el backend lleva `NUPHOS_TELEMETRY_KEY: ''` (verificado en `apps/backend/
 ```
 
 ### 4.3 Motor de voz local y puente de Discord VC (`stacks/voz-local/`)
-Preparado en [`stacks/voz-local/`](../../stacks/voz-local/):
-- `voz-api` (`127.0.0.1:8120`): FastAPI + `faster-whisper` (`small`, `int8`, CDI `nvidia.com/gpu=all`, fallback automático a CPU) + `piper-tts` (`es_ES-davefx-medium`, 0 MB VRAM).
-- `voz-discord`: bot ligero (`discord.js` + `@discordjs/voice`) con comandos `!entrar` / `!salir`, restringido a `DISCORD_ALLOWED_USER_IDS`, conectado a `voz-api` y a Ollama local o OpenCode Go.
-- *Pendiente antes de ponerlo en producción (hallazgos de auditoría de `Forge`):* añadir autenticación Bearer en `voz-api`, eliminar `extra_hosts: host.docker.internal` en `voz-discord`, pasar secretos por archivo con permisos `600`, añadir `read_only: true` + `tmpfs` + `pids_limit` + `logging` y fijar `package-lock.json`.
+Endurecido en [`stacks/voz-local/`](../../stacks/voz-local/) y listo para desplegar:
+- `voz-api` (`127.0.0.1:8120`): FastAPI + `faster-whisper` (`small`, `int8`, CDI `nvidia.com/gpu=all`, fallback automático a CPU) + `piper-tts` (`es_ES-davefx-medium`, 0 MB VRAM). Exige `Authorization: Bearer` en `/v1/audio/*`; solo `/health` queda abierto para el healthcheck.
+- `voz-discord`: bot ligero (`discord.js` + `@discordjs/voice`) con comandos `!entrar` / `!salir`, restringido a `secrets/discord_allowed_user_ids` (si está vacío rechaza a todos) y conectado a `voz-api` y a Ollama por la red externa `ia-local_default` (`http://ia-local:11434/v1/chat/completions`) o a OpenCode Go.
+- **Secretos por archivo `600`** en `secrets/` (UID 10001 de los contenedores): `voz_api_token` (aleatorio, lo crea `instalar.sh`), `discord_bot_token`, `discord_allowed_user_ids` y `llm_api_key`; no se pasan por variables de entorno ni se ven en `docker inspect`.
+- **Contenedores:** sin `extra_hosts`, con `read_only: true` + `tmpfs` en `/tmp`, `cap_drop: ALL`, `no-new-privileges:true`, `pids_limit`, `logging` rotado (10 MB x 3) y `package-lock.json` con `npm ci --omit=dev`.
+- **Despliegue:** `sudo bash stacks/voz-local/instalar.sh` (requiere `stacks/ia-local` levantado para crear `ia-local_default`).
+
+### 4.4 Conectar los webhooks automáticos de Nuphos
+1. En el chat privado de `Aegis`: crear un trigger **webhook** llamado `Alerta seguridad homelab` con `minIntervalSeconds: 1800` y plantilla que le pida leer `/homelab-estado/snapshot.json`, diagnosticar y pasar handoff a `@Sophia`.
+2. En el chat privado de `Pulse`: crear otro trigger **webhook** llamado `Alerta rendimiento homelab` con `minIntervalSeconds: 1800` y la misma mecánica para rendimiento.
+3. En el servidor: `sudo bash stacks/nuphos/estado/configurar-webhooks.sh`. Lee los triggers de Mongo y escribe `/etc/homelab/nuphos-webhooks.env` (`600`) con URL local (`127.0.0.1:3100/webhooks/<id>`) y secreto para `X-Webhook-Secret`, sin imprimirlos.
+4. `generar-snapshot.py` solo dispara ante alertas **nuevas** (tandas graves de Wazuh y gravedad 1 de Suricata posteriores a la última procesada en `alert-state.json`), con cooldown de 30 min por tipo; un fallo de envío no marca la alerta como vista y se reintenta en la siguiente pasada.
 
 ---
 

@@ -633,7 +633,11 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Memoria persistente en Obsidian (`/cerebro-rw:rw`):**
   - Montada `/srv/datos/archivos/cerebro/agentes:/cerebro-rw:rw` (`node:node`) en modo *append-only* (`sophia.md`, `aegis.md`, `pulse.md`, `kino.md`, `forge.md`, `inbox-bots.md`), manteniendo `/cerebro` (`raw/` y `wiki/`) y `/homelab-repo` en solo lectura (`:ro`).
 - **Motor compartido de voz local (`stacks/voz-local/`):**
-  - Creado servicio `voz-api` (`faster-whisper` en RTX 3050 vía CDI + `piper-tts` en CPU en `127.0.0.1:8120`) y puente `voz-discord` (`!entrar` / `!salir`). Pendiente aplicar los 3 hallazgos de endurecimiento de `Forge` antes de levantarlo.
+  - Creado servicio `voz-api` (`faster-whisper` en RTX 3050 vía CDI + `piper-tts` en CPU en `127.0.0.1:8120`) y puente `voz-discord` (`!entrar` / `!salir`).
+  - **Endurecido (hallazgos de `Forge` aplicados):** Bearer obligatorio en `/v1/audio/*`, secretos por archivo `600` en `secrets/` (propiedad del UID 10001 de los contenedores), sin `extra_hosts: host.docker.internal` (red externa `ia-local_default` hacia Ollama), `read_only` + `tmpfs`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, `logging` rotado y `package-lock.json` con `npm ci`. Listo para desplegar con `sudo bash stacks/voz-local/instalar.sh`.
+- **Webhooks automáticos de alertas (`stacks/nuphos/estado/`):**
+  - `generar-snapshot.py` autentica los POST con `X-Webhook-Secret`, soporta `WEBHOOK_AEGIS_URL/SECRET` y `WEBHOOK_PULSE_URL/SECRET`, y persiste en `alert-state.json` la última tanda grave de Wazuh / gravedad 1 de Suricata ya procesada para no reenviar alertas históricas cada 30 min.
+  - Añadido `configurar-webhooks.sh` para leer los triggers webhook de `Aegis` y `Pulse` desde Mongo y escribir `/etc/homelab/nuphos-webhooks.env` (`600`) sin mostrar secretos. Pendiente en el servidor: crear los dos triggers en Nuphos y ejecutar el script.
 - **Guía completa:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
 
 ## Ideas (sin decidir)

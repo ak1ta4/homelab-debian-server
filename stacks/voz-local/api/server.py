@@ -1,14 +1,33 @@
-import io
+import hmac
 import os
 import subprocess
 import tempfile
 import urllib.request
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from faster_whisper import WhisperModel
 from pydantic import BaseModel
+
+
+def _leer_token() -> str:
+    ruta = os.getenv("VOZ_API_TOKEN_FILE", "").strip()
+    if ruta:
+        try:
+            contenido = Path(ruta).read_text(encoding="utf-8").strip()
+            if contenido:
+                return contenido
+        except OSError as exc:
+            raise RuntimeError(f"No se puede leer VOZ_API_TOKEN_FILE ({ruta}): {exc}") from exc
+    return os.getenv("VOZ_API_TOKEN", "").strip()
+
+
+VOZ_API_TOKEN = _leer_token()
+if not VOZ_API_TOKEN:
+    raise RuntimeError(
+        "Falta VOZ_API_TOKEN_FILE o VOZ_API_TOKEN: voz-api no arranca sin autenticacion Bearer"
+    )
 
 MODEL_DIR = Path(os.getenv("VOZ_MODEL_DIR", "/modelos"))
 WHISPER_SIZE = os.getenv("WHISPER_MODEL", "small")
@@ -77,6 +96,22 @@ def startup() -> None:
     get_whisper()
 
 
+def verificar_token(authorization: str | None = Header(default=None)) -> None:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Falta token Bearer",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = authorization[len("Bearer ") :].strip()
+    if not hmac.compare_digest(token.encode("utf-8"), VOZ_API_TOKEN.encode("utf-8")):
+        raise HTTPException(
+            status_code=401,
+            detail="Token invalido",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
 @app.get("/health")
 def health() -> dict:
     return {
@@ -87,7 +122,7 @@ def health() -> dict:
     }
 
 
-@app.post("/v1/audio/transcriptions")
+@app.post("/v1/audio/transcriptions", dependencies=[Depends(verificar_token)])
 async def transcribe(
     file: UploadFile = File(...),
     language: str = Form(default=WHISPER_LANG),
@@ -117,7 +152,7 @@ class SpeechRequest(BaseModel):
     model: str | None = None
 
 
-@app.post("/v1/audio/speech")
+@app.post("/v1/audio/speech", dependencies=[Depends(verificar_token)])
 def synthesize(req: SpeechRequest) -> Response:
     text = req.input.strip()
     if not text:
