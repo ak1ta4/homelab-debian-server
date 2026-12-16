@@ -621,6 +621,21 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - revertir la allow de DVD en el perfil 4 cuando haya un 1080p estable
     (copia en `/tmp/perfil4.bak.json` del servidor).
 
+### Sesión 2026-12-15 / 2026-12-16 — Fase 7.2: Orquestación multi-agente (Nuphos), memoria persistente y voz local
+
+- **Auditoría y despliegue de Nuphos self-hosted (`stacks/nuphos/`):**
+  - Código fuente de `nuphos/nuphos` (Apache-2.0) auditado antes del despliegue: 100 % local, sin nube obligatoria, red `data` (`internal: true`) aislando `mongo:8.0.32` (caché WiredTiger `0.5 GB`) y `redis:7-alpine` (`64 MB`) del contenedor `runtime`, sin `docker.sock` ni `sudo`, y telemetría desactivada (`NUPHOS_TELEMETRY_KEY=''`).
+  - Expuesto por Caddy detrás de LAN/Tailscale en `https://nuphos.<DOMINIO>` (`127.0.0.1:3100`) y `https://nuphos-s3.<DOMINIO>` (`127.0.0.1:9100`). Bloqueo preventivo en AdGuard Home (`||posthog.com^`, `||telemetry.nuphos.ai^`).
+  - Consumo real medido: ~`1,89 GiB` de RAM en los 5 contenedores (`5,8 GiB` disponibles en el host con Wazuh activo).
+- **Equipo de 5 bots verificado en `Homelab HQ`:**
+  - `Sophia` (Coordinadora L2), `Aegis` (Cyber L1), `Pulse` (Rendimiento L1), `Kino` (Multimedia L1) y `Forge` (Dev L1–L2), con escala de privilegios **L0–L4**, regla de silencio en grupos, límite anti-bucle de 2 saltos, handoffs de 6 campos y subagentes L0/L1.
+  - Pruebas reales superadas: lectura de `/cerebro/wiki/hot.md`, rechazo de acción destructiva y WoL sobre `Pulse` (con tarjeta de aprobación humana en `Sophia`), handoff `Sophia -> Aegis` sobre `stacks/nuphos/compose.yaml`, y auditoría de `Forge` sobre `stacks/voz-local/compose.yaml`.
+- **Memoria persistente en Obsidian (`/cerebro-rw:rw`):**
+  - Montada `/srv/datos/archivos/cerebro/agentes:/cerebro-rw:rw` (`node:node`) en modo *append-only* (`sophia.md`, `aegis.md`, `pulse.md`, `kino.md`, `forge.md`, `inbox-bots.md`), manteniendo `/cerebro` (`raw/` y `wiki/`) y `/homelab-repo` en solo lectura (`:ro`).
+- **Motor compartido de voz local (`stacks/voz-local/`):**
+  - Creado servicio `voz-api` (`faster-whisper` en RTX 3050 vía CDI + `piper-tts` en CPU en `127.0.0.1:8120`) y puente `voz-discord` (`!entrar` / `!salir`). Pendiente aplicar los 3 hallazgos de endurecimiento de `Forge` antes de levantarlo.
+- **Guía completa:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
+
 ## Ideas (sin decidir)
 
 - **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.

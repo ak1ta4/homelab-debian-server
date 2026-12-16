@@ -58,7 +58,17 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
 | Integridad y detección | AIDE cada día, ClamAV, Suricata (solo IDS) y Wazuh |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
-| IA | Antigravity CLI y Claude Code con un usuario propio, reglas comunes en [`AGENTS.md`](AGENTS.md) y cada orden aprobada por una persona. Antigravity con `sudo` hasta que el dueño lo quite ([ADR 0028](docs/decisiones/0028-sudo-para-antigravity.md)) |
+| IA y orquestación | **Nuphos self-hosted** (`https://nuphos.<DOMINIO>`, red `data` interna aislada del runtime) con 5 bots jerárquicos (`Sophia`, `Aegis`, `Pulse`, `Kino`, `Forge`), memoria persistente *append-only* en Obsidian (`/cerebro-rw`), Ollama local en RTX 3050 (CDI, [ADR 0029](docs/decisiones/0029-nvidia-solo-para-computo.md)) y agentes con [ADR 0002](docs/decisiones/0002-permisos-del-agente-de-ia.md) sin `sudo` |
+| Voz local (Jarvis) | `stacks/voz-local`: `faster-whisper` en RTX 3050 + `piper-tts` en CPU (`127.0.0.1:8120`, API OpenAI-compatible) y puente de canal de voz para Discord |
+
+## Orquestación de IA y Voz Local (Fase 7)
+
+El homelab integra una arquitectura de agentes **100 % privada y self-hosted** con separación estricta de privilegios (**L0 a L4**), sin `docker.sock` ni `sudo`, y con cuatro capas de cómputo:
+
+- **Workspace multi-agente ([`stacks/nuphos/`](stacks/nuphos/)):** 5 bots con un único dueño por dominio (`Sophia` coordina, `Aegis` audita seguridad, `Pulse` vigila rendimiento, `Kino` gestiona multimedia/cuarentena y `Forge` desarrolla/investiga), comunicándose con handoffs estructurados de 6 campos y subagentes efímeros de solo lectura (`L_subagente <= L_padre`).
+- **Memoria persistente en Obsidian:** `/cerebro` y `/homelab-repo` montados en solo lectura (`:ro`) + `/cerebro-rw` (`:rw`, *append-only*) sincronizado en tiempo real con el PC y respaldado en las copias 3-2-1.
+- **Voz local compartida ([`stacks/voz-local/`](stacks/voz-local/)):** oído (`faster-whisper small int8` en RTX 3050) y voz (`piper-tts` en español en CPU) para Discord VC y el plan de asistente de voz doméstico.
+- **Guía completa con diagramas y verificación:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md).
 
 ## Cómo leerlo
 
@@ -72,7 +82,8 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
    - [Fase 4: DNS con bloqueo de anuncios](docs/04-dns.md)
    - [Fase 5: servicios](docs/05-servicios/README.md) (en curso)
    - [Fase 6: copias de seguridad](docs/06-copias/README.md) (en curso)
-   - Las siguientes fases, `docs/07-…` y `docs/08-…`, a medida que se hagan.
+   - [Fase 7: IA local, orquestación multi-agente y voz](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md) (en curso — [motor local](docs/07-ia-local/01-motor-local.md) y [orquestación Nuphos + voz](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md))
+   - Las siguientes fases (`docs/08-…`) a medida que se hagan.
 4. [`docs/decisiones/`](docs/decisiones/README.md): un ADR por decisión, con las alternativas descartadas.
 5. [`docs/guia-securizacion.md`](docs/guia-securizacion.md): qué se aplicó, adaptó o descartó de la guía de referencia.
 6. [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md) y [`docs/entrevista.md`](docs/entrevista.md).
