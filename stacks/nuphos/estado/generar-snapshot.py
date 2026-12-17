@@ -24,6 +24,7 @@ COOLDOWN_FILE = OUT_DIR / "alert-cooldown.json"
 STATE_FILE = OUT_DIR / "alert-state.json"
 SURICATA_VENTANA = pathlib.Path("/var/lib/homelab-suricata/ventana.json")
 WEBHOOKS_ENV = pathlib.Path(os.getenv("HOMELAB_WEBHOOKS_ENV", "/etc/homelab/nuphos-webhooks.env"))
+AVISOS_DIR = pathlib.Path(os.getenv("HOMELAB_AVISOS_DIR", "/etc/homelab/avisos"))
 COOLDOWN_SECONDS = 1800  # 30 min por tipo de anomalia para no spamear ni quemar cuota
 
 
@@ -392,66 +393,124 @@ def detect_anomalies(
     return sec_alerts, perf_alerts, marcas
 
 
+def _leer_texto(ruta: pathlib.Path) -> str:
+    try:
+        return ruta.read_text(encoding="utf-8").strip()
+    except Exception:
+        return ""
+
+
+def _leer_conf_avisos() -> dict[str, str]:
+    conf: dict[str, str] = {}
+    ruta = AVISOS_DIR / "avisos.conf"
+    if not ruta.exists():
+        return conf
+    try:
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            linea = linea.strip()
+            if not linea or linea.startswith("#") or "=" not in linea:
+                continue
+            k, v = linea.split("=", 1)
+            conf[k.strip()] = v.strip()
+    except Exception:
+        return {}
+    return conf
+
+
+def notificar_local(alerts: list[dict[str, str]], dominio: str) -> bool:
+    """Manda las anomalias a los canales locales de stacks/avisos (Telegram/Discord)."""
+    if not alerts:
+        return True
+    conf = _leer_conf_avisos()
+    if not conf:
+        print("avisos locales: falta /etc/homelab/avisos/avisos.conf", file=sys.stderr)
+        return False
+    canales = {c.strip().lower() for c in conf.get("CANALES", "telegram").split(",") if c.strip()}
+    texto = "Homelab: anomalia detectada (" + dominio + ")\n" + "\n".join(
+        f"- {a.get('detalle', a.get('id', '?'))}" for a in alerts
+    )
+    enviado = False
+
+    if "telegram" in canales:
+        token = _leer_texto(AVISOS_DIR / "telegram_token")
+        chat_id = conf.get("CHAT_ID", "")
+        if token and chat_id:
+            datos = json.dumps(
+                {
+                    "chat_id": chat_id,
+                    "text": texto,
+                    "disable_web_page_preview": True,
+                    "disable_notification": os.environ.get("AVISOS_SILENCIO") == "1",
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{token}/sendMessage",
+                data=datos,
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    if 200 <= resp.status < 300:
+                        enviado = True
+            except Exception as exc:
+                print(f"avisos locales: fallo Telegram ({exc})", file=sys.stderr)
+
+    if "discord" in canales:
+        cred = "discord_seguridad" if dominio == "seguridad" else "discord_alertas"
+        url = _leer_texto(AVISOS_DIR / cred)
+        if url:
+            bloques = [texto[i : i + 1900] for i in range(0, len(texto), 1900)] or [texto]
+            ok = True
+            for bloque in bloques:
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps({"content": bloque}, ensure_ascii=False).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "User-Agent": "homelab-avisos"},
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        if not 200 <= resp.status < 300:
+                            ok = False
+                except Exception as exc:
+                    print(f"avisos locales: fallo Discord {cred} ({exc})", file=sys.stderr)
+                    ok = False
+                    break
+            if ok:
+                enviado = True
+
+    return enviado
+
+
 def dispatch_webhooks(
     sec_alerts: list[dict[str, str]],
     perf_alerts: list[dict[str, str]],
     state: dict[str, Any],
     marcas: dict[str, tuple[str, float]],
 ) -> None:
-    hooks = load_webhooks()
-
     now = int(time.time())
     try:
         cooldowns = json.loads(COOLDOWN_FILE.read_text(encoding="utf-8")) if COOLDOWN_FILE.exists() else {}
     except Exception:
         cooldowns = {}
 
-    def send_group(hook_key: str, alerts: list[dict[str, str]], dominio: str) -> None:
+    def send_group(alerts: list[dict[str, str]], dominio: str) -> None:
         if not alerts:
-            return
-        url = hooks.get(f"{hook_key}_URL") or hooks.get(hook_key, "")
-        secret = hooks.get(f"{hook_key}_SECRET", "")
-        if "|" in url:
-            url, sep_secret = url.split("|", 1)
-            secret = secret or sep_secret
-        if not url:
-            return
-        if not secret:
-            print(f"webhook {hook_key}: falta {hook_key}_SECRET, no envío", file=sys.stderr)
             return
         fresh = [a for a in alerts if now - int(cooldowns.get(a["id"], 0)) >= COOLDOWN_SECONDS]
         if not fresh:
             return
-        body = json.dumps(
-            {
-                "origen": "homelab-estado-snapshot",
-                "dominio": dominio,
-                "alertas": fresh,
-                "snapshot": "/homelab-estado/snapshot.json",
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": "application/json", "X-Webhook-Secret": secret},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                if 200 <= resp.status < 300:
-                    for a in fresh:
-                        cooldowns[a["id"]] = now
-                        marca = marcas.get(a["id"])
-                        if marca:
-                            clave, valor = marca
-                            if valor > float(state.get(clave, 0) or 0):
-                                state[clave] = valor
-        except Exception as exc:
-            print(f"webhook {hook_key}: fallo de envío ({exc})", file=sys.stderr)
+        if not notificar_local(fresh, dominio):
+            return
+        for a in fresh:
+            cooldowns[a["id"]] = now
+            marca = marcas.get(a["id"])
+            if marca:
+                clave, valor = marca
+                if valor > float(state.get(clave, 0) or 0):
+                    state[clave] = valor
 
-    send_group("WEBHOOK_AEGIS", sec_alerts, "seguridad")
-    send_group("WEBHOOK_PULSE", perf_alerts, "rendimiento")
+    send_group(sec_alerts, "seguridad")
+    send_group(perf_alerts, "rendimiento")
 
     try:
         COOLDOWN_FILE.write_text(json.dumps(cooldowns, indent=2) + "\n", encoding="utf-8")
