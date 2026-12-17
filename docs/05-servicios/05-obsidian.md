@@ -4,6 +4,8 @@
 >
 > **Estado (2026-12-09):** servidor instalado y probado (13 `BIEN`), publicado en **`https://obsidian.<DOMINIO>`** por Caddy (funciona sin VPN en casa y con Tailscale fuera; Tailscale Serve `:6984` queda como respaldo). **PC e iPhone configurados y sincronizando en tiempo real con LiveSync (2026-12-09).** Falta el iPad cuando se conecte.
 
+![Vista gráfica del vault de Obsidian del homelab](../imagenes/grafo-vault-obsidian.png)
+
 ## 1. Qué vamos a hacer y por qué
 
 **En sencillo:** las notas de Obsidian del PC, el iPhone y el iPad se sincronizan entre sí a través del servidor, al momento y sin pagar Obsidian Sync ni usar iCloud.

@@ -34,7 +34,119 @@ Servidor doméstico privado montado sobre un portátil con Debian 13 y GNOME: si
 
 El repositorio documenta **lo que se hizo de verdad**, paso a paso. Así se puede reconstruir a mano, un principiante puede seguirlo y se entiende el porqué de cada decisión.
 
-![Vista gráfica del vault de Obsidian del homelab](docs/imagenes/grafo-vault-obsidian.png)
+**Arquitectura de red**
+
+```mermaid
+flowchart TB
+    INET(["Internet"])
+    ROUTER["Router HGU<br/>&lt;IP_ROUTER&gt; · DHCP/DNS"]
+    TS["Tailscale tailnet<br/>rango 100.x"]
+
+    subgraph CASA["Casa · LAN &lt;RED_LAN&gt;"]
+        PC["PC Windows<br/>Orca Desktop"]
+        IPAD["iPad / iPhone<br/>Orca Mobile · Caddy HTTPS · SMB"]
+    end
+
+    subgraph SERVER["Servidor homelab · Debian 13 · &lt;IP_SERVIDOR&gt; · Tailscale &lt;IP_TAILSCALE_SERVIDOR&gt;"]
+        UFW["UFW + nftables + Tailscale"]
+        ORCA["Orca Remote Server :6768<br/>orca-server.service · usuario orca"]
+        CADDY["Caddy HTTPS :443<br/>panel · Jellyfin · Immich · etc."]
+        SAMBA["Samba SMB :445<br/>pc (ro) · subidas"]
+        SSH["SSH :22<br/>solo sshusers · clave + TOTP"]
+
+        DOCKER["Docker<br/>Web: panel · Vaultwarden · LiveSync · Homepage<br/>Multimedia: Jellyfin · Seerr · Radarr · Sonarr · Prowlarr · qBittorrent<br/>Fotos: Immich · Seguridad: Wazuh · Suricata · Beszel · Dozzle · ClamAV<br/>Datos/red: Syncthing · AdGuard · Caddy"]
+        NUPHOS["Nuphos (SUSPENDIDO)<br/>5 contenedores parados · datos conservados"]
+
+        SNAP["Snapshot cada 5 min<br/>generar-snapshot.py"]
+        AVISOS["homelab-avisos<br/>Telegram / Discord local"]
+        ESTADO["/var/lib/homelab-estado/snapshot.json"]
+        ORCAPATHS["Accesos de orca<br/>/home/orca/proyectos (git)<br/>Cerebro lectura + raw/t3 escritura<br/>snapshot.json solo lectura"]
+        CEREBRO["Cerebro<br/>/srv/datos/archivos/cerebro<br/>wiki/ · raw/ · agentes/"]
+        DISKS["Discos<br/>NVMe (67 %) · /srv/datos Btrfs (22 %)<br/>cerebro · pc · Videos · immich · snapshots · papelera"]
+    end
+
+    INET --> ROUTER
+    INET --> TS
+    ROUTER --> PC
+    ROUTER --> IPAD
+    TS --> IPAD
+    PC --> UFW
+    IPAD --> UFW
+    UFW --> ORCA
+    UFW --> CADDY
+    UFW --> SAMBA
+    UFW --> SSH
+    CADDY --> DOCKER
+    SNAP --> ESTADO
+    SNAP --> AVISOS
+    ESTADO --> ORCA
+    ORCA --> ORCAPATHS
+    ORCAPATHS --> CEREBRO
+    ORCAPATHS --> DISKS
+    NUPHOS -. "suspendido" .-> DISKS
+
+    classDef net fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef lan fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef srv fill:#fff8e1,stroke:#ef6c00,color:#e65100
+    classDef data fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef alert fill:#fce4ec,stroke:#ad1457,color:#880e4f
+    classDef off fill:#eceff1,stroke:#607d8b,stroke-dasharray:5 5,color:#37474f
+
+    class INET,ROUTER,TS net
+    class PC,IPAD,UFW,CADDY,ORCA,SAMBA,SSH lan
+    class DOCKER,ESTADO srv
+    class DISKS,CEREBRO,ORCAPATHS data
+    class SNAP,AVISOS alert
+    class NUPHOS off
+```
+
+**Flujo de trabajo**
+
+```mermaid
+flowchart TD
+    INICIO{"¿Qué quiero hacer?"}
+
+    INICIO -->|"Tocar código de un repo"| PROY["Elegir host homelab<br/>Proyecto: homelab-debian-server"]
+    PROY --> WT["Crear worktree<br/>desde origin/main<br/>Nueva rama (no main)"]
+    WT --> AGENTE["Elegir agente: OpenCode 2<br/>Abrir como Chat"]
+    AGENTE --> PROMPT["Escribir la tarea en la pestaña del agente"]
+    PROMPT --> LEER["El agente lee:<br/>AGENTS.md del repo<br/>docs/agentes/metodo.md · docs/HOT.md<br/>Cerebro: wiki/hot.md -> index.md"]
+    LEER --> EDITAR["Editar en el worktree<br/>(rama aislada)"]
+    EDITAR --> DIFF["Revisar diff / archivos"]
+    DIFF --> OK{"¿Convence?"}
+    OK -->|"No"| EDITAR
+    OK -->|"Sí"| COMMIT["Commit / push / PR<br/>(git SSH + gh)"]
+    COMMIT --> FIN1["FIN · cerrar o eliminar worktree"]
+
+    INICIO -->|"Preguntar estado o contexto"| BOT["Bot Asistente / Sophia<br/>o @mención en Homelab HQ"]
+    BOT --> CEREBRO["Leer Cerebro<br/>wiki/hot.md -> index.md<br/>páginas necesarias"]
+    CEREBRO --> RESP["Respuesta corta<br/>sin tocar servidor"]
+    RESP --> FIN2["FIN"]
+
+    INICIO -->|"Vigilancia automática"| SNAP["generar-snapshot.py<br/>cada 5 min · 0 tokens"]
+    SNAP --> PRECHECK{"Precheck<br/>¿anomalía NUEVA?"}
+    PRECHECK -->|"No"| SKIP["skipped_precheck<br/>0 tokens"]
+    PRECHECK -->|"Sí"| BOT2["Despierta Pulse o Aegis"]
+    BOT2 --> INFORME["Diagnóstico + propuesta<br/>y nota nueva en raw/t3"]
+    INFORME --> FIN3["FIN"]
+
+    INICIO -->|"Trabajo programado"| AUTO["Automatización Orca<br/>Pulse 09:00 diario<br/>Aegis domingo 20:00"]
+    AUTO --> INFORME
+
+    classDef question fill:#ede7f6,stroke:#5e35b1,color:#311b92
+    classDef code fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef chat fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef auto fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef skip fill:#eceff1,stroke:#607d8b,color:#37474f
+    classDef finish fill:#f5f5f5,stroke:#616161,color:#212121
+
+    class INICIO,OK,PRECHECK question
+    class PROY,WT,AGENTE,PROMPT,LEER,EDITAR,DIFF,COMMIT code
+    class BOT,CEREBRO,RESP chat
+    class SNAP,BOT2,INFORME,AUTO auto
+    class SKIP skip
+    class FIN1,FIN2,FIN3 finish
+```
 
 ## Estado
 
