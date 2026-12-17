@@ -640,6 +640,20 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - Añadido `configurar-webhooks.sh` para leer los triggers webhook de `Aegis` y `Pulse` desde Mongo y escribir `/etc/homelab/nuphos-webhooks.env` (`600`) sin mostrar secretos. Pendiente en el servidor: crear los dos triggers en Nuphos y ejecutar el script.
 - **Guía completa:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
 
+### Sesión 2026-12-17 — Orca Remote Server como cockpit principal
+
+- **Orca Remote Server sustituye a T3 Code como cockpit principal de agentes:**
+  - Servicio systemd en `/opt/orca-server` con el usuario `orca`, sin `sudo` ni `docker.sock`; escucha en el puerto `6768`, y UFW solo permite `<RED_LAN>` y `tailscale0`. El router no reenvía puertos.
+  - Clientes: Orca Desktop en el PC y Orca Mobile en el iPad/iPhone, por LAN (`<IP_SERVIDOR>:6768`) y fuera de casa por Tailscale (`<IP_TAILSCALE_SERVIDOR>:6768`).
+  - Proyectos clonados en `/home/orca/proyectos/` por SSH; tareas de código en worktrees aislados desde `origin/main` con OpenCode 2 en Chat. `gh` en `/home/orca/.local/bin/gh`, con clave SSH de `orca` y remotos SSH para `git push` y PRs.
+  - Cerebro en `/srv/datos/archivos/cerebro`: lectura para `orca` y escritura solo en `raw/t3`.
+  - Guía: [`docs/07-ia-local/03-orca-servidor-y-flujo.md`](07-ia-local/03-orca-servidor-y-flujo.md).
+- **Nuphos suspendido, con datos conservados:** los 5 contenedores parados (`restart=no`) y sus datos y volúmenes intactos. `stacks/voz-local` queda aparcado.
+- **Papelera con vaciado automático:** `/srv/datos/papelera`, con borrado automático a los 14 días.
+- **Alertas locales por Telegram y Discord:** `generar-snapshot.py` cada 5 minutos y `homelab-avisos` envían los avisos sin depender de Nuphos.
+- **4 bots DeepSeek en el grupo `Homelab HQ`:** `Sophia` (coordinadora, Fast), `Aegis` (seguridad), `Pulse` (rendimiento) y `Kino` (multimedia), en `homelab` con DeepSeek V4.1 Flash 1214. No ejecutan cambios en el servidor. En grupo solo responde el mencionado; si el dueño escribe sin mención, solo Sophia.
+- **Automatizaciones con precheck:** `/home/orca/bin/precheck-anomalias.py` se ejecuta cada 5 minutos; sin anomalía nueva no lanza el modelo (`skipped_precheck`, 0 tokens), y si hay una nueva despierta a Pulse o Aegis. Además, informe diario de Pulse a las 09:00 e informe semanal de Aegis los domingos a las 20:00.
+
 ## Ideas (sin decidir)
 
 - **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.
