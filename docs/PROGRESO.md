@@ -627,32 +627,63 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - Código fuente de `nuphos/nuphos` (Apache-2.0) auditado antes del despliegue: 100 % local, sin nube obligatoria, red `data` (`internal: true`) aislando `mongo:8.0.32` (caché WiredTiger `0.5 GB`) y `redis:7-alpine` (`64 MB`) del contenedor `runtime`, sin `docker.sock` ni `sudo`, y telemetría desactivada (`NUPHOS_TELEMETRY_KEY=''`).
   - Expuesto por Caddy detrás de LAN/Tailscale en `https://nuphos.<DOMINIO>` (`127.0.0.1:3100`) y `https://nuphos-s3.<DOMINIO>` (`127.0.0.1:9100`). Bloqueo preventivo en AdGuard Home (`||posthog.com^`, `||telemetry.nuphos.ai^`).
   - Consumo real medido: ~`1,89 GiB` de RAM en los 5 contenedores (`5,8 GiB` disponibles en el host con Wazuh activo).
-- **Equipo de 5 bots verificado en `Homelab HQ`:**
+- **Equipo de 5 bots verificado en `Homelab HQ` (Nuphos, ya suspendido el 2026-12-17):**
   - `Sophia` (Coordinadora L2), `Aegis` (Cyber L1), `Pulse` (Rendimiento L1), `Kino` (Multimedia L1) y `Forge` (Dev L1–L2), con escala de privilegios **L0–L4**, regla de silencio en grupos, límite anti-bucle de 2 saltos, handoffs de 6 campos y subagentes L0/L1.
   - Pruebas reales superadas: lectura de `/cerebro/wiki/hot.md`, rechazo de acción destructiva y WoL sobre `Pulse` (con tarjeta de aprobación humana en `Sophia`), handoff `Sophia -> Aegis` sobre `stacks/nuphos/compose.yaml`, y auditoría de `Forge` sobre `stacks/voz-local/compose.yaml`.
 - **Memoria persistente en Obsidian (`/cerebro-rw:rw`):**
   - Montada `/srv/datos/archivos/cerebro/agentes:/cerebro-rw:rw` (`node:node`) en modo *append-only* (`sophia.md`, `aegis.md`, `pulse.md`, `kino.md`, `forge.md`, `inbox-bots.md`), manteniendo `/cerebro` (`raw/` y `wiki/`) y `/homelab-repo` en solo lectura (`:ro`).
 - **Motor compartido de voz local (`stacks/voz-local/`):**
   - Creado servicio `voz-api` (`faster-whisper` en RTX 3050 vía CDI + `piper-tts` en CPU en `127.0.0.1:8120`) y puente `voz-discord` (`!entrar` / `!salir`).
-  - **Endurecido (hallazgos de `Forge` aplicados):** Bearer obligatorio en `/v1/audio/*`, secretos por archivo `600` en `secrets/` (propiedad del UID 10001 de los contenedores), sin `extra_hosts: host.docker.internal` (red externa `ia-local_default` hacia Ollama), `read_only` + `tmpfs`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, `logging` rotado y `package-lock.json` con `npm ci`. Listo para desplegar con `sudo bash stacks/voz-local/instalar.sh`.
-- **Webhooks automáticos de alertas (`stacks/nuphos/estado/`):**
+  - **Endurecido (hallazgos de `Forge` aplicados):** Bearer obligatorio en `/v1/audio/*`, secretos por archivo `600` en `secrets/` (propiedad del UID 10001 de los contenedores), sin `extra_hosts: host.docker.internal` (red externa `ia-local_default` hacia Ollama), `read_only` + `tmpfs`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, `logging` rotado y `package-lock.json` con `npm ci`. Quedó listo para desplegar; el 2026-12-17 se aparcó sin desplegar (ver sesión siguiente).
+- **Webhooks automáticos de alertas (`stacks/estado/`, entonces en `stacks/nuphos/estado/`):**
   - `generar-snapshot.py` autentica los POST con `X-Webhook-Secret`, soporta `WEBHOOK_AEGIS_URL/SECRET` y `WEBHOOK_PULSE_URL/SECRET`, y persiste en `alert-state.json` la última tanda grave de Wazuh / gravedad 1 de Suricata ya procesada para no reenviar alertas históricas cada 30 min.
-  - Añadido `configurar-webhooks.sh` para leer los triggers webhook de `Aegis` y `Pulse` desde Mongo y escribir `/etc/homelab/nuphos-webhooks.env` (`600`) sin mostrar secretos. Pendiente en el servidor: crear los dos triggers en Nuphos y ejecutar el script.
+  - Añadido `configurar-webhooks.sh` para leer los triggers webhook de `Aegis` y `Pulse` desde Mongo y escribir `/etc/homelab/nuphos-webhooks.env` (`600`) sin mostrar secretos. Pendiente en el servidor: crear los dos triggers en Nuphos y ejecutar el script. Quedó descartado al suspender Nuphos el 2026-12-17.
 - **Guía completa:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
 
-### Sesión 2026-12-17 — Orca Remote Server como cockpit principal
+### Sesión 2026-12-17 — Orca Remote Server, Nuphos suspendido, papelera y snapshot
 
 - **Orca Remote Server sustituye a T3 Code como cockpit principal de agentes:**
   - Servicio systemd en `/opt/orca-server` con el usuario `orca`, sin `sudo` ni `docker.sock`; escucha en el puerto `6768`, y UFW solo permite `<RED_LAN>` y `tailscale0`. El router no reenvía puertos.
   - Clientes: Orca Desktop en el PC y Orca Mobile en el iPad/iPhone, por LAN (`<IP_SERVIDOR>:6768`) y fuera de casa por Tailscale (`<IP_TAILSCALE_SERVIDOR>:6768`).
-  - Proyectos clonados en `/home/orca/proyectos/` por SSH; tareas de código en worktrees aislados desde `origin/main` con OpenCode 2 en Chat. `gh` en `/home/orca/.local/bin/gh`, con clave SSH de `orca` y remotos SSH para `git push` y PRs.
-  - Cerebro en `/srv/datos/archivos/cerebro`: lectura para `orca` y escritura solo en `raw/t3`.
+  - Servidor headless v1.4.312, `ORCA_TERMINAL_MEMORY_MAX=4G`, OpenCode 2 v2.5.1 y `agy` instalados como `orca`; OpenCode autenticado con OpenCode Go. Proyectos clonados en `~/proyectos/` por SSH (`homelab-debian-server`, `homepage-dashboard`, `akit4-portfolio`, `homepage-terminal` y `mado`); tareas de código en worktrees aislados desde `origin/main` con OpenCode 2 en Chat. `gh` 2.108.0 en `~/.local/bin/gh`, con clave SSH de `orca` y remotos SSH para `git push` y PRs; pendiente opcional `gh auth login`.
+  - Cerebro en `/srv/datos/archivos/cerebro`: lectura para `orca` y escritura solo en `raw/t3`, con atajo `~/cerebro`. Reglas globales de OpenCode en `~/.config/opencode/AGENTS.md`.
   - Guía: [`docs/07-ia-local/03-orca-servidor-y-flujo.md`](07-ia-local/03-orca-servidor-y-flujo.md).
-- **Nuphos suspendido, con datos conservados:** los 5 contenedores parados (`restart=no`) y sus datos y volúmenes intactos. `stacks/voz-local` queda aparcado.
-- **Papelera con vaciado automático:** `/srv/datos/papelera`, con borrado automático a los 14 días.
-- **Alertas locales por Telegram y Discord:** `generar-snapshot.py` cada 5 minutos y `homelab-avisos` envían los avisos sin depender de Nuphos.
-- **4 bots DeepSeek en el grupo `Homelab HQ`:** `Sophia` (coordinadora, Fast), `Aegis` (seguridad), `Pulse` (rendimiento) y `Kino` (multimedia), en `homelab` con DeepSeek V4.1 Flash 1214. No ejecutan cambios en el servidor. En grupo solo responde el mencionado; si el dueño escribe sin mención, solo Sophia.
-- **Automatizaciones con precheck:** `/home/orca/bin/precheck-anomalias.py` se ejecuta cada 5 minutos; sin anomalía nueva no lanza el modelo (`skipped_precheck`, 0 tokens), y si hay una nueva despierta a Pulse o Aegis. Además, informe diario de Pulse a las 09:00 e informe semanal de Aegis los domingos a las 20:00.
+- **Bots en Orca y automatizaciones:**
+  - 4 bots DeepSeek en el grupo `Homelab HQ` (host `homelab`, agente `OpenCode 2`): `Sophia` (coordinadora/copiloto, `opencode-go/deepseek-v4.1-flash-fast`), `Aegis` (seguridad), `Pulse` (rendimiento y salud) y `Kino` (multimedia), estos tres con `opencode-go/deepseek-v4.1-flash`. No ejecutan cambios en el servidor; en grupo solo responde el mencionado y, sin mención, solo Sophia. Directrices en Cerebro (`2026-12-17-directrices-bots-orca.md`).
+  - 4 automatizaciones activas con precheck `~/bin/precheck-anomalias.py`: `Pulse: alertas rendimiento` y `Aegis: alertas seguridad` cada 5 min (`*/5 * * * *`), más `Pulse: informe diario` a las 09:00 y `Aegis: informe semanal` los domingos a las 20:00 (Europe/Madrid).
+  - El precheck lee `/var/lib/homelab-estado/snapshot.json`, guarda estado en `~/.local/state/orca-precheck-<modo>.json` y sale con 0 solo si hay anomalías nuevas; con 1 Orca se salta la ejecución. Probado en el servidor: `rendimiento` devuelve 1 sin anomalías y las 2 automatizaciones de alertas ejecutadas dan `skipped_precheck` (~41-45 ms, sin lanzar modelo ni gastar tokens).
+  - Watchdog local determinista de `generar-snapshot.py` con aviso a Discord/Telegram se mantiene; no se despiertan bots si todo está normal.
+- **Nuphos suspendido (sin borrar datos):**
+  - Auditado el servidor en solo lectura: `/` al 67 % (145 GB libres), `/srv/datos` al 22 %; Nuphos ocupaba 5 contenedores (~1,1 GiB reales).
+  - Parados los 5 contenedores de Nuphos con `restart=no`, sin borrar datos ni volúmenes. Verificado en el snapshot de las 02:58 UTC: los 5 contenedores en `exited`.
+  - Se conserva hasta validar los avisos locales y una semana de uso de Orca; conservar notas en `/srv/datos/archivos/cerebro/agentes` y el repo. Los webhooks de Nuphos quedan descartados; no crear triggers ni ejecutar `configurar-webhooks.sh`.
+- **Papelera y limpieza:**
+  - 580 MiB de restos de `/tmp` movidos a `/srv/datos/papelera/20261217-035710/`.
+  - Timer `homelab-vaciar-papelera.timer` activo: diario 04:30, ejecuta `/usr/local/sbin/homelab-vaciar-papelera` y borra la papelera con más de 14 días.
+  - Pendiente revisar `docker system df` y mover más restos si el dueño quiere.
+- **Alertas locales sin Nuphos:**
+  - Commit `84c03ab`: `stacks/estado/generar-snapshot.py` avisa anomalías por Telegram/Discord local leyendo `/etc/homelab/avisos/avisos.conf` y credenciales, con cooldown y estado que solo se actualiza tras envío correcto.
+  - Instalado y verificado en el servidor el 2026-12-17 con `sudo bash stacks/estado/instalar.sh`: snapshot regenerado, `homelab-estado-snapshot.timer` activo y JSON válido. Pendiente confirmar un aviso real con anomalía. Retirar Nuphos cuando los avisos locales y una semana de uso de Orca lo confirmen.
+- **Wazuh y ClamAV en Aegis y Pulse:**
+  - `generar-snapshot.py`: corregida la unidad `homelab-antivirus.service` (antes figuraba `homelab-clamav.service`, inexistente) y añadido `seguridad_y_tareas.antivirus` (ok, modo, hora, archivos, errores, duración, n_infectados/infectados, firmas/firmas_hora y error), sin secretos.
+  - Nuevas anomalías en `anomalias_activas.seguridad`: `wazuh_caido`, `wazuh_agente`, `wazuh_contenedores`, `antivirus_infeccion` (solo detección nueva por `hora`, con marca de estado), `antivirus_error`, `antivirus_firmas` (>3 días) y `antivirus_parado` (>50 h). El precheck de Orca las usa para despertar a Aegis/Pulse sin lanzar modelo si no hay novedad.
+  - `SOUL.md` de Aegis y Pulse actualizados en Orca: revisan obligatoriamente Wazuh (`ok`, contenedores, agentes, graves, `n_graves_nuevas`, `tandas_graves`) y ClamAV (`ok`, modo, hora, archivos, errores, duración, `n_infectados`, firmas); Aegis cruza las detecciones con la regla `clamav` 100202 de Wazuh.
+  - Verificado en local (`py_compile`, `read_security_summary()` con `antivirus` y `homelab-antivirus.service`, pruebas sintéticas de infección/error/firmas/parado y salud de Wazuh) y en el servidor tras instalar el snapshot. Falta probar un turno real de Aegis/Pulse con ClamAV en el snapshot.
+- **Snapshot fuera de Nuphos:**
+  - Movido `stacks/nuphos/estado/` a `stacks/estado/` (`generar-snapshot.py`, unidades systemd e `instalar.sh`); `configurar-webhooks.sh` queda obsoleto en `stacks/nuphos/`.
+  - La unidad `homelab-estado-snapshot.service` pasa a describirse como «para agentes (Orca)» y `generar-snapshot.py` elimina `WEBHOOKS_ENV`/`load_webhooks()` de Nuphos. El servicio instalado no cambia de nombre ni de ruta.
+- **Voz local aparcada para futuro lejano:**
+  - `stacks/voz-local` (`voz-api` + `voz-discord`) queda aparcado como proyecto aparte e independiente de Orca y Nuphos; no se toca nada de Orca/Nuphos para esto.
+  - Estado al aparcar: build arreglado con Python 3.11; `voz-api` había quedado unhealthy sin diagnosticar; `voz-discord` sin arrancar; `.env` y `secrets/` generados en el servidor.
+  - Idea Jarvis con voz (futuro): `voz-local` como oídos/voz + puente propio con Orca CLI/agentes, lista blanca de acciones, confirmación para acciones sensibles y nunca `sudo` directo por voz; el plan queda en Cerebro (`2026-12-17-anexo-plan-jarvis-voz.md`).
+- **Pendientes de la sesión:**
+  - Confirmar un aviso real por Telegram/Discord sin Nuphos.
+  - Probar una tarea real de código en worktree de Orca (`OpenCode 2`, Chat) y un turno real de Aegis/Pulse con el snapshot nuevo.
+  - Revisar `Look around`/`Memory upkeep` en la UI de bots.
+  - Kino propone un volcado de solo lectura `/var/lib/homelab-estado/biblioteca.json` (Radarr, Sonarr, qBittorrent, Prowlarr, Jellyfin, Seerr); pendiente de aprobación del dueño.
+  - Cerrar SSH temporal `99-qwen-temp.conf` de `homelab-agent` cuando Qwen4 Cyber acabe la auditoría y aplicar hallazgos.
+  - Retirar Nuphos cuando los avisos locales y una semana de uso lo confirmen.
+- **Notas:** el diseño de Nuphos/voz está en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md); el estado vigente de Orca está en Cerebro (`raw/t3/2026-12-17-orca-*.md`).
 
 ## Ideas (sin decidir)
 
