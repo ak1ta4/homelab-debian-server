@@ -38,7 +38,7 @@ El repositorio documenta **lo que se hizo de verdad**, paso a paso. Así se pued
 
 ```mermaid
 flowchart TB
-    INET(["Internet"])
+    INET["Internet"]
     ROUTER["Router HGU<br/>&lt;IP_ROUTER&gt; · DHCP/DNS"]
     TS["Tailscale tailnet<br/>rango 100.x"]
 
@@ -84,20 +84,6 @@ flowchart TB
     ORCAPATHS --> CEREBRO
     ORCAPATHS --> DISKS
     NUPHOS -. "suspendido" .-> DISKS
-
-    classDef net fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef lan fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
-    classDef srv fill:#fff8e1,stroke:#ef6c00,color:#e65100
-    classDef data fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    classDef alert fill:#fce4ec,stroke:#ad1457,color:#880e4f
-    classDef off fill:#eceff1,stroke:#607d8b,stroke-dasharray:5 5,color:#37474f
-
-    class INET,ROUTER,TS net
-    class PC,IPAD,UFW,CADDY,ORCA,SAMBA,SSH lan
-    class DOCKER,ESTADO srv
-    class DISKS,CEREBRO,ORCAPATHS data
-    class SNAP,AVISOS alert
-    class NUPHOS off
 ```
 
 **Flujo de trabajo**
@@ -132,20 +118,6 @@ flowchart TD
 
     INICIO -->|"Trabajo programado"| AUTO["Automatización Orca<br/>Pulse 09:00 diario<br/>Aegis domingo 20:00"]
     AUTO --> INFORME
-
-    classDef question fill:#ede7f6,stroke:#5e35b1,color:#311b92
-    classDef code fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef chat fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
-    classDef auto fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef skip fill:#eceff1,stroke:#607d8b,color:#37474f
-    classDef finish fill:#f5f5f5,stroke:#616161,color:#212121
-
-    class INICIO,OK,PRECHECK question
-    class PROY,WT,AGENTE,PROMPT,LEER,EDITAR,DIFF,COMMIT code
-    class BOT,CEREBRO,RESP chat
-    class SNAP,BOT2,INFORME,AUTO auto
-    class SKIP skip
-    class FIN1,FIN2,FIN3 finish
 ```
 
 ## Estado
