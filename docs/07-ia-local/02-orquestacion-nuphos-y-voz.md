@@ -1,10 +1,12 @@
 # Fase 7.2 — Orquestación multi-agente (Nuphos), memoria persistente y voz local
 
+> **Estado (2026-12-17): proyecto suspendido.** El cockpit principal es ahora **Orca Remote Server** ([guía](03-orca-servidor-y-flujo.md)). Los 5 contenedores de Nuphos están parados (`restart=no`) y sus datos y volúmenes se conservan intactos; `stacks/voz-local` queda aparcado. Esta guía se mantiene como documentación de referencia para reactivarlo.
+
 ## 1. Qué y por qué
 
 Un único asistente de una sola pasada sobre un modelo pequeño sirve para avisos simples, pero se queda corto cuando hay que coordinar auditorías de seguridad, métricas del servidor, biblioteca multimedia, desarrollo de código y memoria a largo plazo sin mezclar permisos ni romper el principio de mínimo privilegio ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md)).
 
-Esta guía documenta la arquitectura real desplegada y verificada en el homelab:
+Esta guía documenta la arquitectura desplegada y verificada en el homelab antes de su suspensión:
 
 - **Workspace multi-agente 100 % self-hosted:** [Nuphos](https://github.com/nuphos/nuphos) (Apache-2.0) en `https://nuphos.<DOMINIO>`, auditado directamente en código fuente para verificar ausencia de telemetría obligatoria y cero dependencia de servidores de terceros.
 - **Cinco especialistas con jerarquía y límites duros:** `Sophia` (Coordinadora), `Aegis` (Cyber), `Pulse` (Rendimiento), `Kino` (Multimedia) y `Forge` (Dev).

@@ -1,5 +1,7 @@
 # Orquestación de Nuphos (Jerarquía, Privilegios y Capas de IA)
 
+> **Estado (2026-12-17): proyecto suspendido.** Documento de referencia de la etapa Nuphos; los contenedores están parados (`restart=no`) y los datos se conservan. El equipo activo actual es Orca Remote Server ([guía](../../docs/07-ia-local/03-orca-servidor-y-flujo.md)).
+
 Diseño de referencia del equipo de agentes sobre [Nuphos](https://github.com/nuphos/nuphos) self-hosted en `https://nuphos.<DOMINIO>`, siguiendo el principio de mínimo privilegio (ADR 0002).
 
 ## 1. Árbol jerárquico

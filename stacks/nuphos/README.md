@@ -1,5 +1,7 @@
 # Stack Nuphos (self-hosted + OpenCode Go)
 
+> **Estado (2026-12-17): proyecto suspendido.** Los 5 contenedores están parados (`restart=no`) y sus datos y volúmenes se conservan. El cockpit principal activo es Orca Remote Server ([guía](../../docs/07-ia-local/03-orca-servidor-y-flujo.md)). Esta guía se mantiene como referencia para reactivar el stack.
+
 Despliegue 100% local de [nuphos/nuphos](https://github.com/nuphos/nuphos) (Apache-2.0) detrás de Caddy y accesible solo desde `<RED_LAN>` y la tailnet.
 
 ## Decisiones de seguridad y recursos
