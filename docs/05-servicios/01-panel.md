@@ -232,6 +232,7 @@ Para quitar solo los datos de las tarjetas: borra las claves `panel` en Immich y
 - El contenedor consulta el tiempo a Open-Meteo con las coordenadas del pueblo: sabe la zona, no la casa.
 - Homepage tuvo avisos de seguridad en 2026 (el más grave, saltarse la autenticación, arreglado en v2.6.0). Aquí no hay autenticación que saltar, pero hay que actualizarlo.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté Homepage sin root y sin el socket de Docker, que es como dar root a quien comprometa el panel. El problema era que un servicio solo admite un enlace y el servidor tiene dos IP, la de casa y la de la tailnet. Lo resolví con un nombre `home.arpa` en AdGuard y reglas por cliente: cada equipo recibe la IP que le sirve. El firewall está en `DOCKER-USER`, porque Docker se salta UFW."
@@ -241,6 +242,7 @@ Para quitar solo los datos de las tarjetas: borra las claves `panel` en Immich y
 - *¿Por qué no el socket con un proxy?* Daría el estado de los contenedores, pero no hace falta: los puntos de estado van por la red `panel`, sin tocar Docker.
 - *¿Dónde guardas las claves?* En archivos `400` montados `:ro`, que Homepage lee con `HOMEPAGE_FILE_*`. Variables de entorno no: salen en `docker inspect`.
 - *¿Cómo cambiaste los colores?* Homepage define cada paleta como variables CSS en el elemento `html`. `custom.css` sustituye las del tema `stone` por las de gruvbox.
+-->
 
 ## Fuentes
 

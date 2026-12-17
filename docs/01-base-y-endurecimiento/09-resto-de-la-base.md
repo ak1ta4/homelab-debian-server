@@ -260,6 +260,7 @@ Resultado: **76** (antes 72), sin avisos, 41 sugerencias (antes 46). La única n
 - Termius ya entra (2026-11-29) sin rebajar los algoritmos.
 - Las sugerencias de Lynis descartadas: ver la tabla de la [guía de securización](../guia-securizacion.md). Las de correo, AIDE, rkhunter, auditd y registros, en la Fase 5.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Pasé Lynis antes y después: de 72 a 76 sin avisos, aplicando solo lo que encaja con un portátil que hace de servidor. En SSH dejé solo algoritmos modernos, con intercambio de claves híbrido poscuántico, y lo probé con vuelta atrás automática. Limité `su`, puse longitud mínima a las contraseñas y `needrestart`. Cambié la hora a chrony con NTS, porque TOTP y TLS dependen del reloj. Y ajusté el núcleo uno a uno, dejando fuera lo que rompería Docker o el escritorio."
@@ -269,6 +270,7 @@ Resultado: **76** (antes 72), sin avisos, 41 sugerencias (antes 46). La única n
 - *¿Por qué NTS?* NTP sin autenticar se puede manipular desde la red. Un reloj atrasado puede aceptar certificados caducados y uno adelantado rompe los códigos TOTP.
 - *¿Por qué `rp_filter = 2` y no `1`?* El estricto descarta tráfico asimétrico legítimo: Docker y, sobre todo, Tailscale lo desaconsejan.
 - *¿Y el archivo `moduli`?* Con esta lista de `KexAlgorithms` no se ofrece Diffie-Hellman de campo finito, así que `moduli` no se usa.
+-->
 
 ## Fuentes
 

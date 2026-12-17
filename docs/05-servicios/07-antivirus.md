@@ -112,12 +112,14 @@ sudo apt purge clamav clamav-freshclam clamav-base
 - Solo detecta lo conocido. No sustituye a no abrir lo que no conoces ni a las copias.
 - No mira el sistema (`/usr`, `/etc`): eso lo vigila [AIDE](08-auditoria.md).
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Puse ClamAV a analizar cada noche lo que entra de fuera: lo sincronizado del PC, las subidas de fotos y las descargas. Cambios diarios y completo semanal, sin el demonio para no gastar RAM. Corre como root pero con una sola capacidad, la de leer, en solo lectura y sin red. No pone nada en cuarentena: avisa por Telegram. Lo probé con EICAR con la misma protección que la unidad."
 
 - *¿Por qué no como el usuario `clamav` con la capacidad de leer?* Porque `clamscan` comprueba con `access()` y la rechaza: hubo que darle la capacidad a root y quitarle el resto.
 - *¿Por qué no borrar lo detectado?* Por los falsos positivos y porque el origen es el PC: borrarlo en el servidor no sirve, Syncthing lo vuelve a traer.
+-->
 
 ## Fuentes
 

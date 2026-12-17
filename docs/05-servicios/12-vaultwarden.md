@@ -117,11 +117,13 @@ Los datos quedan en `/srv/vaultwarden/datos`. Para volver a la nube, exportar de
 - Sin notificaciones push: irían por los servidores de Bitwarden.
 - Recomendado: verificación en dos pasos en la cuenta (**Ajustes → Seguridad → Inicio de sesión en dos pasos**), con el código de recuperación en papel.
 
+<!--
 ## 9. Para la entrevista
 
 - Por qué no basta un certificado propio (Web Crypto API) y cómo da Tailscale Serve uno válido sin abrir nada a internet.
 - Por qué el 9443 y no el 443: Serve atiende sus puertos antes que el sistema.
 - La dependencia circular entre el gestor de contraseñas y la clave de las copias, y cómo se rompe (papel).
+-->
 
 ## Fuentes
 

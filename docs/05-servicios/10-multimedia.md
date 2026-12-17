@@ -171,6 +171,7 @@ Las películas y series descargadas se quedan en la biblioteca. `/srv/multimedia
 - Radarr, Sonarr y qBittorrent han tenido fallos de seguridad: por eso nada expuesto. Están en el [actualizador automático](02-actualizador.md) desde el 2026-12-05.
 - **Fuentes:** sin indexadores de serie. Los que se añadan son decisión y responsabilidad del dueño; el repositorio no los recoge.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté la cadena típica de Prowlarr, Radarr y Sonarr con qBittorrent: se pide una película y llega sola a Jellyfin. Todo sin root y sin puertos abiertos, ni en Docker ni en el router. Las descargas están en el mismo subvolumen de btrfs que la biblioteca, así que se enlazan en vez de copiarse. Lo probé de punta a punta con una película de dominio público."
@@ -178,6 +179,7 @@ Las películas y series descargadas se quedan en la biblioteca. `/srv/multimedia
 **Preguntas posibles:**
 - *¿Por qué un solo montaje `/data`?* Un enlace duro no cruza sistemas de archivos, subvolúmenes de btrfs ni montajes distintos del contenedor.
 - *¿Por qué no read-only?* La imagen no lo soporta junto con non-root, y entre los dos, no ser root protege más.
+-->
 
 ## Fuentes
 

@@ -131,11 +131,13 @@ Las notas siguen en cada dispositivo, sin cifrar. La base cifrada queda en `/srv
 - **Copias:** `/srv/obsidian` entra en la copia nocturna del repositorio `sistema`. Según la documentación de CouchDB, sus archivos se pueden copiar en marcha porque solo se escriben al final, y hay que guardar también la configuración. Las dos cosas están en `/srv/obsidian`.
 - **Actualizaciones, a mano:** CouchDB no publica sus versiones en GitHub, que es donde mira el actualizador nocturno. Se cambian la versión y el digest en `compose.yaml` y se repite `instalar.sh`.
 
+<!--
 ## 9. Para la entrevista
 
 - Cómo se publica a la tailnet un servicio que exige HTTPS válido, sin dominio y sin abrir nada a internet.
 - Por qué la cuenta de las apps tiene que ser administradora, y qué compensa ese riesgo.
 - Cifrado de extremo a extremo: el servidor guarda las notas sin poder leerlas.
+-->
 
 ## Fuentes
 

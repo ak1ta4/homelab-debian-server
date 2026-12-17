@@ -130,6 +130,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - Una función rota que las pruebas no ven se queda puesta hasta que alguien la note.
 - `/var/lib/homelab-actualizador/copias` tiene copias de los datos (base de datos de Immich, configuración de AdGuard) en `700`, de root.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Los contenedores se actualizan solos de madrugada, pero con red de seguridad. Solo cogen versiones compatibles, con unos días publicadas y sin cambios que rompen. Antes copian los datos con el servicio parado y después comprueban que funciona de verdad, dos veces. Si no, vuelven a la versión y los datos de antes, y lo avisan. Probé Dockhand: no pasaba a versiones nuevas fijadas ni volvía atrás, y ponía el socket de Docker detrás de un panel."
@@ -137,6 +138,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 **Preguntas posibles:**
 - *¿Por qué copiar con el servicio parado?* Los archivos de una base de datos en marcha no son una copia coherente. Parado, sí.
 - *¿Y si la versión nueva migra la base de datos?* Se restaura la carpeta de antes de la migración. Lo nuevo queda aparte para revisarlo.
+-->
 
 ## Fuentes
 

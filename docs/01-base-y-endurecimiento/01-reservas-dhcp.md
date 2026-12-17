@@ -70,6 +70,7 @@ En **Static Lease**, marca la reserva y pulsa **Del**. El equipo seguirá con su
 - **Mitiga:** reglas de firewall y exclusiones de Fail2ban que apunten a una IP que ya no es la del equipo correcto.
 - **Queda:** cualquiera en la red de casa puede cambiar su MAC por la del PC y recibir su IP, y con ello la exclusión de Fail2ban. Por eso esa exclusión solo ahorra bloqueos: entrar sigue exigiendo clave y código.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Fijé las IP del servidor y del PC con reservas DHCP en el router, no con IP estáticas en los equipos, para que el router siga siendo la única fuente de verdad y no haya conflictos. Lo hice antes que el SSH porque Fail2ban y el firewall dependen de esas IP."
@@ -77,3 +78,4 @@ En **Static Lease**, marca la reserva y pulsa **Del**. El equipo seguirá con su
 **Preguntas posibles:**
 - *¿Reserva DHCP o IP estática?* Reserva: se gestiona en un solo sitio y el router no puede dar esa IP a otro. Una estática en el equipo funciona igual, pero si el router no la conoce puede repartirla y causar un conflicto.
 - *¿Una reserva es una medida de seguridad?* No. Es estabilidad. La MAC se puede falsificar, así que nada de seguridad debe depender solo de la IP.
+-->

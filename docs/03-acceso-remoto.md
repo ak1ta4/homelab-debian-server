@@ -270,6 +270,7 @@ Borra los archivos de 4.2 y quita las reglas de UFW con `sudo ufw status numbere
 - Jellyfin va por HTTP: en la tailnet el tráfico ya va cifrado por WireGuard, pero en la LAN no, hasta que llegue Caddy (Fase 4).
 - `autogroup:member` da acceso a cualquier usuario que se invite a la tailnet.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Para entrar desde fuera no abrí nada en el router: usé Tailscale. El servidor entra con una etiqueta, para que su clave no caduque y no dependa de un usuario, y la política solo deja que mis dispositivos lleguen a tres servicios del servidor, sin que el servidor pueda llegar a ellos. En el servidor abrí esos puertos solo en la interfaz de Tailscale, y para Jellyfin, como Docker se salta UFW, añadí una regla en `DOCKER-USER`. Al conectar, Tailscale cambió el DNS y dejó sin conexión al agente de IA, cuyo filtro bloquea ese rango; desde entonces compruebo `/etc/resolv.conf` después de conectar."
@@ -278,6 +279,7 @@ Borra los archivos de 4.2 y quita las reglas de UFW con `sudo ufw status numbere
 - *¿Por qué una etiqueta en el servidor?* Un servidor no es una persona: con etiqueta, su clave no caduca y sus permisos se definen como destino, no por quién lo dio de alta.
 - *¿Por qué no publicar Jellyfin en la IP de Tailscale?* Si Docker arranca antes de que Tailscale tenga IP, el contenedor no arrancaría. Se publica en todas las IPv4 y se filtra por origen e interfaz.
 - *¿Directo o por repetidor?* Con datos móviles, por el repetidor de Madrid. El tráfico sigue cifrado de extremo a extremo; solo añade latencia.
+-->
 
 ## Fuentes
 

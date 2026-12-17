@@ -187,11 +187,13 @@ sudo deluser --system ia-local
 - **Aislamiento de GPU por CDI:** no modifica `/etc/docker/daemon.json` ni requiere privilegios de root en el contenedor ([ADR 0029](../decisiones/0029-nvidia-solo-para-computo.md)).
 - **Filtro del agente:** `homelab-agent` no tiene `sudo` ni acceso directo a puertos locales por el filtro nftables ([ADR 0007](../decisiones/0007-filtro-de-salida-del-agente.md)); cualquier integración automatizada corre bajo su propio usuario o servicio dedicado.
 
+<!--
 ## 9. Para la entrevista
 
 - Por qué usar CDI (`nvidia.com/gpu=all`) en lugar de cambiar `/etc/docker/daemon.json`.
 - Cómo afecta el límite de 4 GB de VRAM al *offloading* entre GPU y RAM y por qué conviene `OLLAMA_KEEP_ALIVE=5m`, `OLLAMA_FLASH_ATTENTION=1` y `OLLAMA_KV_CACHE_TYPE=q8_0` en un portátil que también hace de servidor doméstico.
 - Diferencia práctica entre salida JSON guiada (`format: "json"`) y *tool calling* nativo en modelos locales de ~3-4B.
+-->
 
 ## Fuentes
 

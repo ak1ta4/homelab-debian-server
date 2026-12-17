@@ -293,6 +293,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
 - En `subidas`, una cuenta de Samba robada puede borrar o cifrar lo subido. Entra en las copias de la Fase 6.
 - El PC se actualiza solo; el servidor, a mano.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté una nube propia sin exponer nada: Syncthing envía tres carpetas del PC al servidor, que solo recibe y guarda versiones durante un año. Quité relays y descubrimiento, así que el PC llama directamente al servidor y no abre ningún puerto. Para verlo desde el iPhone puse Samba con dos carpetas: el espejo, de solo lectura, y otra para subir. Me encontré dos sorpresas: los paquetes recomendados de Samba metieron `winbind` en la autenticación del sistema, y lo quité probando antes sudo y SSH; y el iPhone no copiaba nada hasta activar `vfs_fruit`."
@@ -302,6 +303,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
 - *¿Por qué solo lectura en el espejo?* En una carpeta *Recibir solamente*, lo que se escribe en el servidor no llega al PC y se pierde al revertir. Y un error desde el iPhone no puede tocar los archivos del PC.
 - *¿Por qué el servidor no llama al PC?* Con el PC llamando siempre, el PC no necesita reglas de entrada en su firewall.
 - *¿Qué pasa si borras algo en el PC?* Se borra en el espejo, pero queda en `.stversions` hasta un año.
+-->
 
 ## Fuentes
 

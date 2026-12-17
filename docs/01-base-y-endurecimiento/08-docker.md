@@ -176,6 +176,7 @@ Los datos de Docker (`/var/lib/docker`, `/var/lib/containerd` y `/etc/docker`) n
 - Docker no da soporte oficial a tablas nftables propias, como el filtro del agente: se repite la prueba tras cada actualización grande.
 - Rootless Docker no se usa, para no complicar Immich ni el acceso a `/srv/datos`.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Instalé Docker desde su repositorio oficial y comprobé la clave descargándola por dos caminos, porque la documentación ya no publica la huella. Como los puertos de Docker se saltan UFW, puse `"ip": "127.0.0.1"` en `daemon.json`: lo publicado sin IP no sale del equipo, y abrir algo a la LAN exige escribir la IP y limitarlo en `DOCKER-USER`. Además activé la rotación de registros y `live-restore`, y no metí a nadie en el grupo `docker`, porque equivale a root."
@@ -185,6 +186,7 @@ Los datos de Docker (`/var/lib/docker`, `/var/lib/containerd` y `/etc/docker`) n
 - *¿Por qué no usar el grupo `docker`?* Con acceso al socket se puede montar `/` en un contenedor con root dentro. El administrador ya tiene `sudo`, así que el grupo no aporta nada y amplía el riesgo.
 - *¿Para qué `live-restore`?* Para que una actualización de parche de Docker no reinicie los contenedores.
 - *¿Por qué no el backend nftables de Docker?* Es experimental en Docker 29 según su propia documentación, y no tiene `DOCKER-USER`.
+-->
 
 ## Fuentes
 

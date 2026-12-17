@@ -1,3 +1,4 @@
+<!--
 # Preguntas de entrevista
 
 Preguntas generales sobre el diseño. Cada guía tiene además su propio apartado "Para la entrevista".
@@ -33,3 +34,4 @@ Rotarlo primero, en el servicio correspondiente. Limpiar el historial no basta, 
 
 **¿Qué error te enseñó más?**
 Un control que "pasaba" sin revisar nada. La acción de gitleaks en GitHub no revisaba nada en la primera subida, y la herramienta podía terminar con éxito tras un fallo de git. Desde entonces compruebo que cada control falle cerrado y que haya hecho su trabajo ([lecciones](lecciones-aprendidas.md#gitleaks-action-y-la-primera-subida)).
+-->

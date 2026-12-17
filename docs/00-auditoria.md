@@ -271,6 +271,7 @@ La auditoría no cambia nada. La única modificación posterior, la regla que ta
   - Los puertos UDP no se probaron desde fuera.
   - El disco no está cifrado: riesgo físico aceptado por el dueño ([ADR 0001](decisiones/0001-sin-cifrado-de-disco.md)).
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Antes de tocar nada hice una auditoría de solo lectura: sistema, discos con SMART, gráficas, red y exposición. Distinguí lo abierto en la LAN de lo accesible desde internet probando desde datos móviles, y así encontré que el router de la operadora tenía su SSH abierto a internet. Como el panel no permitía cerrarlo, lo tapé con un reenvío a una IP sin uso y lo verifiqué desde fuera."
@@ -280,3 +281,4 @@ La auditoría no cambia nada. La única modificación posterior, la regla que ta
 - *¿Cómo sabes que quien respondía era el router y no otro equipo?* Comparando la huella SSH por la IP interna del router y por la pública: era la misma.
 - *¿Qué riesgo tiene la regla del sumidero?* Si algún día un equipo recibe esa IP, su puerto 22 queda expuesto. Por eso está fuera de los rangos DHCP, documentada como "no asignar nunca" y se revisa periódicamente.
 - *¿Por qué usar `smartctl` sin instalarlo?* Para cumplir que la Fase 0 sea de solo lectura: no cambia el sistema.
+-->

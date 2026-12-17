@@ -169,7 +169,7 @@ El cockpit principal actual es **Orca Remote Server** ([guía](docs/07-ia-local/
    - Las siguientes fases (`docs/08-…`) a medida que se hagan.
 4. [`docs/decisiones/`](docs/decisiones/README.md): un ADR por decisión, con las alternativas descartadas.
 5. [`docs/guia-securizacion.md`](docs/guia-securizacion.md): qué se aplicó, adaptó o descartó de la guía de referencia.
-6. [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md) y [`docs/entrevista.md`](docs/entrevista.md).
+6. [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md)<!-- y [`docs/entrevista.md`](docs/entrevista.md) -->.
 7. `stacks/<servicio>/`: `compose.yaml`, `.env.example` y su README.
 8. `scripts/`: scripts comentados, cada uno con su equivalente manual en la guía.
 
@@ -182,7 +182,7 @@ Cada guía tiene las mismas secciones:
 6. Errores frecuentes.
 7. Cómo revertirlo.
 8. Seguridad.
-9. Para la entrevista.
+<!-- 9. Para la entrevista. -->
 
 ## Seguridad del repositorio
 

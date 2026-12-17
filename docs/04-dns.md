@@ -312,6 +312,7 @@ Por orden, de fuera hacia dentro:
 - El bloqueo por DNS no es un control de seguridad fuerte: un dispositivo puede usar su propio DNS (DoH en el navegador, Relay privado).
 - La imagen está fijada. Desde la Fase 5.2 G se actualiza sola si la versión es compatible, con copia, comprobación y vuelta atrás ([guía](05-servicios/02-actualizador.md)). Mientras se actualiza, la casa usa el DNS de respaldo unos segundos.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté AdGuard Home en Docker como DNS de toda la casa y de la tailnet. El contenedor corre con un usuario sin privilegios y escucha en puertos altos; Docker publica el 53. Dos cosas me obligaron a entender el detalle: la imagen tiene un binario con `setcap`, que no arranca con `cap_drop: ALL` sin devolverle esa capacidad, y la regla de firewall del puerto 53 en `DOCKER-USER` también bloqueaba la salida del contenedor hasta que la limité a las conexiones con DNAT. El servidor no usa su propio AdGuard: así no depende de un contenedor para arrancar y no rompe el filtro de salida del agente de IA."
@@ -321,6 +322,7 @@ Por orden, de fuera hacia dentro:
 - *¿Por qué no poner solo AdGuard como DNS?* Si el servidor se apaga, la casa se queda sin internet. El respaldo cambia algo de filtrado por disponibilidad.
 - *¿Por qué no un público de respaldo también en Tailscale?* Tailscale consulta todos sus nameservers en paralelo: el público respondería a menudo y anularía el filtro.
 - *¿Por qué veía AdGuard la IP de Docker en la tailnet?* Tailscale hace NAT a lo que reenvía desde `tailscale0`; el tráfico hacia un contenedor se reenvía. `--snat-subnet-routes=false` lo quita.
+-->
 
 ## Fuentes
 

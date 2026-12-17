@@ -89,9 +89,11 @@ El panel propio vuelve al 443/80 con su certificado interno y Vaultwarden sigue 
 - **Token acotado:** `/srv/caddy/.env` solo legible por `root` (`600`), limitado a una sola zona DNS en Cloudflare y excluido del repositorio.
 - **Copias:** `/srv/caddy` entra en el repositorio `sistema` de las copias nocturnas con restic.
 
+<!--
 ## 8. Para la entrevista
 
 **En 30 segundos:** "Para tener HTTPS válido en casa sin abrir puertos a internet ni depender de una VPN en el Wi-Fi local, monté Caddy en Docker con el módulo DNS-01 de Cloudflare pidiendo un único certificado comodín. AdGuard resuelve el dominio a la IP local dentro de casa y a la de Tailscale fuera, mientras que en el DNS público no hay registros de casa. Caddy corre sin root con `network_mode: host` para respetar UFW, y el panel propio se movió a `127.0.0.1:8800` mediante un drop-in de systemd con vuelta atrás automática."
+-->
 
 ## Fuentes
 

@@ -433,12 +433,14 @@ Borrar los volúmenes (`down -v`) o `/srv/wazuh` es borrar datos: con confirmaci
 - Wazuh: contraseñas propias y fuera del repositorio, sin usuarios de demostración, nada publicado fuera de `127.0.0.1` y **sin respuesta activa** ni en el manager ni en el agente. El agente corre como root (lo necesita para vigilar el sistema); viene de un repositorio de terceros firmado, con la versión fijada.
 - `eve.json` guarda IPs y nombres de dominio de la casa: se queda en el servidor, en `/srv/suricata/log` (solo su usuario), 14 días.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté Suricata 8 en modo IDS en Docker, con la red del host para capturar la interfaz física con af-packet. Corre sin root y con lo justo. Uso las reglas de ET Open, actualizadas cada día y recargadas en caliente, y desactivo el ruido justificándolo regla a regla. La prueba es de punta a punta: una regla propia que salta con una petición real. Lo grave va a Telegram y, después, a Wazuh."
 
 - *¿IDS o IPS?* IDS: en un servidor de casa, un falso positivo en modo IPS te corta Jellyfin o el SSH.
 - *¿Por qué no ves toda la red?* El servidor no está en medio. Haría falta un switch con *port mirroring* o que el servidor fuera el router.
+-->
 
 ## Fuentes
 

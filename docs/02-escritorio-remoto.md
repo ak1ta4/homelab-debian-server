@@ -156,6 +156,7 @@ Sunshine sigue instalado, pero vuelve a quedar sin actualizaciones.
 - Se confía en LizardByte y en Cloudsmith. La clave se comprobó con la firma del índice y comparando el paquete con GitHub, pero no hay una huella publicada por el proyecto.
 - El panel (47990) está abierto a toda la LAN por decisión del dueño (paso 7).
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "El escritorio remoto ya funcionaba, pero Sunshine estaba instalado desde un `.deb` suelto y no se actualizaba, con al menos siete avisos de seguridad en el año. Añadí su repositorio oficial sin ejecutar el script `curl | bash` que propone la documentación: comprobé la clave con la firma del índice y comparando el paquete con el de GitHub, limité con un pin el repositorio a ese único paquete y lo metí en las actualizaciones automáticas."
@@ -163,6 +164,7 @@ Sunshine sigue instalado, pero vuelve a quedar sin actualizaciones.
 **Preguntas posibles:**
 - *¿Por qué no `curl | sudo bash`?* Ejecuta como root lo que sirva el servidor en ese momento. Leído y reproducido a mano, sé exactamente qué cambia en el sistema.
 - *¿Para qué el pin?* Un repositorio de terceros con prioridad normal podría sustituir cualquier paquete de Debian con uno suyo del mismo nombre.
+-->
 
 ## Fuentes
 

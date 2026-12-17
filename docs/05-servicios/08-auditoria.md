@@ -120,6 +120,7 @@ sudo apt purge aide
 - Renovar la base cada día es cómodo, pero un cambio que nadie mire en el informe de ese día queda aceptado. El manual de AIDE prefiere renovarla a mano.
 - Si el intruso usa apt para instalar algo, sus archivos salen como "actualizaciones". El informe de apt lo deja ver igualmente.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Cada mañana AIDE compara los archivos del sistema con los del día anterior. Separo lo que cambian las actualizaciones y mis propios despliegues, que vienen del repositorio, de lo que no tiene explicación. Si cambian las claves SSH, sudo o las cuentas, me llega un aviso grave a Telegram. Lo probé creando archivos a propósito."
@@ -127,6 +128,7 @@ sudo apt purge aide
 **Preguntas posibles:**
 - *¿Por qué no rkhunter?* No tiene versiones desde 2018 y da muchos falsos positivos. Lo que aporta (archivos cambiados) ya lo hace AIDE.
 - *¿Y si el atacante cambia la base de AIDE?* Necesita root, y aun así las copias tienen un año de bases y los informes ya enviados están fuera del servidor.
+-->
 
 ## Fuentes
 

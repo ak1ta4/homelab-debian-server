@@ -256,6 +256,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
 - **AdGuard no tiene usuarios de solo lectura:** con la contraseña de `informe` se podría cambiar su configuración. Está en un archivo de root `600` y solo la recibe `homelab-informe.service`, no el bot.
 - Claude Code se actualiza solo: el agente puede cambiar de comportamiento sin revisión. El informe dice qué versión se instaló.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Los avisos van a un grupo de Telegram sin abrir puertos: el servidor solo hace conexiones de salida. Beszel avisa de disco, temperatura, memoria y CPU con umbral y duración, para no avisar por picos. Como Beszel no puede avisar de su propia caída, manda un latido a Healthchecks.io, que avisa si deja de llegar. Lo mandé con `HEAD` para que no lleve los nombres ni las IPs de los equipos. Lo probé de verdad: forzando una alerta de CPU y parando Beszel hasta recibir el DOWN y el UP."
@@ -263,6 +264,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
 **Preguntas posibles:**
 - *¿Por qué no un servicio propio de monitorización externa?* Tendría que estar fuera de casa: o un VPS, que es un coste y otro equipo que mantener, o un servicio de terceros. Healthchecks es gratis, tiene código abierto y solo recibe una señal vacía.
 - *¿Por qué no IA para los avisos?* Si falla o se queda sin saldo, no llegarían. Los avisos tienen que ser lo más simple y fiable del sistema.
+-->
 
 ## Fuentes
 

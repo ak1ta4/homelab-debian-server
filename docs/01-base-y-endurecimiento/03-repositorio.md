@@ -318,6 +318,7 @@ En cada commit queda como **autor** `homelab-agent` y como **committer** `homela
 - Root en el servidor podría modificar los hooks o la configuración.
 - El binario de gitleaks se actualiza a mano.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "La documentación va en Git con gitleaks en tres puntos: commit, aplicación de parches y subida, con una configuración propiedad de root y fuera del repositorio que añade reglas para datos de mi red, así que ni el agente ni un cambio pueden desactivarla. El agente de IA no tiene credenciales: entrega parches que reviso y subo con una clave de despliegue con frase de paso. En GitHub repito la búsqueda sobre todo el historial con una versión fijada por checksum."
@@ -327,6 +328,7 @@ En cada commit queda como **autor** `homelab-agent` y como **committer** `homela
 - *¿Por qué la configuración de gitleaks fuera del repositorio?* Porque gitleaks lee `.gitleaksignore` y `.gitleaks.toml` del repositorio: un cambio podría silenciarlo. Fuera, y propiedad de root, no.
 - *¿Por qué no usaste `gitleaks-action`?* En la primera subida revisaba desde un commit inexistente, git fallaba y no se revisaba nada. Lo reproduje en local, lo sustituí por un paso que revisa todo el historial y comprueba el número de commits revisados, y probé que falla con un secreto falso.
 - *¿Qué haces si se sube un secreto?* Rotarlo en el servicio correspondiente, y después limpiar el historial. El orden importa: lo publicado ya puede estar copiado.
+-->
 
 ## Fuentes
 

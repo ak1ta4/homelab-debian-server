@@ -179,6 +179,7 @@ Borra las dos unidades de `/etc/systemd/system/`, quita `"tcp:8090"` y `"tcp:808
 - La web de Beszel incluye `/_/`, la administración de PocketBase, protegida por la cuenta de administrador.
 - HTTP en la LAN, hasta el dominio y Caddy.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Para monitorizar no di a nada el socket de Docker. El agente de Beszel corre como servicio del sistema con su usuario, sin el grupo `docker`: descarté el `.deb` oficial porque lo añadía. Dozzle sí necesita Docker, así que va detrás de un proxy que solo deja hacer `GET`, en una red interna sin salida. Lo comprobé pidiendo un reinicio a través del proxy: `403`."
@@ -187,6 +188,7 @@ Borra las dos unidades de `/etc/systemd/system/`, quita `"tcp:8090"` y `"tcp:808
 - *¿Por qué el agente fuera de Docker?* Para ver temperaturas, batería y discos sin `network_mode: host`, sin privilegios y sin socket.
 - *¿Por qué no `:ro` en el socket?* Solo marca el archivo; la API sigue aceptando órdenes. Lo dice la documentación de Dozzle.
 - *¿Por qué no monitorizar la NVIDIA?* Está reservada y en reposo. Consultarla a menudo la despierta y gasta batería.
+-->
 
 ## Fuentes
 

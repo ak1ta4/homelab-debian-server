@@ -607,6 +607,7 @@ sudo groupdel sshusers
 - El TOTP no protege si el PC está comprometido **mientras** hay una sesión abierta.
 - **`servercat` entra sin TOTP** (4.13): quien tenga el iPhone desbloqueado y esté en casa o en la tailnet puede entrar como `servercat`. Sin `sudo`, sin Docker y sin terminal, pero con los comandos que permita un usuario normal: leer lo que es legible para todos.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté SSH como acceso de emergencia con clave Ed25519 con frase de paso y TOTP, usando `AuthenticationMethods publickey,keyboard-interactive` y quitando `common-auth` de PAM para que nunca pida la contraseña de Unix. Solo entra un grupo, root no, sin reenvíos, y Fail2ban lee el journal porque Debian 13 ya no tiene `auth.log`. Configuré todo antes de instalar el paquete, para que arrancase ya protegido, y probé que cada factor por separado se rechaza."
@@ -619,6 +620,7 @@ sudo groupdel sshusers
 - *¿Qué hace `sshd -T` y por qué usarlo?* Imprime la configuración efectiva tras juntar todos los archivos. En Debian manda el primer valor leído, así que un archivo mal ordenado puede anular otro sin dar error.
 - *¿Fail2ban sustituye al firewall?* No. Solo reacciona a fallos en los registros. El firewall decide quién puede intentarlo.
 - *¿Qué pasa si pierdes el móvil?* Códigos de emergencia o acceso físico, y regenerar el secreto. Está escrito y probado.
+-->
 
 ## Fuentes
 

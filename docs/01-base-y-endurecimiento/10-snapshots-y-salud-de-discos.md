@@ -125,12 +125,14 @@ Borrar los snapshots es borrar datos: con confirmación del dueño, uno a uno co
 - `/srv/datos/snapshots` es solo de root: los servicios no los ven y no pueden borrarlos. Un atacante con root sí podría.
 - Los snapshots están en el mismo disco: no son una copia.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "En el disco de datos, que es btrfs, hago snapshots cada hora con btrbk, solo si hay cambios y con retención escalonada; en el de películas, corta, porque retendría el espacio de las descargas. Recuperar un archivo es copiarlo del snapshot. Además leo SMART cada hora de los dos discos y aviso por Telegram con errores, desgaste, reserva o temperatura. El externo va por un adaptador USB que smartctl no reconoce solo; había que decirle el tipo."
 
 - *¿Snapshot o copia?* El snapshot deshace un error en segundos, pero muere con el disco. La copia está en otro disco.
 - *¿Por qué no snapper?* btrbk es un solo archivo de configuración y servirá para enviar snapshots a otro disco btrfs cuando lleguen los nuevos.
+-->
 
 ## Fuentes
 

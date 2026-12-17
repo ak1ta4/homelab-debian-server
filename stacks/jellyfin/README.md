@@ -187,6 +187,7 @@ sudo rm /etc/systemd/system/homelab-jellyfin-lan.service
 - Sin autodescubrimiento (UDP 7359) ni DLNA: los dispositivos se conectan con la dirección a mano.
 - Cuando llegue Tailscale (Fase 3) habrá que decidir si Jellyfin se ve también desde la tailnet.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Monté Jellyfin con la imagen oficial, con un usuario propio sin capacidades y los vídeos en solo lectura. Para la conversión de vídeo usé VA-API en la gráfica integrada AMD en vez de la NVIDIA, para no tocar sus drivers. Como Docker se salta UFW, publiqué el puerto solo en la IP de la LAN y añadí una regla en `DOCKER-USER`, que un servicio de systemd repone cada vez que arranca Docker."
@@ -194,6 +195,7 @@ sudo rm /etc/systemd/system/homelab-jellyfin-lan.service
 **Preguntas posibles:**
 - *¿Por qué `--ctorigdstport` y no `--dport`?* En `DOCKER-USER` el paquete ya pasó el DNAT: `--dport` vería el puerto del contenedor. Aquí coinciden, pero así la regla sigue valiendo si cambian.
 - *¿Por qué no `network_mode: host`?* Solo hace falta para DLNA, y con host el puerto lo controlaría UFW pero el contenedor vería todas las interfaces del equipo.
+-->
 
 ## Fuentes
 

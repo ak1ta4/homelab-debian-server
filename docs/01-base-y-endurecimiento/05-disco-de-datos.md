@@ -242,6 +242,7 @@ El formateo **no se puede deshacer**: por eso se revisa el contenido primero.
 - Desconectar el disco en caliente con servicios escribiendo puede dejar archivos a medias. btrfs no se corrompe por ello gracias al *copy-on-write*, pero lo último escrito puede perderse.
 - `btrfs scrub` periódico (lee todo y comprueba las sumas) y avisos de `device stats`: en la monitorización de la Fase 5.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Preparé el SSD de datos con btrfs: metadatos duplicados, compresión zstd y subvolúmenes para archivos, fotos y snapshots. Para formatear usé el nombre de `/dev/disk/by-id` con el número de serie y lo comprobé con `lsblk` antes de borrar. En `fstab` usé el UUID con `nofail`, que en un servidor sin pantalla evita que un disco USB ausente deje el arranque en el modo de emergencia, sin SSH. Lo validé con `findmnt --verify`, montándolo en vivo y comprobando con `systemctl show` que el arranque no espera por él."
@@ -252,6 +253,7 @@ El formateo **no se puede deshacer**: por eso se revisa el contenido primero.
 - *¿Por qué `nofail`?* Sin esa opción, el montaje es obligatorio para `local-fs.target`, y si el disco no aparece, el arranque se queda esperando y falla. En un servidor sin pantalla eso significa ir en persona.
 - *¿Por qué UUID y no `/dev/sda1`?* Porque los nombres `sdX` dependen del orden de detección y pueden cambiar. El UUID es del sistema de archivos.
 - *¿Por qué `zstd:1`?* Comprime casi tanto como los niveles altos en documentos, y gasta mucha menos CPU. btrfs deja sin comprimir lo que no se comprime bien.
+-->
 
 ## Fuentes
 

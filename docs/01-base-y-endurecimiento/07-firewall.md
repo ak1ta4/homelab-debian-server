@@ -234,6 +234,7 @@ Para borrar también las reglas de UFW (con UFW apagado): `sudo ufw reset`.
 - La salida del resto del sistema está abierta.
 - En la Fase 4, un DNS local (AdGuard) no será alcanzable para el agente sin cambiar el filtro.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Activé UFW con entrada denegada por defecto, permitiendo SSH y Sunshine solo desde la LAN, y lo encendí con un `systemd-run` que lo apagaba a los cinco minutos si no lo cancelaba tras probar SSH y Moonlight. Para el agente de IA hice un filtro de salida con una tabla nftables propia que solo mira los paquetes de su usuario con `meta skuid`: sin LAN ni servicios locales, y a internet solo DNS y HTTPS. Evité `/etc/nftables.conf` porque su `flush ruleset` borraría UFW y Fail2ban."
@@ -243,6 +244,7 @@ Para borrar también las reglas de UFW (con UFW apagado): `sudo ufw reset`.
 - *¿Por qué `jump` en vez de filtrar todo en una cadena?* Los paquetes que genera el núcleo sin dueño, como un RST o la respuesta a un `ping`, no tienen `skuid`. Con `jump` solo se filtra lo del agente; con un `reject` final para todos se rechazarían esos paquetes.
 - *¿Por qué rechazar y no descartar en silencio?* Para el agente, un "connection refused" inmediato es más claro que esperar a un tiempo agotado, y en local no hay que esconder nada.
 - *¿El filtro impide que el agente saque datos?* No del todo: HTTPS sigue abierto. Lo reduce a un canal y deja fuera la red de casa. Para cerrarlo haría falta una lista de dominios.
+-->
 
 ## Fuentes
 

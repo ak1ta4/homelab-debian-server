@@ -148,6 +148,7 @@ sudo CACHE_DIRECTORY=/var/cache/homelab-copias /usr/local/lib/homelab-copias/cop
 - La clave está en el servidor. Hasta que esté en Bitwarden, perder los dos discos es perder las copias.
 - La copia contiene secretos del servidor (`/etc/homelab`, `/etc/shadow`, claves de los servicios), cifrados.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Tengo dos discos y cada uno guarda, cifrada, la copia del otro con restic: las fotos y los archivos en el disco del sistema, y la configuración en el de datos. Las bases de datos se vuelcan de forma coherente sin parar los servicios. Guarda un año de historial y una vez por semana lee de verdad parte de los datos. La instalación restauró archivos y los comparó con el original. Lo siguiente es una copia fuera de casa."
@@ -155,6 +156,7 @@ sudo CACHE_DIRECTORY=/var/cache/homelab-copias /usr/local/lib/homelab-copias/cop
 **Preguntas posibles:**
 - *¿Por qué no snapshots de btrfs?* Están en el mismo disco: si muere, se van con él.
 - *¿Una copia que no has restaurado es una copia?* No. Por eso la instalación restaura y compara, y cada domingo `check` lee parte de los datos.
+-->
 
 ## Fuentes
 

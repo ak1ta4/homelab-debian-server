@@ -174,6 +174,7 @@ gsettings reset org.gnome.software download-updates
 - Cada reinicio cierra la sesión de tmux del agente.
 - El firmware (`fwupd`) se actualiza a mano. Claude Code se actualiza solo desde la Fase 5.2 F.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Activé `unattended-upgrades` con los orígenes por defecto de Debian, sin tocar el archivo del paquete: mis cambios van en un archivo propio que se lee después. Reinicia solo cuando existe `/run/reboot-required`, y como el temporizador corre entre las 6 y las 7, uso `Automatic-Reboot-Time "now"` en lugar de una hora fija. Para que el escritorio remoto vuelva tras el reinicio, activé el inicio de sesión automático con un bloqueo inmediato de la pantalla, y documenté el riesgo en una ADR."
@@ -183,6 +184,7 @@ gsettings reset org.gnome.software download-updates
 - *¿No es peligroso reiniciar solo?* Lo es si nadie vuelve a montar lo necesario. Por eso se cubre lo que depende de una sesión (inicio automático) y lo que depende de los discos (`nofail`). La alternativa, núcleos parcheados sin usar durante semanas, es peor.
 - *¿Por qué no `"06:00"` como hora de reinicio?* Porque la actualización empieza a una hora aleatoria entre las 6 y las 7, y una hora ya pasada puede programar el reinicio para el día siguiente.
 - *¿El inicio automático no anula la contraseña?* No del todo: la pantalla se bloquea en segundos. El riesgo físico restante es pequeño frente a un disco sin cifrar, que ya está aceptado.
+-->
 
 ## Fuentes
 

@@ -200,6 +200,7 @@ sudo systemctl restart upower
 - Con la tapa cerrada se ventila peor: hay que vigilar las temperaturas (monitorización en la Fase 5).
 - Moonlight necesita la pantalla interna encendida, porque Sunshine la captura por KMS. El dueño decidió (2026-11-15) dejar la **tapa entreabierta** en vez de una pantalla virtual (toca el arranque) o un enchufe HDMI falso (el HDMI va por la NVIDIA). La pantalla se apaga sola por inactividad y Moonlight la despierta.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Para usar el portátil como servidor, desactivé la suspensión en `sleep.conf.d` y la acción de la tapa en `logind.conf.d`, cubriendo los tres casos de logind: batería, cargador y pantalla externa. Lo verifiqué preguntando a logind por D-Bus, sin suspender de verdad. En UPower leí el código fuente para saber que no admite archivos parciales y que ignora en silencio umbrales mal ordenados, y dejé un apagado limpio al 10 %."
@@ -209,6 +210,7 @@ sudo systemctl restart upower
 - *¿Por qué no probaste con `systemctl suspend`?* Porque si fallaba, el equipo se dormía y perdía el acceso remoto. `CanSuspend` por D-Bus da la misma información sin riesgo.
 - *¿Por qué `reload` y no `restart` de logind?* `reload` relee la configuración; reiniciar logind puede afectar a las sesiones abiertas.
 - *¿Y si se va la luz?* La batería actúa como un SAI pequeño. Si el corte dura más, se apaga ordenadamente al 10 %.
+-->
 
 ## Fuentes
 

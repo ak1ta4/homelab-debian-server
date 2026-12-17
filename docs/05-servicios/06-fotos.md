@@ -240,6 +240,7 @@ Quita `"tcp:2283"` de la política de Tailscale.
 - **Álbumes por carpeta:** una imagen de un tercero con una clave de API de la cuenta. Se limita con permisos mínimos (sin borrar ni compartir), imagen fijada por digest, sin capacidades, solo lectura y solo en la red interna de Immich.
 - **VAAPI:** el contenedor del servidor puede usar la AMD (`renderD128`). Es un dispositivo más dentro del contenedor, sin privilegios.
 
+<!--
 ## 9. Para la entrevista
 
 **En 30 segundos:** "Instalé Immich con sus cuatro contenedores sin root y sin capacidades, partiendo del ejemplo rootless oficial y endureciéndolo más. La base de datos va en el NVMe y las fotos en el disco de datos. Las fotos del PC entran como biblioteca externa de solo lectura: el contenedor tiene el grupo de Syncthing con `group_add`, y el montaje es `:ro`. En el iPhone, la app cambia de dirección según el wifi, y Tailscale se activa solo fuera de casa."
@@ -248,6 +249,7 @@ Quita `"tcp:2283"` de la política de Tailscale.
 - *¿Por qué `group_add`?* Docker arranca el proceso con el UID y el GID indicados, sin los grupos secundarios del usuario en el host.
 - *¿Por qué la base de datos en otro disco?* Immich la quiere en disco local y rápido; el NVMe lo es, y las fotos van al disco grande.
 - *¿Qué pasa si borras desde Immich una foto del PC?* No se puede: el montaje es de solo lectura. Se borra en el PC y Syncthing e Immich lo propagan.
+-->
 
 ## Fuentes
 
