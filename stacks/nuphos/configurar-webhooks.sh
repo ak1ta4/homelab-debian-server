@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Homelab: conecta los triggers webhook de Nuphos con generar-snapshot.py.
+# OBSOLETO: Nuphos suspendido el 2026-12-17; generar-snapshot.py ya solo avisa
+# por Telegram/Discord local y no lee /etc/homelab/nuphos-webhooks.env.
 #
 # Requiere haber creado antes en Nuphos (desde el chat privado de cada bot):
 #   - Aegis:    trigger webhook "Alerta seguridad homelab"

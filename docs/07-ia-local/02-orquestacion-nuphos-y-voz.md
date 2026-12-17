@@ -202,7 +202,7 @@ Endurecido en [`stacks/voz-local/`](../../stacks/voz-local/) y listo para desple
 ### 4.4 Conectar los webhooks automáticos de Nuphos
 1. En el chat privado de `Aegis`: crear un trigger **webhook** llamado `Alerta seguridad homelab` con `minIntervalSeconds: 1800` y plantilla que le pida leer `/homelab-estado/snapshot.json`, diagnosticar y pasar handoff a `@Sophia`.
 2. En el chat privado de `Pulse`: crear otro trigger **webhook** llamado `Alerta rendimiento homelab` con `minIntervalSeconds: 1800` y la misma mecánica para rendimiento.
-3. En el servidor: `sudo bash stacks/nuphos/estado/configurar-webhooks.sh`. Lee los triggers de Mongo y escribe `/etc/homelab/nuphos-webhooks.env` (`600`) con URL local (`127.0.0.1:3100/webhooks/<id>`) y secreto para `X-Webhook-Secret`, sin imprimirlos.
+3. En el servidor: `sudo bash stacks/nuphos/configurar-webhooks.sh`. Lee los triggers de Mongo y escribe `/etc/homelab/nuphos-webhooks.env` (`600`) con URL local (`127.0.0.1:3100/webhooks/<id>`) y secreto para `X-Webhook-Secret`, sin imprimirlos. Obsoleto desde el 2026-12-17: Nuphos está suspendido y `stacks/estado/generar-snapshot.py` ya solo avisa por Telegram/Discord local.
 4. `generar-snapshot.py` solo dispara ante alertas **nuevas** (tandas graves de Wazuh y gravedad 1 de Suricata posteriores a la última procesada en `alert-state.json`), con cooldown de 30 min por tipo; un fallo de envío no marca la alerta como vista y se reintenta en la siguiente pasada.
 
 ---
@@ -263,8 +263,10 @@ Las notas de memoria en `/srv/datos/archivos/cerebro/agentes/` permanecen intact
 
 ---
 
+<!--
 ## 9. Para la entrevista
 
 - **Por qué aislar el runtime del agente en una red Docker sin acceso a la base de datos:** si un prompt malicioso (prompt injection) lograra ejecutar comandos dentro del sandbox del agente, nunca podría leer credenciales ni sesiones almacenadas en MongoDB o Redis.
 - **Por qué separar memoria de bots en `/cerebro-rw` (`:rw`) dejando `/cerebro` en `:ro`:** desacopla el conocimiento persistente del motor concreto (si mañana cambias Nuphos por otra herramienta, toda la memoria sobrevive en Markdown puro dentro de Obsidian y tus backups 3-2-1) sin exponer la documentación curada a borrados accidentales.
 - **Por qué 4 capas de cómputo en vez de un solo modelo:** alinear el coste y la latencia con el valor de cada tarea (GPU local de 4 GB para sentidos/triage, modelos gratuitos/rápidos para especialistas y subagentes, modelo fuerte solo para orquestación y escalado local por WoL bajo aprobación humana).
+-->

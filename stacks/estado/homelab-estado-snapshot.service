@@ -1,5 +1,5 @@
 [Unit]
-Description=Homelab: generar snapshot JSON de solo lectura para agentes (Nuphos)
+Description=Homelab: generar snapshot JSON de solo lectura para agentes (Orca)
 After=docker.service
 
 [Service]

@@ -23,7 +23,6 @@ OUT_FILE = OUT_DIR / "snapshot.json"
 COOLDOWN_FILE = OUT_DIR / "alert-cooldown.json"
 STATE_FILE = OUT_DIR / "alert-state.json"
 SURICATA_VENTANA = pathlib.Path("/var/lib/homelab-suricata/ventana.json")
-WEBHOOKS_ENV = pathlib.Path(os.getenv("HOMELAB_WEBHOOKS_ENV", "/etc/homelab/nuphos-webhooks.env"))
 AVISOS_DIR = pathlib.Path(os.getenv("HOMELAB_AVISOS_DIR", "/etc/homelab/avisos"))
 COOLDOWN_SECONDS = 1800  # 30 min por tipo de anomalia para no spamear ni quemar cuota
 
@@ -205,7 +204,7 @@ def read_security_summary() -> dict[str, Any]:
     units = [
         "homelab-copia.service",
         "homelab-aide.service",
-        "homelab-clamav.service",
+        "homelab-antivirus.service",
         "homelab-actualizador.service",
         "homelab-panel.service",
     ]
@@ -230,7 +229,7 @@ def read_security_summary() -> dict[str, Any]:
             }
     summary["servicios_systemd"] = servicios
 
-    # Integrar resumenes ya generados por Wazuh y Suricata (sin credenciales)
+    # Integrar resumenes ya generados por Wazuh, Suricata y ClamAV (sin credenciales)
     for key, ruta in (
         ("wazuh", pathlib.Path("/var/lib/homelab-wazuh/resultado.json")),
         ("suricata", pathlib.Path("/var/lib/homelab-suricata/resultado.json")),
@@ -240,23 +239,29 @@ def read_security_summary() -> dict[str, Any]:
                 summary[key] = json.loads(ruta.read_text(encoding="utf-8"))
             except Exception:
                 summary[key] = {"disponible": False}
+
+    av_path = pathlib.Path("/var/lib/homelab-antivirus/resultado.json")
+    if av_path.exists():
+        try:
+            av = json.loads(av_path.read_text(encoding="utf-8"))
+            summary["antivirus"] = {
+                "hora": av.get("hora"),
+                "modo": av.get("modo"),
+                "firmas": av.get("firmas"),
+                "firmas_hora": av.get("firmas_hora"),
+                "ok": av.get("ok", False),
+                "archivos": av.get("archivos", 0),
+                "errores": av.get("errores", 0),
+                "n_infectados": av.get("n_infectados", 0),
+                "infectados": av.get("infectados", [])[:10],
+                "duracion": av.get("duracion"),
+                "error": av.get("error"),
+            }
+        except Exception:
+            summary["antivirus"] = {"disponible": False}
+    else:
+        summary["antivirus"] = {"disponible": False}
     return summary
-
-
-def load_webhooks() -> dict[str, str]:
-    hooks: dict[str, str] = {}
-    if not WEBHOOKS_ENV.exists():
-        return hooks
-    try:
-        for line in WEBHOOKS_ENV.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            hooks[k.strip()] = v.strip().strip('"').strip("'")
-    except Exception:
-        return {}
-    return hooks
 
 
 def load_state() -> dict[str, Any]:
@@ -347,6 +352,85 @@ def detect_anomalies(
         sec_alerts.append({"id": "wazuh_graves", "detalle": detalle})
         if max_tanda > wazuh_visto:
             marcas["wazuh_graves"] = ("wazuh_tanda_vista", max_tanda)
+
+    if wazuh:
+        if wazuh.get("ok") is False:
+            sec_alerts.append(
+                {
+                    "id": "wazuh_caido",
+                    "detalle": f"Wazuh no responde: {str(wazuh.get('error', '?'))[:160]}",
+                }
+            )
+        else:
+            caidos = [
+                str(a.get("nombre", "?"))
+                for a in wazuh.get("agentes") or []
+                if a.get("estado") != "Active"
+            ]
+            if caidos:
+                sec_alerts.append(
+                    {
+                        "id": "wazuh_agente",
+                        "detalle": "Agente de Wazuh sin conexion: " + ", ".join(caidos),
+                    }
+                )
+            cont_bad = [
+                str(nombre)
+                for nombre, estado in (wazuh.get("contenedores") or {}).items()
+                if estado != "running"
+            ]
+            if cont_bad:
+                sec_alerts.append(
+                    {
+                        "id": "wazuh_contenedores",
+                        "detalle": "Contenedores de Wazuh caidos: " + ", ".join(cont_bad),
+                    }
+                )
+
+    # ClamAV: deteccion nueva del ultimo analisis, error, firmas o analisis parado
+    av = seg.get("antivirus") or {}
+    try:
+        av_hora = float(av.get("hora") or 0)
+    except (TypeError, ValueError):
+        av_hora = 0.0
+    try:
+        av_infectados = int(av.get("n_infectados") or 0)
+    except (TypeError, ValueError):
+        av_infectados = 0
+    av_visto = float(state.get("antivirus_hora_vista", 0) or 0)
+    if first_run and av_hora > av_visto:
+        state["antivirus_hora_vista"] = av_hora
+        av_visto = av_hora
+    if av and av.get("ok") is True and av_infectados > 0 and av_hora > av_visto:
+        sec_alerts.append(
+            {
+                "id": "antivirus_infeccion",
+                "detalle": f"ClamAV: {av_infectados} archivo(s) sospechoso(s) en el ultimo analisis ({av.get('modo', '?')})",
+            }
+        )
+        marcas["antivirus_infeccion"] = ("antivirus_hora_vista", av_hora)
+    elif av and av.get("ok") is False and av_hora > av_visto:
+        sec_alerts.append(
+            {
+                "id": "antivirus_error",
+                "detalle": "ClamAV: fallo el ultimo analisis: "
+                + str(av.get("error", "?"))[:160],
+            }
+        )
+        marcas["antivirus_error"] = ("antivirus_hora_vista", av_hora)
+
+    try:
+        av_firmas = float(av.get("firmas_hora") or 0)
+    except (TypeError, ValueError):
+        av_firmas = 0.0
+    if av and av.get("ok") is not False and av_firmas and time.time() - av_firmas > 3 * 86400:
+        sec_alerts.append(
+            {"id": "antivirus_firmas", "detalle": "ClamAV: firmas con mas de 3 dias"}
+        )
+    if av and av.get("ok") is not False and av_hora and time.time() - av_hora > 50 * 3600:
+        sec_alerts.append(
+            {"id": "antivirus_parado", "detalle": "ClamAV: sin analisis desde hace mas de 50 h"}
+        )
 
     # Suricata: graves nuevas de esta pasada o cualquier gravedad 1 de la
     # ventana de 24 h posterior a la ultima ya procesada (evita perderla si
