@@ -23,13 +23,13 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 
 ## 2. El entorno del agente
 
-- Usuario `homelab-agent`: sin contraseña, **sin `sudo`**, sin grupo `docker` y sin acceso a la carpeta del administrador ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md)). Compruébalo al empezar, como dice `AGENTS.md`.
+- Usuario `homelab-agent`: sin contraseña, sin grupo `docker` y sin acceso a la carpeta del administrador ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md)). **Permisos vigentes (2026-12-23, [ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)):** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva un `sudo` temporal sin fecha de fin desde el 2026-12-09, mantenido el 2026-12-21; el dueño puede retirarlos. Compruébalo al empezar, como dice `AGENTS.md`.
 - **Filtro de salida** por usuario, en nftables ([ADR 0007](../decisiones/0007-filtro-de-salida-del-agente.md)): solo DNS y HTTPS hacia internet. Nada de la LAN, del propio equipo, de los contenedores ni de la tailnet. Si un `curl` a un servicio local falla, es el filtro, no el servicio.
 - **Puede leer:** los `compose.yaml` de `/srv/*`, `ps`, `ss`, `/sys` (pantallas, temperaturas, discos), `/etc/systemd/system`, los registros de `dpkg`, `tailscale status`, `tailscale ping` y `tailscale lock status`, `nvidia-smi`.
 - **No puede leer:** el journal, los `.env` de `/srv/*` (tienen secretos) ni nada de root.
 - El clon del repositorio está en la carpeta del agente; el origen es `/opt/homelab`, del dueño. El agente no puede subir a GitHub.
 - La configuración gestionada de Claude Code (`/etc/claude-code/managed-settings.json`) **solo limita a Claude Code**. Otro agente necesita sus propias restricciones antes de usarse ([ADR 0016](../decisiones/0016-instrucciones-comunes-agents-md.md)). Antigravity no tiene nada equivalente: ver [`antigravity.md`](antigravity.md), 2.
-- **Permisos históricos de `sudo` (cerrados el 2026-12-09):** del 2026-12-05 al 2026-12-08 hubo un permiso temporal para Claude, y del 2026-12-08 al 2026-12-09 la excepción de la [ADR 0028](../decisiones/0028-sudo-para-antigravity.md) para Antigravity. Desde el 2026-12-09 se vuelve a la [ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md): `homelab-agent` sin `sudo`. Los registros de auditoría se conservan en `/var/log/sudo-io/homelab-agent`.
+- **Permisos de `sudo` (histórico y actual):** del 2026-12-05 al 2026-12-08 hubo un permiso temporal para Claude, y del 2026-12-08 al 2026-12-09 la excepción de la [ADR 0028](../decisiones/0028-sudo-para-antigravity.md) para Antigravity (sustituida). El 2026-12-09 se creó `/etc/sudoers.d/99-homelab-agent-temp`; el dueño decidió mantenerlo el 2026-12-21 ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)). El 2026-12-19 dio `sudo` completo a `orca` (`/etc/sudoers.d/orca`) y se cerró y verificó el SSH temporal `99-qwen-temp.conf` de `homelab-agent`. Los registros de auditoría se conservan en `/var/log/sudo-io/homelab-agent` y `/var/log/sudo-io/orca` si existe.
 - **Cada herramienta, sus credenciales.** Claude Code guarda las suyas en `~/.claude` y `~/.claude.json`, y Antigravity en `~/.gemini` y el llavero. Ninguna lee las de la otra: lo prohíben las condiciones de las dos empresas.
 
 ## 3. El dueño
@@ -47,7 +47,7 @@ Este documento explica **cómo se trabaja y por qué**, para que cualquier agent
 
 ## 4. Cómo se hace un cambio en el servidor
 
-El agente no tiene `sudo`, así que todo cambio en el sistema es un **script revisable** que el dueño ejecuta. Con `sudo` (2: Claude del 2026-12-05 al 08, Antigravity desde el 2026-12-08), el agente los ejecuta él mismo, con el mismo orden:
+Todo cambio en el sistema es un **script revisable**. Si el agente no tiene `sudo` o la tarea supera sus confirmaciones, el dueño lo ejecuta. Con `sudo` vigente ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md): `orca` completo y `homelab-agent` temporal), el agente los ejecuta él mismo, con el mismo orden y las mismas confirmaciones expresas de `AGENTS.md`:
 
 1. **Leer el estado real** antes de escribir nada: el archivo que se va a tocar, su hash, qué escucha, qué versión hay.
 2. **Documentación oficial vigente.** Para una actualización, las notas de la versión y el código si hace falta: qué cambia, qué API se quita, si el Dockerfile o el formato de configuración cambian.
@@ -117,7 +117,7 @@ El dueño quiere contrastar varias IAs ([ADR 0016](../decisiones/0016-instruccio
 - **Si no están de acuerdo, decide el dueño**, con las dos posturas resumidas en pocas líneas.
 - **Cada agente en su propio clon** del repositorio y con su propia rama. Un solo juego de parches pendiente a la vez.
 - Lo que un agente sepa y el otro necesite, al repositorio o al archivo privado. **La memoria de cada herramienta no la ven las demás.**
-- Hasta la Fase 7, todos trabajan como `homelab-agent`, con el mismo filtro de salida y sin `sudo`.
+- `homelab-agent` y `orca` trabajan cada uno en su cuenta, con sus permisos vigentes ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)); `orca` tiene `sudo` completo y `homelab-agent` un `sudo` temporal. El filtro de salida de la ADR 0007 se aplica por usuario y root se lo salta con `sudo`.
 - **Lo que no ve la otra IA:**
   - la memoria de Claude Code;
   - la página de pendientes que Claude mantenía para el dueño en claude.ai;

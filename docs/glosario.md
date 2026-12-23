@@ -7,7 +7,10 @@ Las guías nunca muestran valores reales. Usan estos marcadores; los valores de 
 | Marcador | Qué es |
 |---|---|
 | `<IP_SERVIDOR>` | IP del servidor en la red de casa (reserva DHCP) |
-| `<IP_PC>` | IP del PC principal (reserva DHCP). Es la IP de rescate que Fail2ban nunca bloquea |
+| `<IP_PC>` | IP del PC principal en la LAN (reserva DHCP). Es la IP de rescate que Fail2ban nunca bloquea |
+| `<IP_TAILSCALE_PC>` | IP del PC principal en la tailnet (`100.x.y.z`) |
+| `<HOST_PC>` | Nombre del PC principal en la tailnet; su nombre completo es `<HOST_PC>.<NOMBRE_TAILNET>` |
+| `<USUARIO_ARCH>` | Usuario del PC principal en Arch Linux |
 | `<IP_ROUTER>` | Puerta de enlace de la red de casa |
 | `<RED_LAN>` | Red de casa en notación CIDR, por ejemplo `x.x.x.0/24` |
 | `<RED_LAN_MASCARA>` | La misma red con la máscara escrita entera, `x.x.x.0/255.255.255.0`: es la forma que documenta `hosts allow` de Samba |

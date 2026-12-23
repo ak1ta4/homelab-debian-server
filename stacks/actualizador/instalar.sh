@@ -8,7 +8,7 @@
 # - Después, con confirmación, una vuelta atrás de verdad con Dozzle: lo
 #   "actualiza" a su misma versión, simula que falla y vuelve atrás (unos 12
 #   minutos; Dozzle se corta un momento). Y, con otra confirmación, activa el
-#   temporizador de las 6:30. Las actualizaciones del sistema pasan a las
+#   temporizador de las 6:45. Las actualizaciones del sistema pasan a las
 #   7:00-8:00 y esperan si el actualizador no ha terminado.
 # Ejecutar con: sudo bash /opt/homelab/stacks/actualizador/instalar.sh
 set -eu
@@ -53,7 +53,7 @@ if [ "$r" = si ]; then
 fi
 
 echo
-read -r -p "¿Activo las actualizaciones de cada mañana a las 6:30? Escribe si: " r
+read -r -p "¿Activo las actualizaciones de cada mañana a las 6:45? Escribe si: " r
 [ "$r" = si ] || { echo "No activado. Se puede lanzar a mano o activar después."; exit 0; }
 install -d -m 755 /etc/systemd/system/apt-daily-upgrade.timer.d \
   /etc/systemd/system/apt-daily-upgrade.service.d
@@ -69,4 +69,4 @@ systemctl restart apt-daily-upgrade.timer
 systemctl enable --now homelab-actualizador.timer
 systemctl list-timers --no-pager homelab-actualizador.timer apt-daily-upgrade.timer
 echo
-echo "HECHO: cada día a las 6:30. El resultado sale en el informe de las 9:00."
+echo "HECHO: cada día a las 6:45. El resultado sale en el informe de las 9:00."

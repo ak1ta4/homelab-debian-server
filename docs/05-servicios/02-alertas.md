@@ -143,7 +143,9 @@ Pide el ID de usuario del dueño, actualiza los scripts, prueba `/estado`, `/con
 
 ### 4.8 Informe diario (F)
 
-A las 9:00 (antes, a las 8:00), después de las actualizaciones (6:30 los contenedores, 7:00-8:00 el sistema) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
+A las 9:00 (antes, a las 8:00), después de las actualizaciones (06:45 los contenedores, 7:00-8:00 el sistema) y de un posible reinicio, llega al grupo un resumen de las últimas 24 h. `/informe` en el bot lo repite.
+
+Las automatizaciones de Orca (`Pulse`, `Aegis` y `Sophia`) leen el snapshot y el estado de actualizaciones; si el precheck detecta una anomalía nueva, Pulse o Aegis pasan siempre handoff a Sophia y ella coordina el aviso en `Homelab HQ`. Detalle en la [guía de Orca](../07-ia-local/03-orca-servidor-y-flujo.md).
 
 **Compacto (2026-12-05):** el primero era demasiado largo para leerlo en el móvil, así que se recortó:
 - cabecera;

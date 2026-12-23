@@ -2,7 +2,7 @@
 """Homelab: copias de seguridad locales con restic (Fase 6.1).
 
 Corre como root a las 3:00, después del volcado de la base de datos que hace
-Immich (2:00) y antes del actualizador (6:30). El portátil tiene dos discos y
+Immich (2:00) y antes del actualizador (6:45). El portátil tiene dos discos y
 cada uno guarda, cifrada, la copia de lo que vive en el otro:
 
 - "datos" (en el nvme, /var/backups/restic): las fotos de Immich con sus

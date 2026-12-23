@@ -1,15 +1,17 @@
 # Fase 5, paso 2 G: contenedores que se actualizan solos
 
-> **Versiones usadas:** Docker Engine 29.10.1, Compose 5.8.1. Versiones de los contenedores: las de cada stack.
+> **Versiones usadas:** Docker Engine 29.10.1, Compose 5.8.1, Orca Remote Server 1.4.321 (`orcad 0.1.0+62521f574197`). Versiones de los contenedores: las de cada stack. Estado de autoactualizaciones: 2026-12-23.
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** cada día a las 6:30, el servidor mira si hay versiones nuevas de sus servicios. Si una lleva unos días publicada y no avisa de que rompe nada, la instala. Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó.
+**En sencillo:** cada día a las 06:45, el servidor mira si hay versiones nuevas de los servicios listados en `SERVICIOS`. Si la versión es compatible y no avisa de que rompe nada, la instala; desde el 2026-12-23 no espera días (`DIAS_MINIMOS=0` en el instalado y en el repositorio). Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó. Además, Orca se comprueba cada 15 minutos y se actualiza a las 04:00, APT se actualiza a las 04:30 y Sophia avisa de los cambios pendientes y publica el estado diario a las 08:10.
 
 **Técnicamente:**
-- `actualizador.py`, como root, con `homelab-actualizador.timer` a las 6:30. Va antes de apt y del informe (9:00). Apt pasa a las 7:00-8:00 y, si el actualizador no ha terminado, espera (`After=` en `apt-daily-upgrade.service`). Una actualización de Docker o un reinicio a mitad le impedirían volver atrás. Antes era a las 4:00; el dueño lo prefirió lo más tarde posible (2026-11-30).
+- `actualizador.py`, como root, con `homelab-actualizador.timer` a las 06:45 (`OnCalendar=*-*-* 06:45:00`). Va antes de apt y del informe (9:00). Apt pasa a las 7:00-8:00 y, si el actualizador no ha terminado, espera (`After=` en `apt-daily-upgrade.service`). Una actualización de Docker o un reinicio a mitad le impedirían volver atrás. Antes era a las 4:00 y después a las 6:30; el dueño lo quiso lo más tarde posible (2026-11-30) y el 2026-12-23 quedó en 06:45.
+- **Solo cubre los servicios listados en `SERVICIOS`:** `dozzle`, `homepage`, `vaultwarden`, `beszel`, `syncthing`, `jellyfin`, `adguard`, `immich`, `immich-albumes`, `qbittorrent`, `prowlarr`, `radarr`, `sonarr` y `suricata`. Lo que no esté ahí (por ejemplo Caddy, Wazuh, el agente de Beszel o las dependencias de Immich) no se actualiza por este script.
+- **`DIAS_MINIMOS`:** el 2026-12-23 el instalado en `/usr/local/lib/homelab-actualizador/actualizador.py` tiene `DIAS_MINIMOS = 0` y el repositorio se ha actualizado igual para que coincida. Sigue exigiendo versión compatible (misma versión grande o misma `0.x`) y que las notas no digan "breaking".
 - Por cada servicio: la última versión de GitHub, las reglas para seguir, la descarga sin parar nada, la copia de los datos con el servicio parado, el cambio de versión y la comprobación doble. Si falla, vuelve atrás.
-- El resultado, sin secretos, en `/var/lib/homelab-actualizador/resultado.json`. Lo leen el avisador (aviso a los 5 minutos si algo volvió atrás) y el informe.
+- El resultado, sin secretos, en `/var/lib/homelab-actualizador/resultado.json`. Lo leen el avisador (aviso a los 5 minutos si algo volvió atrás), el informe y `orca-update.py status`.
 - Decisión, y por qué no Dockhand: [ADR 0018](../decisiones/0018-contenedores-que-se-actualizan-solos.md).
 
 ## 2. Conceptos previos
@@ -41,6 +43,7 @@
 | Álbumes de Immich (desde el 2026-12-05) | `compose.yaml` de Immich (con digest) | ninguno | Immich sigue diciendo `pong` | 2 min |
 | qBittorrent (del 2026-12-05; en pausa desde el 2026-12-06, se lo salta) | `compose.yaml` de multimedia (con digest) | `qbittorrent/` | `/api/v2/app/version` por su IP interna | 3 min |
 | Prowlarr, Radarr y Sonarr (del 2026-12-05; en pausa desde el 2026-12-06, se los salta) | `compose.yaml` de multimedia (con digest) | su carpeta | `/ping` dice `OK`, por su IP interna | 5 min |
+| Suricata | `compose.yaml` (con digest) | `etc/` y `lib/` | `suricatasc -c uptime` dice `"return":"OK"` | 5 min |
 
 **Varias entradas en un mismo compose** (2026-12-05):
 - cada entrada dice su carpeta (`carpeta`) y qué contenedores para y arranca (`servicios`). Así, actualizar los álbumes no para Immich, y cada pieza de multimedia va por separado;
@@ -68,7 +71,7 @@ sudo bash /opt/homelab/stacks/actualizador/instalar.sh
 3. Con `si`, **una vuelta atrás de verdad con Dozzle**. Lo "actualiza" a su misma versión, simula que la comprobación falla y vuelve atrás. Tarda unos 12 minutos.
 
    **Resultado:** `"resultado": "vuelta-atras"` y Dozzle en marcha. A los 5 minutos llega al grupo el aviso, marcado como prueba.
-4. Con `si`, activa el temporizador de las 6:30 y pasa apt a las 7:00-8:00.
+4. Con `si`, activa el temporizador de las 06:45 y pasa apt a las 7:00-8:00.
 
 ### 4.3 A mano
 
@@ -79,6 +82,16 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-actualizador/actualizador.py --forzar dozzle v11.4.3
 ```
 `--forzar` cambia a esa versión sin mirar los días ni las notas, con la misma copia, comprobación y vuelta atrás. Sirve para volver a una versión anterior, o para probar una actualización real. Por ejemplo, poner Dozzle en la versión anterior y dejar que la noche lo devuelva a la última.
+
+### 4.4 Orca, APT y avisos de actualizaciones (2026-12-23)
+
+- **Orca (`/home/orca/bin/orca-update.py`):**
+  - `check` consulta GitHub (`stablyai/orca`), guarda el estado en `/home/orca/.local/state/orca-update-state.json` y completa los pendientes de APT, Docker y Arch (`pacman -Qu` por SSH si responde).
+  - `update` descarga el release con checksum SHA-256, copia `/opt/orca-server` a `.bak-AAAAMMDD-HHMMSS`, para el servicio, instala, arranca, verifica la versión y hace rollback si falla.
+  - `status` resume los pendientes de Orca, APT, Docker y Arch.
+  - Timers: `orca-update-check.timer` cada 15 minutos y `orca-update-nightly.timer` diario a las 04:00 Europe/Madrid.
+- **APT nocturno:** `homelab-apt-nightly.timer` ejecuta `/usr/local/sbin/homelab-apt-nightly.sh` a las 04:30 Europe/Madrid (`apt-get update`, `dist-upgrade -y` con `--force-confdef --force-confold`, `autoremove` y `autoclean`), con salida en `/var/log/homelab-apt-nightly.log`. El apt diario de Debian sigue en la ventana de 7:00-8:00.
+- **Avisos en Orca:** `precheck-orca-update.py` y la automatización `Sophia: aviso actualizacion Orca` (cada 15 minutos) avisan una vez por versión nueva de Orca o por cambio en el conjunto de pendientes; si es Orca, preguntan si actualizar ahora o a las 04:00. `Sophia: estado de actualizaciones` publica el resumen diario a las 08:10 en `Homelab HQ`. El detalle del flujo está en la [guía de Orca](../07-ia-local/03-orca-servidor-y-flujo.md).
 
 ## 5. Verificación
 
@@ -97,12 +110,14 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - [x] En el servidor (2026-11-30): `list-timers` da las 6:30, las 7:00 (más el retraso aleatorio) y las 9:00, y `apt-daily-upgrade.service` va `After=homelab-actualizador.service`.
 - **Efecto que no esperaba:** al reiniciar el temporizador de apt, se ejecutó en ese momento (4:49). Con `Persistent=true`, su última ejecución era la del domingo a las 6:04. La siguiente con la hora nueva (domingo a las 7:00) ya había pasado, así que se puso al día. Solo instaló Claude Code y no hizo falta reiniciar. Pasa una vez, al mover la hora más tarde: `actualizar.sh` ya solo reinicia ese temporizador si cambia el horario, y lo avisa.
 - [ ] Una actualización real de madrugada, en el informe de las 9:00.
+- [x] En el servidor (2026-12-23): `DIAS_MINIMOS = 0` en `/usr/local/lib/homelab-actualizador/actualizador.py` y en el repo; `homelab-actualizador.timer` a las 06:45; `orca-update-check.timer` cada 15 min, `orca-update-nightly.timer` a las 04:00 y `homelab-apt-nightly.timer` a las 04:30, los cuatro `enabled`; Orca `1.4.321` al día y estado con APT 5 pendientes, Docker 6 esperando madurez y Arch no accesible por SSH en ese momento.
 
 ## 6. Errores frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `--prueba` dice que un servicio no funciona | La prueba de ese servicio no encaja (puerto, ruta) o el servicio ya falla | Revisar el servicio; si funciona, ajustar su prueba en `SERVICIOS` |
+| Un servicio no se actualiza nunca | No está en `SERVICIOS`, o su versión está fuera de la compatibilidad | Añadirlo a `SERVICIOS` con su prueba, o actualizarlo a mano |
 | "la imagen … aún no está publicada" | GitHub publicó la versión antes que Docker Hub o GHCR | Nada: lo intenta la noche siguiente |
 | "versión grande: a mano" | Cambia la primera cifra | Leer las notas y usar `--forzar` |
 | "no hay espacio para la copia" | Faltan los datos más 5 GB libres en `/` | Liberar espacio |
@@ -115,18 +130,21 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - Una versión: `--forzar <servicio> <versión anterior>`. O a mano, con la copia de `/var/lib/homelab-actualizador/copias/<servicio>/`: `compose.yaml` y `.env`, y los datos en `datos/`.
 - El horario de apt: `sudo rm -r /etc/systemd/system/apt-daily-upgrade.timer.d /etc/systemd/system/apt-daily-upgrade.service.d`, `sudo systemctl daemon-reload` y `sudo systemctl restart apt-daily-upgrade.timer`. Vuelve a las 6:00-7:00 de Debian.
 - Todo: `sudo systemctl disable --now homelab-actualizador.timer`, `sudo rm /etc/systemd/system/homelab-actualizador.*`, el horario de apt como arriba, `sudo systemctl daemon-reload` y `sudo rm -r /usr/local/lib/homelab-actualizador`. Las copias de `/var/lib/homelab-actualizador`, solo después de mirarlas.
+- Orca y APT nocturnos: `sudo systemctl disable --now orca-update-check.timer orca-update-nightly.timer homelab-apt-nightly.timer`, borrar sus unidades en `/etc/systemd/system/`, `/usr/local/sbin/homelab-apt-nightly.sh` y, si se quiere, `/home/orca/bin/orca-update.py` y `/home/orca/.local/state/orca-update-state.json`. El historial de Orca se puede restaurar desde `/opt/orca-server.bak-*`.
 
 ## 8. Seguridad
 
 **Mitiga:**
 - Sin panel ni puertos: nada nuevo que atacar desde la red. No guarda secretos.
-- Solo versiones publicadas como estables en GitHub, con 3 días: da tiempo a que otros encuentren los fallos.
+- Solo versiones publicadas como estables en GitHub; desde el 2026-12-23 `DIAS_MINIMOS = 0` (antes 3 días), así que se instala la primera versión compatible publicada. La copia y la vuelta atrás son la red de seguridad.
 - Imágenes fijadas por digest donde ya lo estaban: queda escrito qué imagen exacta corre.
+- Orca se actualiza con checksum SHA-256, copia previa y rollback; APT escribe log en `/var/log/homelab-apt-nightly.log`.
 - Copia antes y vuelta atrás si falla. Lo que falló no se borra.
 
 **Queda:**
 - Corre como root y maneja Docker. Es código del repositorio, revisado y sin entradas de fuera, salvo las versiones de GitHub, que solo se comparan como números.
-- Confía en GitHub y en el registro de cada imagen. Una versión maliciosa publicada por el proyecto se instalaría a los 3 días, igual que a mano sin leer el código.
+- Confía en GitHub y en el registro de cada imagen. Una versión maliciosa publicada por el proyecto se instalaría en la siguiente pasada nocturna, igual que a mano sin leer el código.
+- `orca-update.py` se ejecuta como `orca`, que tiene `sudo` completo ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)); el riesgo se aceptó el 2026-12-19.
 - Una función rota que las pruebas no ven se queda puesta hasta que alguien la note.
 - `/var/lib/homelab-actualizador/copias` tiene copias de los datos (base de datos de Immich, configuración de AdGuard) en `700`, de root.
 

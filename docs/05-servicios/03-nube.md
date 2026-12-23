@@ -7,9 +7,10 @@
 **En sencillo:** Documentos, Imágenes y Vídeos del PC se copian solos al servidor y se mantienen al día. Si algo se borra o se estropea en el PC, el servidor guarda versiones antiguas durante un año. Desde el iPhone, el iPad o Windows se ven esos archivos como una carpeta de red, y hay otra carpeta para subir cosas a mano.
 
 **Técnicamente:**
-- **Syncthing** en Docker en el servidor y el zip oficial en Windows. El PC **envía solamente** y el servidor **recibe solamente**, con versiones escalonadas.
+- **Syncthing** en Docker en el servidor y el zip oficial en Windows; en el PC principal con Arch Linux, Syncthing de usuario (`syncthing.service`) sincroniza además la carpeta `cerebro` en `/home/<USUARIO_ARCH>/Cerebro`. El PC **envía solamente** las carpetas de Documentos, Imágenes y Vídeos y el servidor **recibe solamente**, con versiones escalonadas.
 - Sin relays, sin descubrimiento y sin NAT traversal: el PC llama directamente a `<IP_SERVIDOR>:22000`.
-- **Samba** en el host, con dos carpetas compartidas: `pc` (el espejo, de solo lectura) y `subidas` (lectura y escritura). Desde el 2026-12-07 hay una tercera, temporal: `formateo`, para la copia del PC antes de formatearlo ([guía](../06-copias/02-formateo-del-pc.md)).
+- **Samba** en el host, con tres carpetas compartidas: `pc` (el espejo, de solo lectura), `subidas` (lectura y escritura) y `peliculas` (lectura y escritura, añadida después para soltar películas desde el PC). La carpeta temporal `formateo` se usó el 2026-12-07 y ya se retiró ([guía](../06-copias/02-formateo-del-pc.md)).
+- **PC principal en Arch Linux:** monta Samba por SMB3 persistente (`pc` solo lectura; `subidas` y `peliculas` con escritura), tiene enlaces `~/Documentos`, `~/Imágenes` y `~/Vídeos`, y comparte Cerebro por Syncthing. Detalles en la [guía de Arch](../07-ia-local/04-arch-pc-y-ecosistema.md).
 
 Decisión y alternativas: [ADR 0011](../decisiones/0011-nube-con-syncthing-y-samba.md).
 
@@ -183,7 +184,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
    sudo testparm -s
    ```
    **Resultado:** `Loaded services file OK`, `ROLE_STANDALONE`, y `[pc]` y `[subidas]`.
-4. Usuario de Samba, del sistema, sin shell, en el grupo `syncthing`, y la carpeta `subidas`:
+4. Usuario de Samba, del sistema, sin shell, en el grupo `syncthing`, y las carpetas `subidas` y `peliculas` (esta última con `create mask = 0644` y `directory mask = 0755` en [`smb.conf`](../../stacks/samba/smb.conf)):
    ```bash
    sudo adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin <USUARIO_WINDOWS>
    ```
@@ -226,6 +227,8 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
   ```
   El `*` pide la contraseña sin mostrarla.
 - **iPhone y iPad:** Archivos → **Explorar** → los tres puntos → **Conectarse al servidor** → `smb://<IP_TAILSCALE_SERVIDOR>` → **Usuario registrado**. Con la IP de la tailnet funciona igual en casa y fuera, con Tailscale activo. `<IP_SERVIDOR>` solo existe dentro de casa.
+- **PC principal con Arch Linux:** montajes SMB3 en `/etc/fstab` con `x-systemd.automount`, `nofail`, `_netdev` y credenciales en `~/.smbcredentials` (`600`): `pc` en `~/Red/homelab/pc` (solo lectura), `subidas` en `~/Red/homelab/subidas` y `peliculas` en `~/Red/homelab/peliculas` (lectura y escritura). Marcadores en Thunar y enlaces simbólicos `~/Documentos`, `~/Imágenes` y `~/Vídeos` (sin pisar `~/Pictures`). Comprobado: escritura rechazada en `pc` con `Read-only file system`, y crear, leer y borrar archivo de prueba en `subidas`.
+- **Syncthing de Cerebro en Arch:** servicio de usuario `syncthing.service` (`enabled` + `active`), carpeta `cerebro` en `/home/<USUARIO_ARCH>/Cerebro`, sin copiar contraseñas ni datos sensibles al repo; la copia privada del entorno de Arch está en `subidas/arch-private-backup/`.
 
 ## 5. Verificación
 
@@ -238,6 +241,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
 - [x] Windows: `smbstatus -b` muestra `SMB3_11` con `AES-128-GCM`. En `pc` se abren archivos y crear una carpeta da error.
 - [x] iPhone en casa: descarga de `pc` y sube a `subidas`.
 - [x] iPhone con datos y Tailscale: entra por `smb://<IP_TAILSCALE_SERVIDOR>`.
+- [x] PC principal con Arch Linux (2026-12-23): Samba montado por SMB3; `pc` rechaza escritura, `subidas` permite crear/leer/borrar y `peliculas` lista; Syncthing sincroniza Cerebro en `/home/<USUARIO_ARCH>/Cerebro`.
 - [x] Tras quitar `winbind`: `sudo` y SSH (clave + TOTP) entran en ventanas nuevas.
 - [ ] Tras un reinicio: las reglas vuelven, Syncthing y Samba arrancan, y el PC se reconecta solo. En la sesión en persona.
 
@@ -263,7 +267,7 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
    sudo apt purge samba
    ```
    Borra las dos reglas de UFW con comentario "Samba" (`sudo ufw status numbered` y `sudo ufw delete <número>`) y quita `"tcp:445"` de la política de Tailscale. Los usuarios de Samba se borran con `smbpasswd -x` antes de desinstalar.
-2. **PC:** **Acciones → Apagar**, borra el acceso directo de Inicio y la carpeta de `Programs`. La configuración está en `%LOCALAPPDATA%\Syncthing`.
+2. **PC:** **Acciones → Apagar**, borra el acceso directo de Inicio y la carpeta de `Programs`. La configuración está en `%LOCALAPPDATA%\Syncthing`. En Arch, desmonta los recursos Samba (`umount ~/Red/homelab/*`), quita sus líneas de `/etc/fstab`, borra `~/.smbcredentials` y desactiva `syncthing.service` de usuario si ya no se usa.
 3. **Servidor:**
    ```bash
    sudo docker compose -f /srv/syncthing/compose.yaml down
@@ -290,8 +294,9 @@ curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8384/rest/system/sta
 - El disco de datos **no está cifrado** ([ADR 0001](../decisiones/0001-sin-cifrado-de-disco.md)) y Documentos puede tener papeles sensibles.
 - Los paneles de Syncthing usan un certificado propio: el navegador avisa y hay que aceptarlo.
 - `UMASK=027` no se aplica: los archivos llegan con `644` y las carpetas con `755`. No se nota porque `/srv/datos/archivos/pc` es `750`. Causa probable: la imagen solo aplica `UMASK` cuando arranca como root.
-- En `subidas`, una cuenta de Samba robada puede borrar o cifrar lo subido. Entra en las copias de la Fase 6.
-- El PC se actualiza solo; el servidor, a mano.
+- En `subidas` y `peliculas`, una cuenta de Samba robada puede borrar o cifrar lo subido. Entra en las copias de la Fase 6.
+- En Arch, el archivo `~/.smbcredentials` está en `600` y contiene la contraseña de Samba; no se copia a Git ni a Cerebro.
+- El servidor se actualiza solo: APT a las 04:30 (`homelab-apt-nightly`), contenedores a las 06:45 (`homelab-actualizador`) y Orca a las 04:00 (`orca-update-nightly`); el informe de las 09:00 y los avisos de Orca recogen los cambios.
 
 <!--
 ## 9. Para la entrevista

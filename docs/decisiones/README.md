@@ -32,6 +32,7 @@ Cada decisión importante tiene un documento corto con su **contexto**, las **op
 | [0026](0026-nodo-de-salida-por-dispositivo.md) | El servidor como nodo de salida de Tailscale, dispositivo a dispositivo | Aceptada, en prueba |
 | [0028](0028-sudo-para-antigravity.md) | `sudo` sin contraseña para Antigravity, hasta que el dueño lo quite | Sustituida (vuelta a 0002) |
 | [0029](0029-nvidia-solo-para-computo.md) | RTX 3050 solo para cómputo en contenedores mediante CDI | Aceptada |
+| [0030](0030-sudo-para-orca-y-homelab-agent.md) | `sudo` completo para `orca` y `sudo` temporal de `homelab-agent` | Aceptada (19 y 21-dic) |
 
 **Pendientes, en su fase:**
 - Conexión directa, Peer Relay o DERP.

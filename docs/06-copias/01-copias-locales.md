@@ -7,7 +7,7 @@
 **En sencillo:** el portátil tiene dos discos. Cada noche, cada uno guarda, cifrada, la copia de lo que vive en el otro. Si muere un disco, lo importante sigue en el otro. Y si se borra algo por error, se puede recuperar tal como estaba cualquier día de la última semana, cualquier semana del último mes o cualquier mes del último año.
 
 **Técnicamente:**
-- `copias.py`, como root, con `homelab-copias.timer` a las 3:00. Va después del volcado diario de la base de datos de Immich (2:00) y antes del actualizador (6:30). El actualizador y apt esperan si la copia no ha terminado.
+- `copias.py`, como root, con `homelab-copias.timer` a las 3:00. Va después del volcado diario de la base de datos de Immich (2:00) y antes del actualizador (6:45). El actualizador y apt esperan si la copia no ha terminado.
 - Dos repositorios de restic:
 
   | Repositorio | Dónde (disco) | Qué guarda |
