@@ -25,6 +25,8 @@
 ![Starlette 0.46.1](https://img.shields.io/badge/Starlette-0.46.1-555555)
 ![Uvicorn 0.32.0](https://img.shields.io/badge/Uvicorn-0.32.0-555555)
 ![uPlot 1.6.32](https://img.shields.io/badge/uPlot-1.6.32-555555)
+![Orca Remote Server 1.4.321](https://img.shields.io/badge/Orca%20Remote%20Server-1.4.321-6B46C1)
+![Arch Linux / CachyOS](https://img.shields.io/badge/PC%20principal-Arch%20Linux%20%2F%20CachyOS-1793D1?logo=archlinux&logoColor=white)
 
 ![Expuesto a internet: nada](https://img.shields.io/badge/expuesto%20a%20internet-nada-2E7D32)
 ![Secretos: gitleaks 8.30.1](https://img.shields.io/badge/secretos-gitleaks%208.30.1-2E7D32)
@@ -43,15 +45,15 @@ flowchart TB
     TS["Tailscale tailnet<br/>rango 100.x"]
 
     subgraph CASA["Casa · LAN &lt;RED_LAN&gt;"]
-        PC["PC Windows<br/>Orca Desktop"]
+        ARCH["PC principal · Arch Linux / CachyOS<br/>usuario &lt;USUARIO_ARCH&gt; · &lt;IP_PC&gt; · Tailscale &lt;IP_TAILSCALE_PC&gt;<br/>Hyprland + Quickshell · Yazi/Thunar/Rofi<br/>Tintero :8085 (qwen4-cyber) · Pi · Gwen/Orca local<br/>Cerebro en /home/&lt;USUARIO_ARCH&gt;/Cerebro<br/>Samba: pc (ro) · subidas/peliculas (rw)<br/>WoL (enp7s0) · GRUB"]
         IPAD["iPad / iPhone<br/>Orca Mobile · Caddy HTTPS · SMB"]
     end
 
     subgraph SERVER["Servidor homelab · Debian 13 · &lt;IP_SERVIDOR&gt; · Tailscale &lt;IP_TAILSCALE_SERVIDOR&gt;"]
         UFW["UFW + nftables + Tailscale"]
-        ORCA["Orca Remote Server :6768<br/>orca-server.service · usuario orca"]
+        ORCA["Orca Remote Server 1.4.321 :6768<br/>orca-server.service · usuario orca"]
         CADDY["Caddy HTTPS :443<br/>panel · Jellyfin · Immich · etc."]
-        SAMBA["Samba SMB :445<br/>pc (ro) · subidas"]
+        SAMBA["Samba SMB :445<br/>pc (ro) · subidas (rw) · peliculas (rw)"]
         SSH["SSH :22<br/>solo sshusers · clave + TOTP"]
 
         DOCKER["Docker<br/>Web: panel · Vaultwarden · LiveSync · Homepage<br/>Multimedia: Jellyfin · Seerr · Radarr · Sonarr · Prowlarr · qBittorrent<br/>Fotos: Immich · Seguridad: Wazuh · Suricata · Beszel · Dozzle · ClamAV<br/>Datos/red: Syncthing · AdGuard · Caddy"]
@@ -60,27 +62,34 @@ flowchart TB
         SNAP["Snapshot cada 5 min<br/>generar-snapshot.py"]
         AVISOS["homelab-avisos<br/>Telegram / Discord local"]
         ESTADO["/var/lib/homelab-estado/snapshot.json"]
-        ORCAPATHS["Accesos de orca<br/>/home/orca/proyectos (git)<br/>Cerebro lectura + raw/t3 escritura<br/>snapshot.json solo lectura"]
+        ORCAPATHS["Accesos de orca<br/>/home/orca/proyectos (git)<br/>Cerebro lectura + raw/t3 escritura<br/>snapshot.json solo lectura<br/>/home/orca/bin/orca-update.py"]
         CEREBRO["Cerebro<br/>/srv/datos/archivos/cerebro<br/>wiki/ · raw/ · agentes/"]
-        DISKS["Discos<br/>NVMe (67 %) · /srv/datos Btrfs (22 %)<br/>cerebro · pc · Videos · immich · snapshots · papelera"]
+        DISKS["Discos<br/>NVMe · /srv/datos Btrfs<br/>cerebro · pc · Videos · immich · snapshots · papelera"]
+        TIMERS["Actualizaciones automáticas<br/>Orca check 15 min · nightly 04:00<br/>APT 04:30 · Docker 06:45 · estado 08:10"]
     end
 
     INET --> ROUTER
     INET --> TS
-    ROUTER --> PC
+    ROUTER --> ARCH
     ROUTER --> IPAD
+    TS --> ARCH
     TS --> IPAD
-    PC --> UFW
+    ARCH --> UFW
     IPAD --> UFW
     UFW --> ORCA
     UFW --> CADDY
     UFW --> SAMBA
     UFW --> SSH
+    ARCH -->|"SMB3 :445"| SAMBA
+    ARCH -->|"Syncthing cerebro"| DOCKER
+    ORCA -->|"Tintero por LAN :8085"| ARCH
+    ORCA -. "WoL (pendiente movil/IA)" .-> ARCH
     CADDY --> DOCKER
     SNAP --> ESTADO
     SNAP --> AVISOS
     ESTADO --> ORCA
     ORCA --> ORCAPATHS
+    TIMERS --> ORCAPATHS
     ORCAPATHS --> CEREBRO
     ORCAPATHS --> DISKS
     NUPHOS -. "suspendido" .-> DISKS
@@ -113,11 +122,15 @@ flowchart TD
     SNAP --> PRECHECK{"Precheck<br/>¿anomalía NUEVA?"}
     PRECHECK -->|"No"| SKIP["skipped_precheck<br/>0 tokens"]
     PRECHECK -->|"Sí"| BOT2["Despierta Pulse o Aegis"]
-    BOT2 --> INFORME["Diagnóstico + propuesta<br/>y nota nueva en raw/t3"]
+    BOT2 --> HANDOFF["Handoff SIEMPRE a Sophia<br/>evidencia + opciones<br/>sin cerrar en silencio"]
+    HANDOFF --> INFORME["Diagnóstico + aviso en Homelab HQ<br/>y nota nueva en raw/t3"]
     INFORME --> FIN3["FIN"]
 
-    INICIO -->|"Trabajo programado"| AUTO["Automatización Orca<br/>Pulse 09:00 diario<br/>Aegis domingo 20:00"]
+    INICIO -->|"Trabajo programado"| AUTO["Automatizaciones Orca<br/>Pulse diario 09:00 · Aegis domingo 20:00<br/>Sophia estado de actualizaciones 08:10"]
     AUTO --> INFORME
+
+    INICIO -->|"Actualizaciones"| UPD["orca-update.py check 15 min<br/>avisos Sophia con precheck<br/>Orca 04:00 · APT 04:30 · Docker 06:45<br/>estado diario 08:10"]
+    UPD --> CEREBRO
 ```
 
 ## Estado
@@ -142,14 +155,19 @@ Ver [`docs/PROGRESO.md`](docs/PROGRESO.md).
 | Avisos | Bot propio de Telegram: avisos, consultas e informe diario |
 | Integridad y detección | AIDE cada día, ClamAV, Suricata (solo IDS) y Wazuh |
 | Escritorio remoto | Sunshine bajo demanda, cliente Moonlight |
-| IA y orquestación | **Orca Remote Server** como cockpit principal (usuario `orca` sin `sudo`, LAN/tailnet `:6768`, proyectos por SSH con `gh`, 4 bots DeepSeek en `Homelab HQ` y automatizaciones con precheck) y Ollama local en RTX 3050 (CDI, [ADR 0029](docs/decisiones/0029-nvidia-solo-para-computo.md)). **Nuphos queda suspendido con datos conservados.** Guía: [`docs/07-ia-local/03-orca-servidor-y-flujo.md`](docs/07-ia-local/03-orca-servidor-y-flujo.md) |
+| IA y orquestación | **Orca Remote Server 1.4.321** como cockpit principal (`orca` con `sudo` desde el 2026-12-19, sin grupo `docker`, LAN/tailnet `:6768`, proyectos por SSH con `gh`, 6 bots en `Homelab HQ`, automatizaciones con precheck y handoff a Sophia) y Ollama local en RTX 3050 (CDI, [ADR 0029](docs/decisiones/0029-nvidia-solo-para-computo.md)). **Nuphos queda suspendido con datos conservados.** Guía: [`docs/07-ia-local/03-orca-servidor-y-flujo.md`](docs/07-ia-local/03-orca-servidor-y-flujo.md) |
+| PC principal | **Arch Linux / CachyOS** con Hyprland y Quickshell (`<USUARIO_ARCH>`, LAN `<IP_PC>`, Tailscale `<IP_TAILSCALE_PC>`), Tintero (`qwen4-cyber` en `:8085`), Pi y Gwen/Orca local, Cerebro por Syncthing y Samba (`pc` en solo lectura; `subidas` y `peliculas` con escritura), WoL y GRUB. Guía: [`docs/07-ia-local/04-arch-pc-y-ecosistema.md`](docs/07-ia-local/04-arch-pc-y-ecosistema.md) |
+| Actualizaciones automáticas | Orca (`orca-update.py`: check cada 15 min, nightly 04:00, aviso por Sophia y estado diario 08:10), APT nocturno 04:30 con log y contenedores a las 06:45 con `DIAS_MINIMOS=0` solo para los servicios de `SERVICIOS` |
 | Voz local (Jarvis) | `stacks/voz-local` aparcado junto con Nuphos: `faster-whisper` en RTX 3050 + `piper-tts` en CPU (`127.0.0.1:8120`) y puente de canal de voz para Discord, conservado para cuando se reactive |
 
-## Orquestación de IA y Voz Local (Fase 7)
+## Orquestación de IA, Arch y Voz Local (Fase 7)
 
-El cockpit principal actual es **Orca Remote Server** ([guía](docs/07-ia-local/03-orca-servidor-y-flujo.md)): usuario `orca` sin `sudo` ni `docker.sock`, escucha en `:6768` por LAN y tailnet, tareas de código en worktrees con OpenCode 2 y 4 bots DeepSeek (`Sophia`, `Aegis`, `Pulse` y `Kino`) en `Homelab HQ`, con automatizaciones que solo despiertan al modelo si el precheck detecta una anomalía nueva.
+El cockpit principal actual es **Orca Remote Server 1.4.321** ([guía](docs/07-ia-local/03-orca-servidor-y-flujo.md)): usuario `orca` con `sudo` completo desde el 2026-12-19 ([ADR 0030](docs/decisiones/0030-sudo-para-orca-y-homelab-agent.md)) y sin grupo `docker`, escucha en `:6768` por LAN y tailnet, tareas de código en worktrees con OpenCode 2 y 6 bots (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym` y `Gwen`) en `Homelab HQ`. Las automatizaciones solo despiertan al modelo si el precheck detecta una anomalía nueva; si la hay, Pulse o Aegis pasan siempre handoff a Sophia, que coordina y avisa. Los umbrales de rendimiento se ampliaron el 2026-12-23 (RAM disponible < 3500 MiB, RAM usada >= 10000 MiB, swap >= 4096 MiB, temperatura >= 65 °C, GPU >= 75 °C, load >= 4 y disco >= 85 %).
 
+- **Autoactualizaciones:** `/home/orca/bin/orca-update.py` (`check`, `update`, `status`), timers `orca-update-check` (15 min) y `orca-update-nightly` (04:00), `homelab-apt-nightly` (04:30 con `apt dist-upgrade` y log) y `homelab-actualizador` (06:45; `DIAS_MINIMOS=0` en el repo y en el instalado, solo servicios de `SERVICIOS`). Aviso de cambios pendientes y estado diario a las 08:10 en `Homelab HQ`.
+- **PC principal en Arch Linux / CachyOS:** Hyprland + Quickshell con dotfiles `akit4-dotfiles` (antes `cachyos-dotfiles`), Tintero local (`qwen4-cyber`) consumido por LAN desde el homelab, Pi y Gwen/Orca local, Samba montado (`pc` solo lectura; `subidas` y `peliculas` lectura/escritura), Syncthing de Cerebro en `/home/<USUARIO_ARCH>/Cerebro`, SSH en ambos sentidos y WoL/GRUB. Pendientes reales y detalles: [guía de Arch](docs/07-ia-local/04-arch-pc-y-ecosistema.md) y Cerebro `raw/t3/2026-12-23-*.md`.
 - **Nuphos (suspendido desde el 2026-12-17):** la [documentación de la etapa Nuphos](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md) se conserva como referencia; los 5 contenedores están parados (`restart=no`) y sus datos y volúmenes siguen intactos.
+- **Permisos:** `homelab-agent` conserva un `sudo` temporal sin fecha de fin (mantenido el 2026-12-21); el SSH temporal `99-qwen-temp.conf` está cerrado y verificado desde el 2026-12-19. Ver [ADR 0030](docs/decisiones/0030-sudo-para-orca-y-homelab-agent.md).
 - **Voz local ([`stacks/voz-local/`](stacks/voz-local/)):** aparcada junto con Nuphos; el código y su endurecimiento se conservan.
 - **Motor local:** Ollama en la RTX 3050 (CDI, [ADR 0029](docs/decisiones/0029-nvidia-solo-para-computo.md)) sigue disponible para tareas locales como la cuarentena.
 
@@ -165,7 +183,7 @@ El cockpit principal actual es **Orca Remote Server** ([guía](docs/07-ia-local/
    - [Fase 4: DNS con bloqueo de anuncios](docs/04-dns.md)
    - [Fase 5: servicios](docs/05-servicios/README.md) (en curso)
    - [Fase 6: copias de seguridad](docs/06-copias/README.md) (en curso)
-   - [Fase 7: IA local, Orca Remote Server y documentación histórica de Nuphos](docs/07-ia-local/03-orca-servidor-y-flujo.md) (en curso — [motor local](docs/07-ia-local/01-motor-local.md), [Orca](docs/07-ia-local/03-orca-servidor-y-flujo.md) y [Nuphos suspendido](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md))
+   - [Fase 7: IA local, Orca Remote Server, Arch y documentación histórica de Nuphos](docs/07-ia-local/03-orca-servidor-y-flujo.md) (en curso — [motor local](docs/07-ia-local/01-motor-local.md), [Orca](docs/07-ia-local/03-orca-servidor-y-flujo.md), [Arch/CachyOS](docs/07-ia-local/04-arch-pc-y-ecosistema.md) y [Nuphos suspendido](docs/07-ia-local/02-orquestacion-nuphos-y-voz.md))
    - Las siguientes fases (`docs/08-…`) a medida que se hagan.
 4. [`docs/decisiones/`](docs/decisiones/README.md): un ADR por decisión, con las alternativas descartadas.
 5. [`docs/guia-securizacion.md`](docs/guia-securizacion.md): qué se aplicó, adaptó o descartó de la guía de referencia.

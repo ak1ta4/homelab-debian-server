@@ -1,7 +1,7 @@
 # ADR 0002: el agente de IA trabaja en una cuenta sin privilegios
 
 - **Estado:** aceptada (2026-11-02). Se revisa en la Fase 1 (filtro de salida) y en la Fase 7 (acceso remoto del agente).
-- **Excepción vigente (2026-12-08):** `homelab-agent` tiene `sudo` sin contraseña para Antigravity hasta que el dueño lo quite ([ADR 0028](0028-sudo-para-antigravity.md)). Mientras dure, el "sin `sudo`" de abajo no se cumple.
+- **Excepciones vigentes (2026-12-23):** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva un `sudo` temporal sin fecha de fin desde el 2026-12-09, mantenido el 2026-12-21 ([ADR 0030](0030-sudo-para-orca-y-homelab-agent.md)). Mientras duren, el "sin `sudo`" de abajo no se cumple para esas cuentas. La excepción de la [ADR 0028](0028-sudo-para-antigravity.md) quedó sustituida el 2026-12-09.
 - **Decide:** el dueño.
 
 ## Contexto

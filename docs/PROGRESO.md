@@ -489,6 +489,13 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 
 ## Próximo
 
+> **Estado vigente y obsolescencias (2026-12-23):**
+> - **Orca Remote Server** está en `1.4.321` (`/opt/orca-server`, `orcad 0.1.0+62521f574197`) y sustituye definitivamente a T3 Code; los apartados de revisión de T3 de abajo son históricos.
+> - **Nuphos** sigue suspendido (5 contenedores parados, datos conservados) y sus webhooks quedan descartados.
+> - **SSH temporal `99-qwen-temp.conf` de `homelab-agent`:** cerrado y verificado el 2026-12-19; ya no es un pendiente.
+> - **Permisos:** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva `/etc/sudoers.d/99-homelab-agent-temp` (mantenido el 2026-12-21). Ver [ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md); la [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida.
+> - **PC principal:** Arch Linux / CachyOS es el sistema operativo principal; ver [guía de Arch](07-ia-local/04-arch-pc-y-ecosistema.md) y la sesión del 2026-12-23.
+
 - **Relevo de Claude Code a Antigravity (2026-12-08, pedido por el dueño).** El dueño pasa el trabajo del homelab a `agy` y deja de usar Claude Code. Lo que solo sabía Claude (su memoria, su página de pendientes de claude.ai y los acuerdos con el agente del PC) está volcado aquí, en el [método](agentes/metodo.md), en las [lecciones](lecciones-aprendidas.md) y en `~/privado/casa.md`. La página de pendientes queda congelada: lo vigente es este archivo. Qué depende de Claude Code y cómo quitarlo sin romper nada: [retirar Claude Code](agentes/retirar-claude-code.md) (nada borrado todavía).
   - **Primero, en este orden:**
     1. **2026-12-08, 4:20:** la primera pasada programada de `homelab-externa`. Mirar `/var/lib/homelab-externa/resultado.json` (lo lee cualquiera): `copias.ok` y `replica.ok` a `true`, con la fecha del día. Marcar la verificación de [discos de copia, 3](06-copias/03-discos-de-copia.md#3-verificación).
@@ -501,7 +508,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - el ADR de coordinación no puede ser el 0024 (ya es Vaultwarden): el siguiente libre es el **0027**; cambiar sus enlaces y la fila de la 0016 en el README de decisiones ("matizada por la 0019");
     - rebasar sobre `main` en vez de fusionar, y al resolver `AGENTS.md` y `metodo.md`, 9, conservar las reglas de los dos lados;
     - el agente del PC se formateó con el PC (2026-12-07): esa rama la retoma el dueño o `agy`.
-  - **Revisión de T3 Code hecha por Claude (2026-12-07), para cuando se monte:**
+  - **Revisión de T3 Code hecha por Claude (2026-12-07), histórica: T3 fue sustituido por Orca Remote Server el 2026-12-17.**
     - Recomendado: T3 solo en el PC; el homelab, por SSH con el menú `ia` (o Remote Control mientras exista Claude).
     - Condiciones: Anthropic permite su suscripción con "the unmodified Claude Code binary", pero no que terceros ofrezcan el inicio de sesión de claude.ai sobre el Agent SDK, que es lo que maneja T3. Google documenta `agy acp` para editores, sin nombrar T3. Leer las vigentes antes de decidir.
     - Permisos: T3 crea los hilos en "Full access"; poner **"Supervised"** por defecto antes del primer hilo.
@@ -517,7 +524,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB VRAM, CDI ya listo en [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)): empezar con `gemma3:4b` (cabe en 4 GB) y probar `Nemotron-3.5-Bolt-E4B` para *tool calling*;
   - **aprobación externa sin dar `sudo` al agente (decidido 2026-12-09):** vuelta a la [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md) ([ADR 0028](decisiones/0028-sudo-para-antigravity.md) sustituida). En la Fase 7, en lugar de `sudo`, el agente propondrá acciones de una lista cerrada (o scripts con su hash SHA-256) que el dueño confirmará con **TOTP** desde el panel HTTPS o Telegram, ejecutándose a través de un ayudante root de verbos fijos (como `homelab-panel-ayudante.service`);
   - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
-  - **Permisos de los agentes** (2026-12-08): Antigravity ya tiene `sudo` sin contraseña hasta que el dueño lo quite ([ADR 0028](decisiones/0028-sudo-para-antigravity.md)). Al diseñar la Fase 7, decidir si sigue, si pasa a un usuario propio de Antigravity (para que Claude Code o la IA local no lo compartan) o si se vuelve a la [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md). La IA local y cualquier tarea automática, **nunca** con ese usuario mientras tenga `sudo`.
+  - **Permisos de los agentes (actualizado 2026-12-23):** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva un `sudo` temporal desde el 2026-12-09, mantenido el 2026-12-21 ([ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md)); la excepción de Antigravity de la [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida. Al diseñar la Fase 7, revisar si se retiran ambos permisos. La IA local y cualquier tarea automática, **nunca** con un usuario mientras tenga `sudo`.
   - **"Jarvis" en Telegram** (dueño, 2026-11-30): una IA en el bot que use las consultas de la 5.2 como herramientas y proponga acciones con botón de confirmar y TOTP para lo delicado. Con una clave de API de pago por uso o la IA local, no con una suscripción.
   - **Llamadas:** el dueño quiere que pueda llamarle. La Bot API de Telegram no tiene llamadas. Opciones a valorar:
     - notas de voz con el bot, en los dos sentidos (voz a texto y texto a voz);
@@ -529,11 +536,11 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
     - T3 Code con la cuenta de Antigravity choca con su §6 ("software de terceros"), así que en el PC se usarán los clientes oficiales, salvo que Google lo aclare.
 - **Contraseñas únicas** (pedido por el dueño, 2026-11-29): algunas se repiten. Con Bitwarden, una distinta y aleatoria para cada cosa: cuentas externas, router, `sudo`, la frase de paso de la clave SSH, Samba y cada servicio web (Immich, Jellyfin, Beszel, AdGuard, Dozzle, Sunshine y Syncthing). Una cada vez, probando que se entra con la nueva. Los valores nunca van al repositorio ni al agente.
 - **Formateo del PC principal** (pedido por el dueño, 2026-12-07, sin margen de fallo): [guía](06-copias/02-formateo-del-pc.md). Recurso `formateo` creado (2026-12-07, subvolumen aparte, fuera de copias y snapshots). Syncthing al 100 % (13.972 archivos, 91 GB). El script de inventario está en el recurso `subidas`; falta que el dueño lo ejecute. Plan de copias acordado con el agente del PC (2026-12-07): copia 1 en un disco del PC que no se formatea (hecha, unos 190 GB); copia 2 de esa al recurso `formateo`, sin Documentos, Imágenes y Vídeos (ya en Syncthing) ni `.ssh` (va en un USB); después, huellas y una snapshot de solo lectura. No espera a los discos nuevos. **Hecho el 2026-12-07:** copia 2 (32.150 archivos) con todas las huellas iguales, y snapshot `respaldo-pc-antes-formateo` de solo lectura. Syncthing tiene 26.042 de los 26.132 archivos de Documentos, Imágenes y Vídeos; los 76 que no tiene (unos 121 MB: partidas, caché, una copia de Firefox y una repetición) solo están en la copia 1. Quedan las comprobaciones 1, 5, 6 y 7. **El dueño formateó el PC el 2026-12-07** y pidió borrar la copia por red: borrados ese día `/srv/datos/respaldo-pc`, sus snapshots `respaldo-pc-antes-formateo` y `-extra` y el recurso `formateo` (copia de `smb.conf` en `/etc/samba/`). Queda la copia 1, en el disco del PC.
-- **Segunda IA en la terminal: Antigravity CLI (`agy`)** (el dueño, 2026-12-07): [guía](agentes/antigravity.md). **Instalada el 2026-12-08, versión 1.5.25**, con sus permisos y su clon `~/homelab-agy`. Falta que el dueño inicie sesión y la primera prueba. Tiene `sudo` sin contraseña hasta que el dueño lo quite ([ADR 0028](decisiones/0028-sudo-para-antigravity.md)). Desde el PC, por SSH con el menú `ia` ([acceso por SSH](agentes/acceso-por-ssh.md)): elige Claude o Antigravity, cada una en su sesión de tmux. Falta la prueba del dueño desde el PC. Antes de usarla:
+- **Segunda IA en la terminal: Antigravity CLI (`agy`)** (el dueño, 2026-12-07): [guía](agentes/antigravity.md). **Instalada el 2026-12-08, versión 1.5.25**, con su clon `~/homelab-agy`. Falta que el dueño inicie sesión y la primera prueba. Situación de `sudo` actualizada el 2026-12-23: `homelab-agent` conserva un `sudo` temporal ([ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md)); la [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida. Desde el PC, por SSH con el menú `ia` ([acceso por SSH](agentes/acceso-por-ssh.md)): elige Claude o Antigravity, cada una en su sesión de tmux. Falta la prueba del dueño desde el PC. Antes de usarla:
   - los permisos de la guía (4.2);
   - su propio clon, con gitleaks;
   - la primera prueba (4.5).
-- **`sudo` de Antigravity:** activo desde el 2026-12-08 sin fecha de fin. Cuando el dueño diga, `sudo rm /etc/sudoers.d/homelab-agent-agy` y lo demás de la [ADR 0028, Cómo quitarlo](decisiones/0028-sudo-para-antigravity.md#cómo-quitarlo). El temporizador `homelab-agente-restaurar` se puede borrar después de las 22:50 del 2026-12-08.
+- **`sudo` de los agentes (2026-12-23):** `orca` tiene `sudo` completo y `homelab-agent` conserva `/etc/sudoers.d/99-homelab-agent-temp` (sin fecha de fin, mantenido el 21-dic). Cómo quitarlos: [ADR 0030, Cómo quitarlo](decisiones/0030-sudo-para-orca-y-homelab-agent.md#cómo-quitarlo). La [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida.
 - **Decisiones del dueño, preparadas sin aplicar (2026-12-07):**
   - **Suricata también en `tailscale0`**, para saber de qué dispositivo es cada alerta del nodo de salida. Cambio listo y validado con `suricata -T`; al aplicarlo, repetir el speedtest ([detección, 4.11](05-servicios/09-deteccion.md)).
   - **EDR con Velociraptor** en el PC y el servidor: [plan](05-servicios/13-edr-velociraptor.md). **Aparcado por ahora (2026-12-09, el dueño):** ya está ClamAV.
@@ -642,6 +649,8 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 
 ### Sesión 2026-12-17 — Orca Remote Server, Nuphos suspendido, papelera y snapshot
 
+> **Nota (2026-12-23):** esta sesión es histórica: Orca pasó a `1.4.321`, los bots son 6 (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`), se añadieron autoactualizaciones y el precheck con handoff a Sophia. Ver la sesión del 2026-12-23.
+
 - **Orca Remote Server sustituye a T3 Code como cockpit principal de agentes:**
   - Servicio systemd en `/opt/orca-server` con el usuario `orca`, sin `sudo` ni `docker.sock`; escucha en el puerto `6768`, y UFW solo permite `<RED_LAN>` y `tailscale0`. El router no reenvía puertos.
   - Clientes: Orca Desktop en el PC y Orca Mobile en el iPad/iPhone, por LAN (`<IP_SERVIDOR>:6768`) y fuera de casa por Tailscale (`<IP_TAILSCALE_SERVIDOR>:6768`).
@@ -681,9 +690,42 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - Probar una tarea real de código en worktree de Orca (`OpenCode 2`, Chat) y un turno real de Aegis/Pulse con el snapshot nuevo.
   - Revisar `Look around`/`Memory upkeep` en la UI de bots.
   - Kino propone un volcado de solo lectura `/var/lib/homelab-estado/biblioteca.json` (Radarr, Sonarr, qBittorrent, Prowlarr, Jellyfin, Seerr); pendiente de aprobación del dueño.
-  - Cerrar SSH temporal `99-qwen-temp.conf` de `homelab-agent` cuando Qwen4 Cyber acabe la auditoría y aplicar hallazgos.
+  - ~~Cerrar SSH temporal `99-qwen-temp.conf` de `homelab-agent`~~: **cerrado y verificado el 2026-12-19** (ver sesión 2026-12-23).
   - Retirar Nuphos cuando los avisos locales y una semana de uso lo confirmen.
-- **Notas:** el diseño de Nuphos/voz está en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md); el estado vigente de Orca está en Cerebro (`raw/t3/2026-12-17-orca-*.md`).
+- **Notas:** el diseño de Nuphos/voz está en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md); el estado vigente de Orca está en Cerebro (`raw/t3/2026-12-23-*.md`) y en la sesión siguiente.
+
+### Sesión 2026-12-23 — Orca 1.4.321, autoactualizaciones, Arch/CachyOS y permisos
+
+- **Orca Remote Server 1.4.321:**
+  - Servicio `/opt/orca-server` actualizado desde el release oficial `v1.4.321` (`orca-server-linux-x64.tar.gz`, checksum OK): `orca 1.4.321`, `orcad 0.1.0+62521f574197`, node 24.22.3.
+  - Copias previas: `/opt/orca-server.bak-20261223-193529` y `/home/orca/.config/orca/.orca-remote.bak-20261223-193529`. `orca-server.service` activo, puerto `6768` escuchando, `orca status` en `ready`; el proceso antiguo de `.orca-remote` (runtime 1.4.313) quedó fuera y corre el runtime embebido de `/opt/orca-server`.
+  - Verificados los 6 bots (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`) y las automatizaciones (Aegis/Pulse/Sophia/Homelab HQ). Pendiente: actualizar la app Orca de Arch si aún muestra 1.4.313.
+  - Cerebro: `raw/t3/2026-12-23-orca-update-1.4.321.md`.
+- **Autoactualizaciones y avisos:**
+  - Creado `/home/orca/bin/orca-update.py` (`check`, `update`, `status`): consulta GitHub, guarda estado en `/home/orca/.local/state/orca-update-state.json`, descarga con checksum SHA-256, copia `/opt/orca-server`, para/arranca el servicio con rollback si falla y resume pendientes de Orca, APT, Docker y Arch por SSH.
+  - Timers activos: `orca-update-check.timer` (cada 15 min), `orca-update-nightly.timer` (04:00 Europe/Madrid), `homelab-apt-nightly.timer` (04:30, `/usr/local/sbin/homelab-apt-nightly.sh` con `apt-get update`, `dist-upgrade -y`, `autoremove`/`autoclean` y log en `/var/log/homelab-apt-nightly.log`) y `homelab-actualizador.timer` (06:45).
+  - `homelab-actualizador`: `DIAS_MINIMOS = 0` en el instalado y reflejado en el repositorio (`stacks/actualizador/actualizador.py`); el script solo cubre los servicios listados en `SERVICIOS` (dozzle, homepage, vaultwarden, beszel, syncthing, jellyfin, adguard, immich, immich-albumes, qbittorrent, prowlarr, radarr, sonarr y suricata). Docs actualizadas en `docs/05-servicios/02-actualizador.md` y ADR 0018.
+  - Nuevas automatizaciones en `Homelab HQ`: `Sophia: aviso actualizacion Orca` (cada 15 min con `precheck-orca-update.py`; avisa una vez por versión o cambio de pendientes y pregunta si actualizar ahora o a las 04:00) y `Sophia: estado de actualizaciones` (diario 08:10 con Orca, APT, Docker y Arch). SOUL de Sophia actualizado.
+  - Estado al crear: Orca al día (1.4.321), APT 5 pendientes (Docker/containerd/nvidia-container-toolkit), Docker 6 contenedores esperando madurez, Arch no accesible por SSH en ese momento.
+  - Cerebro: `raw/t3/2026-12-23-orca-auto-updates.md` y `raw/t3/2026-12-23-bots-autonomia-y-updates.md`.
+- **Pulse y Aegis: precheck y handoff:**
+  - `precheck-anomalias.py` ampliado con umbrales de rendimiento: RAM disponible < 3500 MiB, RAM usada >= 10000 MiB, swap >= 4096 MiB, temperatura >= 65 °C, GPU >= 75 °C, load >= 4 y disco >= 85 %. Escribe `~/.local/state/pulse-alertas-activas.json`.
+  - `Pulse: alertas rendimiento` lee ese JSON y pasa SIEMPRE handoff a Sophia con evidencia; `Aegis: alertas seguridad` también pasa siempre handoff a Sophia. No cierran en silencio.
+- **PC principal en Arch Linux / CachyOS:**
+  - Arch en `sda` sin tocar `nvme0n1` (Windows 11 + BitLocker), usuario `<USUARIO_ARCH>`, LAN `<IP_PC>` y Tailscale `<IP_TAILSCALE_PC>`/`<HOST_PC>.<NOMBRE_TAILNET>`.
+  - Escritorio Hyprland 0.57.2 + Quickshell (`akit4-dotfiles`, antes `cachyos-dotfiles`; overlay privado `akit4-arch-private` y backup en `subidas/arch-private-backup/`), SDDM OLED, Kitty, Yazi/Thunar/Rofi, `cliphist` y Mako.
+  - IA local: Tintero v0.4.1 CUDA con `qwen4-cyber` en `:8085` (131K, reserva VRAM 2048 MiB, ~167,7 tok/s), Pi v0.73.1, runtime local de Orca y SOUL de Gwen preparado. Tintero consumido por LAN desde el homelab en `opencode.json` y `models.json` (`http://<IP_PC>:8085/v1`), con copias `.bak-20261223-000446`; verificado `/v1/models` y `/v1/chat/completions` 200.
+  - Cerebro sincronizado por Syncthing en `/home/<USUARIO_ARCH>/Cerebro`; Samba montado con `x-systemd.automount` (`pc` solo lectura; `subidas` y `peliculas` lectura/escritura); SSH `homelab` (clave + TOTP) y `arch` por LAN; WoL persistente en `enp7s0` y GRUB con Arch por defecto.
+  - Pendientes reales: Arch -> Windows -> imagen sin pantalla negra, SSH por Tailscale `arch-ts` (falta regla ACL), crear Gwen local si falta en la UI, WoL desde móvil/IA y actualizar docs de Cerebro. Guía: [`docs/07-ia-local/04-arch-pc-y-ecosistema.md`](07-ia-local/04-arch-pc-y-ecosistema.md).
+  - Cerebro: `raw/t3/2026-12-23-arch-ecosistema-ia.md`, `raw/t3/2026-12-23-tintero-lan-arch.md` y `raw/t3/2026-12-22-cachyos-dotfiles-setup.md`.
+- **Permisos, SSH y obsolescencias:**
+  - `orca` tiene `sudo` completo desde el 2026-12-19 (`/etc/sudoers.d/orca`, `visudo -c` OK y `sudo -u orca sudo -n id` = root); `homelab-agent` conserva `/etc/sudoers.d/99-homelab-agent-temp` (decisión del 2026-12-21). Documentado en la [ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md), [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md), `AGENTS.md` y `docs/agentes/metodo.md`.
+  - SSH temporal `99-qwen-temp.conf` de `homelab-agent` cerrado y verificado el 2026-12-19 (copia en `/root/99-qwen-temp.conf.bak-20261219-191133`; `sshd -T` confirma `publickey,keyboard-interactive`, sin contraseña y sin root). Ya no es pendiente.
+  - Obsoleto: T3 Code sustituido por Orca; Nuphos suspendido; SSH temporal cerrado; Orca actualizado a 1.4.321.
+- **Documentación y verificación:**
+  - Actualizados `README.md` (diagramas de red y flujo, insignias, tabla de arquitectura), `docs/07-ia-local/03-orca-servidor-y-flujo.md`, nueva guía `docs/07-ia-local/04-arch-pc-y-ecosistema.md`, `docs/05-servicios/02-actualizador.md`, `docs/05-servicios/03-nube.md`, `docs/05-servicios/02-alertas.md`, `docs/HOT.md`, `docs/glosario.md`, `stacks/samba/smb.conf` (share `peliculas`) y `stacks/actualizador/actualizador.py` (`DIAS_MINIMOS = 0`).
+  - `python3 scripts/verificar-docs.py` ejecutado sin errores al cerrar la rama; PR abierto desde `docs/orca-arch-autoactualizaciones` sin fusionar.
+- **Pendientes de esta sesión:** confirmar aviso real de actualizaciones y turno real de Aegis/Pulse con el snapshot nuevo; pendientes de Arch arriba; retirar Nuphos cuando se confirme; Fase 6 y Fase 7.
 
 ## Ideas (sin decidir)
 
