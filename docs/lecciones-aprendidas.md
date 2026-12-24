@@ -222,7 +222,7 @@ Errores reales, con su causa y su solución. Se escribe mientras se trabaja, no 
 
 - **Síntoma:** tras pasar Docker de 29.9.3 a 29.10.1, Dozzle se reiniciaba cada minuto con `Could not connect to any Docker Engine`, y el proxy respondía `503`.
 - **Causa:** con `live-restore`, los contenedores no se reinician al actualizar Docker. El proxy siguió en marcha, pero montando el socket antiguo, que ya no tenía a nadie detrás.
-- **Solución:** `sudo docker restart dozzle_proxy`.
+- **Solución:** `sudo docker restart dozzle_proxy`. Desde el 2026-12-24, `homelab-apt-nightly.sh` lo hace tras subir Docker por APT y comprueba `/healthcheck` en `:8080`; si sigue mal, reinicia `dozzle`.
 - **Lección:** lo que monta el socket de Docker se reinicia después de cada actualización de Docker. Dozzle se había actualizado a la vez y parecía el culpable: leer el registro antes de volver atrás.
 
 ## Una lista de AdGuard bloqueaba Tailscale
