@@ -114,17 +114,6 @@
 		reverse_proxy 127.0.0.1:3773
 	}
 
-	# Nuphos self-hosted (127.0.0.1:3100) y RustFS S3 (127.0.0.1:9100).
-	@nuphos host nuphos.{$DOMINIO}
-	handle @nuphos {
-		reverse_proxy 127.0.0.1:3100
-	}
-
-	@nuphos_s3 host nuphos-s3.{$DOMINIO}
-	handle @nuphos_s3 {
-		reverse_proxy 127.0.0.1:9100
-	}
-
 	handle {
 		abort
 	}
