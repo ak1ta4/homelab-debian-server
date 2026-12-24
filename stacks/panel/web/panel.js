@@ -92,8 +92,17 @@ function toast(texto) {
 // ---------- estado global ----------
 const E = {
   rango: leer("rango", "1h"), filtro: leer("filtro", "todos"), busca: "",
-  muestra: null, hist: null, cont: null, homelab: null, firmaCont: "",
+  muestra: null, hist: null, cont: null, homelab: null, servicios: null, firmaCont: "",
 };
+
+function urlServicio(nombre) {
+  for (const g of ((E.servicios && E.servicios.grupos) || [])) {
+    for (const s of (g.servicios || [])) {
+      if (s.nombre === nombre && s.url && /^https?:\/\//.test(s.url)) return s.url;
+    }
+  }
+  return null;
+}
 
 // ---------- gráficas (uPlot) ----------
 const graficas = {};
@@ -712,14 +721,29 @@ function pintarSeguridad() {
   const wz = r.wazuh;
   if (wz) {
     const pn = wz.por_nivel || {};
-    const ag = (wz.agentes || [])[0];
+    const ags = wz.agentes || [];
+    const ag = ags[0];
+    const agMal = ags.some((x) => x.estado !== "Active");
+    const cWz = Object.entries(wz.contenedores || {});
+    const cWzOk = cWz.filter(([, est]) => est === "running").length;
+    const cWzMal = cWz.length > 0 && cWzOk < cWz.length;
+    const estWz = (!wz.ok || cWzMal) ? ["grave", cWzMal ? "Contenedor caído" : "Con fallos"]
+      : (pn.graves || agMal) ? ["atencion", pn.graves ? "Hay graves" : "Agente caído"]
+      : ["bien", "En marcha"];
+    const paresWz = [
+      ["Leves", nf(pn.leves)], ["Medias", nf(pn.medias)], ["Graves", nf(pn.graves)],
+      ["Graves nuevas", nf(wz.n_graves_nuevas || 0)],
+      ["CIS", wz.cis !== undefined ? nf(wz.cis) + " %" : "—"],
+      ["Agente", ag ? (ag.estado === "Active" ? "conectado" : ag.estado) : "—"],
+    ];
+    if (cWz.length) paresWz.push(["Contenedores", `${cWzOk}/${cWz.length}`]);
+    paresWz.push(["Versión", wz.version || "—"], ["Resumen", relativo(wz.hora)]);
     caja(padre, {
-      etiqueta: "Wazuh", estado: wz.ok ? (pn.graves ? ["atencion", "Hay graves"] : ["bien", "En marcha"]) : ["grave", "Con fallos"],
+      etiqueta: "Wazuh", estado: estWz,
       valor: nf(wz.total_24h), peque: "alertas en 24 h",
-      pares: [["Leves", nf(pn.leves)], ["Medias", nf(pn.medias)], ["Graves", nf(pn.graves)], ["CIS", wz.cis !== undefined ? nf(wz.cis) + " %" : "—"],
-        ["Agente", ag ? (ag.estado === "Active" ? "conectado" : ag.estado) : "—"], ["Versión", wz.version || "—"], ["Resumen", relativo(wz.hora)]],
+      pares: paresWz,
       top: (wz.graves && wz.graves.length ? wz.graves : wz.frecuentes || []).slice(0, 4).map((x) => [x.regla, nf(x.n)]),
-      enlace: ["Abrir Wazuh", `https://${HOST}:8443`],
+      enlace: ["Abrir Wazuh", urlServicio("Wazuh") || `https://${HOST}:8443`],
     });
   }
   const su = r.suricata;
@@ -733,14 +757,43 @@ function pintarSeguridad() {
       top: (su.frecuentes || []).slice(0, 4).map((x) => [x.firma.replace(/^ET /, ""), nf(x.n)]),
     });
   }
+  const sp = r.spamhaus;
+  if (sp) {
+    const paresSp = [["Actualizado", relativo(sp.hora)], ["Tabla", "inet homelab_spamhaus"]];
+    if (sp.error) paresSp.push(["Error", String(sp.error).slice(0, 80)]);
+    caja(padre, {
+      etiqueta: "Spamhaus DROP", estado: sp.ok ? ["bien", "Activo"] : ["grave", "Con fallos"],
+      valor: nf(sp.redes), peque: "redes bloqueadas",
+      pares: paresSp,
+    });
+  }
   const av = r.antivirus;
   if (av) {
+    const firmasViejas = av.firmas_hora && (ahora() - av.firmas_hora) > 3 * 86400;
+    const escaneoViejo = av.hora && (ahora() - av.hora) > 50 * 3600;
+    const estAv = av.n_infectados ? ["grave", "Detecciones"]
+      : !av.ok ? ["atencion", "Con fallos"]
+      : firmasViejas ? ["atencion", "Firmas viejas"]
+      : escaneoViejo ? ["atencion", "Sin escaneo"]
+      : ["bien", "Limpio"];
+    const verFirmas = av.firmas ? String(av.firmas).split("/").slice(0, 2).join("/") : "—";
     caja(padre, {
-      etiqueta: "Antivirus · ClamAV", estado: av.n_infectados ? ["grave", "Detecciones"] : av.ok ? ["bien", "Limpio"] : ["atencion", "Con fallos"],
+      etiqueta: "Antivirus · ClamAV", estado: estAv,
       valor: av.n_infectados ? nf(av.n_infectados) : "Limpio", peque: av.n_infectados ? "detecciones" : `${nf(av.archivos)} archivos`,
       pares: [["Último análisis", relativo(av.hora)], ["Modo", av.modo || "—"], ["Duración", duracion(av.duracion)], ["Errores", nf(av.errores)],
-        ["Firmas", relativo(av.firmas_hora)]],
+        ["Base", verFirmas], ["Firmas", relativo(av.firmas_hora)]],
       top: (av.infectados || []).slice(0, 4).map((x) => [String(x), ""]),
+    });
+  }
+  const cu = r.cuarentena;
+  if (cu) {
+    const nAislados = cu.en_cuarentena !== null && cu.en_cuarentena !== undefined ? cu.en_cuarentena : cu.cuarentena_hist;
+    caja(padre, {
+      etiqueta: "Cuarentena · media", estado: nAislados ? ["atencion", "Con aislados"] : ["bien", "Limpia"],
+      valor: nf(nAislados), peque: nAislados === 1 ? "archivo aislado" : "archivos aislados",
+      pares: [["Analizados", nf(cu.analizados)], ["Permitidos", nf(cu.permitidos)],
+        ["Aislados (hist.)", nf(cu.cuarentena_hist)], ["Último análisis", cu.hora ? relativo(cu.hora) : "—"]],
+      top: (cu.aislados || []).slice(0, 4).map((x) => [String(x), "cuarentena"]),
     });
   }
   const ai = r.aide;
@@ -756,18 +809,67 @@ function pintarSeguridad() {
   }
   const si = h.sistema || {};
   const bans = si.fail2ban || [];
+  const f2b = (r.snapshot || {}).fail2ban_sshd;
+  const paresF2b = [["Datos", relativo(si.hora)]];
+  if (f2b && f2b.totales !== undefined) paresF2b.push(["Bloqueos (hist.)", nf(f2b.totales)]);
   caja(padre, {
-    etiqueta: "Fail2ban · SSH", estado: ["bien", "Activo"], valor: nf(bans.length), peque: bans.length === 1 ? "IP bloqueada" : "IP bloqueadas",
-    pares: [["Datos", relativo(si.hora)]], top: bans.slice(0, 6).map((ip) => [ip, "bloqueada"]),
+    etiqueta: "Fail2ban · SSH", estado: bans.length ? ["atencion", "Bloqueos"] : ["bien", "Activo"], valor: nf(bans.length), peque: bans.length === 1 ? "IP bloqueada" : "IP bloqueadas",
+    pares: paresF2b, top: bans.slice(0, 6).map((ip) => [ip, "bloqueada"]),
   });
   const ap = h.apt || {};
   const errores = si.actualizaciones || [];
+  const tApt = ((h.temporizadores || {}).temporizadores || []).find((x) => x.unidad === "homelab-apt-nightly.service");
+  const paresApt = [["Comprobado", relativo(ap.hora)], ["Errores (días)", nf(errores.length)]];
+  if (tApt) paresApt.push(["Nocturna", tApt.ultima ? `${tApt.resultado === "success" ? "bien" : (tApt.resultado || "—")} · ${relativo(tApt.ultima)}` : "nunca"]);
   caja(padre, {
-    etiqueta: "Actualizaciones", estado: errores.length ? ["atencion", "Con errores"] : (ap.seguridad ? ["atencion", "Pendientes"] : ["bien", "Al día"]),
+    etiqueta: "Actualizaciones · APT", estado: errores.length ? ["atencion", "Con errores"] : (ap.seguridad ? ["atencion", "Pendientes"] : ["bien", "Al día"]),
     valor: ap.total !== undefined ? nf(ap.total) : "—", peque: `pendientes · ${nf(ap.seguridad || 0)} de seguridad`,
-    pares: [["Comprobado", relativo(ap.hora)], ["Errores (días)", nf(errores.length)]],
+    pares: paresApt,
     top: (ap.paquetes || []).slice(0, 6).map((p) => [p.nombre, p.seguridad ? "seguridad" : p.version]),
   });
+  const act = r.actualizador;
+  if (act) {
+    const svcs = act.servicios || [];
+    const actualizados = svcs.filter((s) => s.resultado === "actualizado");
+    const fallos = svcs.filter((s) => s.resultado === "omitido" || s.resultado === "fallo" || s.resultado === "vuelto");
+    const manuales = svcs.filter((s) => s.resultado === "sin cambios" && s.motivo && s.motivo !== "al día");
+    const alDia = svcs.filter((s) => s.resultado === "sin cambios" && (!s.motivo || s.motivo === "al día"));
+    const topAct = [
+      ...fallos.map((s) => [s.servicio, s.resultado]),
+      ...actualizados.map((s) => [s.servicio, s.a ? `→ ${s.a}` : "actualizado"]),
+      ...manuales.map((s) => [s.servicio, s.a ? `manual (${s.a})` : "manual"]),
+    ].slice(0, 6);
+    caja(padre, {
+      etiqueta: "Actualizador · Docker",
+      estado: fallos.length ? ["atencion", "Con problemas"] : ["bien", "Al día"],
+      valor: fallos.length ? nf(fallos.length) : nf(actualizados.length),
+      peque: fallos.length ? (fallos.length === 1 ? "servicio omitido/fallo" : "servicios omitidos/fallos") : "actualizados hoy",
+      pares: [["Última ejecución", relativo(act.hora)], ["Actualizados", nf(actualizados.length)],
+        ["Omitidos / fallos", nf(fallos.length)], ["A mano", nf(manuales.length)], ["Al día", nf(alDia.length)]],
+      top: topAct,
+    });
+  }
+  const snap = r.snapshot;
+  if (snap) {
+    const anom = snap.anomalias_activas || {};
+    const aSeg = anom.seguridad || [];
+    const aRen = anom.rendimiento || [];
+    const totalAnom = aSeg.length + aRen.length;
+    const retrasado = snap.generado_ts && (ahora() - snap.generado_ts) > 900;
+    const estSnap = aSeg.length ? ["grave", "Anomalías"]
+      : aRen.length ? ["atencion", "Rendimiento"]
+      : retrasado ? ["atencion", "Retrasado"]
+      : ["bien", "En orden"];
+    const fmtAnom = (x) => (typeof x === "string" ? x : (x && (x.tipo || x.clave || x.mensaje || JSON.stringify(x))) || "—");
+    const orcaEst = si.orca_estado === "active" ? "activo" : (si.orca_estado || "—");
+    caja(padre, {
+      etiqueta: "Vigilancia · agentes", estado: estSnap,
+      valor: nf(totalAnom), peque: totalAnom === 1 ? "anomalía activa" : "anomalías activas",
+      pares: [["Snapshot", snap.generado_ts ? relativo(snap.generado_ts) : "—"],
+        ["Orca Server", orcaEst], ["Seguridad", nf(aSeg.length)], ["Rendimiento", nf(aRen.length)]],
+      top: [...aSeg.map((x) => [fmtAnom(x), "seguridad"]), ...aRen.map((x) => [fmtAnom(x), "rendimiento"])].slice(0, 6),
+    });
+  }
 }
 
 // ---------- 07 copias ----------
@@ -792,6 +894,38 @@ function pintarCopias() {
       etiqueta: "Snapshots · btrfs", estado: sn.ok ? ["bien", "Bien"] : ["grave", "Falló"], valor: relativo(sn.hora), peque: "último",
       pares: Object.entries(sn.subvolumenes || {}).map(([k, v]) => [k, `${nf(v.n)} · último ${fecha(v.ultimo)}`]),
     });
+  }
+  const ex = r.externa;
+  if (ex) {
+    const fecha = (s) => s ? s.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)$/, "$3/$2 $4:$5") : "—";
+    const uok = ex.ultimo_ok || {};
+    const ec = ex.copias;
+    if (ec) {
+      const estEc = ec.conectado === false ? ["atencion", "Desconectado"] : (ec.ok ? ["bien", "Bien"] : ["grave", "Falló"]);
+      const paresEc = [];
+      for (const rp of (ec.repos || [])) {
+        paresEc.push([rp.nombre, `${nf(rp.instantaneas)} inst. · ${bytes(rp.ocupa, 1000)}`]);
+      }
+      if (ec.uso) paresEc.push(["Disco", `${bytes(ec.uso.libre, 1000)} libres (${nf(ec.uso.pc, 1)} %)`]);
+      caja(padre, {
+        etiqueta: "Copia externa · HDD", estado: estEc,
+        valor: uok.copias ? relativo(uok.copias) : (ec.conectado === false ? "Sin disco" : "—"), peque: "última",
+        pares: paresEc,
+      });
+    }
+    const er = ex.replica;
+    if (er) {
+      const estEr = er.conectado === false ? ["atencion", "Desconectado"] : (er.ok ? ["bien", "Bien"] : ["grave", "Falló"]);
+      const paresEr = Object.entries(er.subvolumenes || {}).map(([k, v]) => [k, `${nf(v.n)} · último ${fecha(v.ultimo)}`]);
+      if (er.immich) paresEr.push(["Immich", `${er.immich.ok ? "bien" : "falló"} · ${nf(er.immich.n)}`]);
+      if (er.uso) paresEr.push(["Disco", `${bytes(er.uso.libre, 1000)} libres (${nf(er.uso.pc, 1)} %)`]);
+      if ((er.errores || []).length) paresEr.push(["Errores", nf(er.errores.length)]);
+      caja(padre, {
+        etiqueta: "Réplica · btrfs HDD", estado: estEr,
+        valor: uok.replica ? relativo(uok.replica) : (er.conectado === false ? "Sin disco" : "—"), peque: "última",
+        pares: paresEr,
+      });
+    }
   }
   const vivos = ((h.discos_vivos || {}).vivos) || {};
   for (const d of ((r.discos || {}).discos || [])) {
@@ -869,7 +1003,12 @@ async function refrescarHomelab() {
   try { E.homelab = await api("/api/homelab"); pintarTareas(); pintarSeguridad(); pintarCopias(); pintarDiscoDatos(); } catch (e) { /* luego */ }
 }
 async function refrescarServicios() {
-  try { pintarAccesos(await api("/api/servicios")); } catch (e) { /* luego */ }
+  try {
+    const d = await api("/api/servicios");
+    E.servicios = d;
+    pintarAccesos(d);
+    if (E.homelab) pintarSeguridad();
+  } catch (e) { /* luego */ }
 }
 function cada(ms, f) {
   const paso = async () => { await f(); setTimeout(paso, document.hidden ? Math.max(ms, 15000) : ms); };

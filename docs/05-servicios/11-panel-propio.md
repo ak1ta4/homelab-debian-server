@@ -23,10 +23,10 @@ Solo se abre desde la red de casa y la tailnet, y se entra con usuario, contrase
 | 01 | Accesos | Cada servicio en una tarjeta que lo abre en otra pestaña, con un punto que dice si responde. En el móvil, solo el nombre y el punto |
 | 02 | Rendimiento | CPU, memoria, red (entrada arriba, salida abajo) y disco. Periodo de 1 h (cada 2 s), 24 h, 7 d o 30 d, elegido en su cabecera |
 | 03 | Temperaturas | CPU, RTX 3050, gráfica integrada, NVMe, placa, disco de datos (SMART), ventiladores y batería. Su selector de periodo va a la par que el de Rendimiento |
-| 04 | Contenedores | Estado, salud, imagen, CPU (100 % = un núcleo, como `docker stats`), RAM y tiempo en marcha. Reiniciar, parar y arrancar |
-| 05 | Tareas | Los temporizadores `homelab-*` con su resultado. «Ejecutar ahora» y el historial de acciones |
-| 06 | Seguridad | Wazuh, Suricata, antivirus, AIDE, Fail2ban y actualizaciones pendientes |
-| 07 | Copias y discos | restic, snapshots, SMART y espacio libre |
+| 04 | Seguridad | Wazuh, Suricata, Spamhaus DROP, ClamAV, cuarentena multimedia, AIDE, Fail2ban, actualizaciones APT, actualizador Docker y vigilancia de agentes (snapshot/Orca) |
+| 05 | Copias y discos | restic local y externo (HDD), réplica btrfs, snapshots, SMART y espacio libre |
+| 06 | Contenedores | Estado, salud, imagen, CPU (100 % = un núcleo, como `docker stats`), RAM y tiempo en marcha. Reiniciar, parar y arrancar |
+| 07 | Tareas | Los temporizadores `homelab-*` y `orca-*` con su resultado. «Ejecutar ahora» y el historial de acciones |
 
 **Estilo:** inspirado en desmodus.co, sin copiar sus logos ni sus textos:
 

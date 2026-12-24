@@ -83,23 +83,33 @@ systemctl restart homelab-panel.service
 echo "arrancados"
 
 echo "== 6. Firewall (UFW) =="
-red=$(ip -4 -o route show dev eno1 scope link | awk '{print $1}' | head -1)
-[ -n "$red" ] || { echo "No encuentro la red de eno1"; exit 1; }
-copia=/var/backups/homelab-ufw-$(date +%Y%m%d-%H%M%S)
-install -d -m 700 "$copia"; cp -a /etc/ufw/user.rules /etc/ufw/user6.rules "$copia/"
-echo "copia de las reglas en $copia"
-for p in "$puerto" "$redireccion"; do
-  ufw status | grep -Eq "^$p/tcp +ALLOW( IN)? +$red" || ufw allow from "$red" to any port "$p" proto tcp comment 'Panel desde casa' >/dev/null
-  ufw status | grep -Eq "^$p/tcp on tailscale0 +ALLOW( IN)? " || ufw allow in on tailscale0 to any port "$p" proto tcp comment 'Panel tailnet' >/dev/null
-done
-ufw delete allow from "$red" to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
-ufw delete allow in on tailscale0 to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
-ufw status | grep -E "^($puerto|$redireccion|$antiguo)[/ ]" | sed -E "s#$red#<RED_LAN>#"
+dropin=/etc/systemd/system/homelab-panel.service.d/detras-de-caddy.conf
+detras_caddy=0
+test_puerto=$puerto
+if [ -f "$dropin" ] && grep -q '^Environment=PANEL_REDIRECCION=0' "$dropin"; then
+  detras_caddy=1
+  test_puerto=$(awk -F= '$1=="Environment=PANEL_PUERTO"{print $2}' "$dropin" | tail -1)
+  test_puerto=${test_puerto:-8800}
+  echo "INFO: panel detrás de Caddy en 127.0.0.1:$test_puerto (no se toca UFW)"
+else
+  red=$(ip -4 -o route show dev eno1 scope link | awk '{print $1}' | head -1)
+  [ -n "$red" ] || { echo "No encuentro la red de eno1"; exit 1; }
+  copia=/var/backups/homelab-ufw-$(date +%Y%m%d-%H%M%S)
+  install -d -m 700 "$copia"; cp -a /etc/ufw/user.rules /etc/ufw/user6.rules "$copia/"
+  echo "copia de las reglas en $copia"
+  for p in "$puerto" "$redireccion"; do
+    ufw status | grep -Eq "^$p/tcp +ALLOW( IN)? +$red" || ufw allow from "$red" to any port "$p" proto tcp comment 'Panel desde casa' >/dev/null
+    ufw status | grep -Eq "^$p/tcp on tailscale0 +ALLOW( IN)? " || ufw allow in on tailscale0 to any port "$p" proto tcp comment 'Panel tailnet' >/dev/null
+  done
+  ufw delete allow from "$red" to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
+  ufw delete allow in on tailscale0 to any port "$antiguo" proto tcp >/dev/null 2>&1 || true
+  ufw status | grep -E "^($puerto|$redireccion|$antiguo)[/ ]" | sed -E "s#$red#<RED_LAN>#"
+fi
 
 echo "== 7. Pruebas =="
 fallos=0
 comprueba() { if [ "$2" = "$3" ]; then echo "BIEN: $1"; else echo "MAL: $1 (sale $2, debía $3)"; fallos=1; fi; }
-for _ in $(seq 30); do curl -sk -o /dev/null --max-time 2 "https://127.0.0.1:$puerto/entrar" && break; sleep 1; done
+for _ in $(seq 30); do curl -sk -o /dev/null --max-time 2 "https://127.0.0.1:$test_puerto/entrar" && break; sleep 1; done
 s=/run/homelab-panel-ayudante/ayudante.sock
 comprueba "socket del ayudante 660 root:panel" "$(stat -c '%a %U:%G' "$s")" "660 root:panel"
 n=$(printf '{"verbo":"contenedores"}\n' | python3 -I -c '
@@ -120,16 +130,20 @@ import json, socket, sys
 c = socket.socket(socket.AF_UNIX); c.connect(sys.argv[1]); c.sendall(sys.stdin.buffer.read())
 print(json.loads(c.makefile().readline())["ok"])' "$s")
 comprueba "el ayudante rechaza una acción fuera de la lista" "$mal" "False"
-comprueba "la página de entrada responde por HTTPS" "$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$puerto/entrar")" 200
-comprueba "sin sesión no hay datos" "$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$puerto/api/estado")" 401
-comprueba "sin sesión no hay acciones" "$(curl -sk -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' "https://127.0.0.1:$puerto/api/accion" -d '{}')" 401
-comprueba "cabecera CSP" "$(curl -sk -D - -o /dev/null "https://127.0.0.1:$puerto/entrar" | grep -ci '^content-security-policy: default-src .self.')" 1
+comprueba "la página de entrada responde por HTTPS" "$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$test_puerto/entrar")" 200
+comprueba "sin sesión no hay datos" "$(curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1:$test_puerto/api/estado")" 401
+comprueba "sin sesión no hay acciones" "$(curl -sk -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' "https://127.0.0.1:$test_puerto/api/accion" -d '{}')" 401
+comprueba "cabecera CSP" "$(curl -sk -D - -o /dev/null "https://127.0.0.1:$test_puerto/entrar" | grep -ci '^content-security-policy: default-src .self.')" 1
 comprueba "el panel corre como panel" "$(ps -o user= -p "$(systemctl show -p MainPID --value homelab-panel.service)")" panel
-comprueba "solo IPv4 en el $puerto" "$(ss -ltnH "sport = :$puerto" | awk '{print $4}' | sort -u | tr '\n' ' ')" "0.0.0.0:$puerto "
-comprueba "el $redireccion redirige al panel" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: homelab.home.arpa' "http://127.0.0.1:$redireccion/x")" "308 https://homelab.home.arpa/x"
-comprueba "reglas UFW de la red de casa (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp +ALLOW( IN)? +$red")" 2
-comprueba "reglas UFW de la tailnet (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp on tailscale0 +ALLOW( IN)? ")" 2
-comprueba "sin reglas del $antiguo" "$(ufw status | grep -Ec "^$antiguo/tcp")" 0
+if [ "$detras_caddy" = 1 ]; then
+  comprueba "solo localhost en el $test_puerto" "$(ss -ltnH "sport = :$test_puerto" | awk '{print $4}' | sort -u | tr '\n' ' ')" "127.0.0.1:$test_puerto "
+else
+  comprueba "solo IPv4 en el $puerto" "$(ss -ltnH "sport = :$puerto" | awk '{print $4}' | sort -u | tr '\n' ' ')" "0.0.0.0:$puerto "
+  comprueba "el $redireccion redirige al panel" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: homelab.home.arpa' "http://127.0.0.1:$redireccion/x")" "308 https://homelab.home.arpa/x"
+  comprueba "reglas UFW de la red de casa (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp +ALLOW( IN)? +$red")" 2
+  comprueba "reglas UFW de la tailnet (443 y 80)" "$(ufw status | grep -Ec "^($puerto|$redireccion)/tcp on tailscale0 +ALLOW( IN)? ")" 2
+  comprueba "sin reglas del $antiguo" "$(ufw status | grep -Ec "^$antiguo/tcp")" 0
+fi
 gpu=$(ls -d /sys/bus/pci/drivers/nvidia/0000:* 2>/dev/null | head -1)
 if [ -n "$gpu" ]; then
   sleep 6

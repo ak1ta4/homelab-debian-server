@@ -733,6 +733,13 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Parche local (rama `fix/apt-nightly-dozzle-proxy`, sin aplicar en el servidor):** añadidos a `stacks/actualizador/` `homelab-apt-nightly.sh`, `homelab-apt-nightly.service`, `homelab-apt-nightly.timer` e `instalar-apt-nightly.sh`; `stacks/avisos/actualizar.sh` también instala el script. Tras `apt-get`, el script compara `docker-ce`, `docker-ce-cli` y `containerd.io`; si cambiaron o Dozzle no da 200 en `http://127.0.0.1:8080/healthcheck`, reinicia `dozzle_proxy`, espera hasta 60 s, y si sigue mal reinicia `dozzle` y espera hasta 120 s. Cualquier fallo se registra en `/var/log/homelab-apt-nightly.log` y no aborta APT. Probado en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (cambios de Docker, sano sin cambios, fallback a `dozzle` y fallo sin abortar); `bash -n` y `verificar-docs.py` OK.
 - **Pendiente:** aplicar el parche en `/opt/homelab`, ejecutar `sudo bash stacks/actualizador/instalar-apt-nightly.sh` y comprobar en la siguiente actualización de Docker que Dozzle vuelve a `healthy` y `/healthcheck` da 200.
 
+### Sesión 2026-12-24 — Actualización del panel propio
+
+- **Panel (`stacks/panel/`):** añadido soporte para Spamhaus DROP, cuarentena multimedia (`estado.json` + carpeta aislada), actualizador Docker (`resultado.json`), vigilancia de agentes (`snapshot.json` y estado de `orca-server`), copias externas HDD y réplica btrfs (`homelab-externa`), versión de firmas de ClamAV, salud de contenedores/agentes en Wazuh y enlace dinámico a Wazuh desde `/api/servicios` (corrige el enlace fijo a `homelab.home.arpa:8443`).
+- **Ayudante y tareas:** `ayudante.py` lista también los temporizadores `orca-*` (22 en total) y añade 7 tareas seguras `oneshot` a `TAREAS` (`spamhaus`, `externa`, `estado-snapshot`, `apt-nightly`, `vaciar-papelera`, `cerebro`, `descargas-cache`). `instalar.sh` detecta `detras-de-caddy.conf` para no tocar UFW y probar en `127.0.0.1:8800`.
+- **Comprobado:** desplegado en el servidor con `sudo bash stacks/panel/instalar.sh` (10/10 pruebas `BIEN`, aislamiento `1.9 OK` / `3.6 OK`), `ayudante` devuelve `orca_estado: active`, 22 timers, 17 tareas y 30 contenedores; `panel.js?v=4` sirve HTTP 200 con las 6 tarjetas nuevas y Caddy responde HTTP 200.
+- **Rama pendiente de aplicar en `/opt/homelab` y subir:** `feat/panel-actualizar-seguridad` (parche en `/tmp/homelab-parches-agy/`).
+
 ## Ideas (sin decidir)
 
 - **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.

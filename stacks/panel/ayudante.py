@@ -49,6 +49,13 @@ TAREAS = {
     "wazuh-resumen": ("homelab-wazuh-resumen.service", "Resumen de Wazuh"),
     "actualizador": ("homelab-actualizador.service", "Actualizador de contenedores"),
     "informe": ("homelab-informe.service", "Informe por Telegram"),
+    "spamhaus": ("homelab-spamhaus.service", "Listas Spamhaus DROP"),
+    "externa": ("homelab-externa.service", "Copias externas (AISENS)"),
+    "estado-snapshot": ("homelab-estado-snapshot.service", "Snapshot de estado (agentes)"),
+    "apt-nightly": ("homelab-apt-nightly.service", "Actualización APT nocturna"),
+    "vaciar-papelera": ("homelab-vaciar-papelera.service", "Vaciar papelera (+14 días)"),
+    "cerebro": ("homelab-cerebro-self-nourish.service", "Actualizar estado en Cerebro"),
+    "descargas-cache": ("homelab-descargas-cache.service", "Caché de descargas (Radarr/Sonarr)"),
 }
 ACCIONES_CONTENEDOR = {"reiniciar": "restart", "parar": "stop", "arrancar": "start"}
 NOMBRE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$")
@@ -201,13 +208,21 @@ def v_sistema(_):
         with open(RECOLECTOR) as f:
             d = json.load(f)
     except (OSError, ValueError):
-        return {"hora": 0}
+        d = {}
+    orca_estado = None
+    try:
+        r = subprocess.run(["systemctl", "is-active", "orca-server.service"],
+                           capture_output=True, text=True, timeout=5)
+        orca_estado = (r.stdout or "").strip() or None
+    except Exception:
+        orca_estado = None
     return {"hora": d.get("hora", 0), "fail2ban": d.get("fail2ban", []),
-            "actualizaciones": d.get("actualizaciones", [])}
+            "actualizaciones": d.get("actualizaciones", []),
+            "orca_estado": orca_estado}
 
 
 def v_temporizadores(_):
-    r = subprocess.run(["systemctl", "list-timers", "--all", "--output=json", "homelab-*"],
+    r = subprocess.run(["systemctl", "list-timers", "--all", "--output=json", "homelab-*", "orca-*"],
                        capture_output=True, text=True, timeout=20)
     temporizadores = json.loads(r.stdout or "[]")
     unidades = sorted({t.get("activates", "") for t in temporizadores if t.get("activates")})

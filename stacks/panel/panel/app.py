@@ -41,7 +41,11 @@ BD = os.path.join(ESTADO, "panel.db")
 AYUDANTE = "/run/homelab-panel-ayudante/ayudante.sock"
 SERVICIOS = os.path.join(BASE, "servicios.json")
 RESULTADOS = {n: f"/var/lib/homelab-{n}/resultado.json" for n in
-              ("wazuh", "suricata", "antivirus", "aide", "copias", "snapshots", "actualizador", "discos")}
+              ("wazuh", "suricata", "antivirus", "aide", "copias", "snapshots",
+               "actualizador", "discos", "externa", "spamhaus")}
+SNAPSHOT = "/var/lib/homelab-estado/snapshot.json"
+CUARENTENA_ESTADO = "/srv/multimedia/cuarentena/estado.json"
+CUARENTENA_DIR = "/srv/multimedia/cuarentena/cuarentena"
 COOKIE = "__Host-panel"
 SESION = 7 * 86400
 RETENCION = 30 * 86400
@@ -253,6 +257,82 @@ async def bucle_apt():
         await asyncio.sleep(1800)
 
 
+def leer_cuarentena():
+    datos = None
+    try:
+        with open(CUARENTENA_ESTADO) as f:
+            datos = json.load(f)
+    except (OSError, ValueError):
+        pass
+    aislados = []
+    try:
+        for nombre in sorted(os.listdir(CUARENTENA_DIR)):
+            if not nombre.startswith("."):
+                # Quitar prefijo de timestamp UNIX si existe.
+                limpio = nombre.split("_", 1)[1] if "_" in nombre and nombre.split("_", 1)[0].isdigit() else nombre
+                aislados.append(limpio)
+    except OSError:
+        aislados = None
+    if datos is None and aislados is None:
+        return None
+    analizados = 0
+    permitidos = 0
+    cuarentena_hist = 0
+    ultima = 0
+    if isinstance(datos, dict):
+        for v in datos.values():
+            if not isinstance(v, dict):
+                continue
+            analizados += 1
+            accion = v.get("accion")
+            if accion == "permitir":
+                permitidos += 1
+            elif accion == "cuarentena":
+                cuarentena_hist += 1
+            h = v.get("hora")
+            if isinstance(h, str) and h:
+                try:
+                    ts = datetime.datetime.strptime(h, "%Y-%m-%d %H:%M:%S").timestamp()
+                    if ts > ultima:
+                        ultima = ts
+                except ValueError:
+                    pass
+    return {
+        "analizados": analizados,
+        "permitidos": permitidos,
+        "cuarentena_hist": cuarentena_hist,
+        "en_cuarentena": len(aislados) if aislados is not None else None,
+        "aislados": (aislados or [])[:4],
+        "hora": ultima or None,
+    }
+
+
+def leer_snapshot():
+    try:
+        with open(SNAPSHOT) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    gen = d.get("generado_utc")
+    gen_ts = None
+    if isinstance(gen, str) and gen:
+        try:
+            gen_ts = datetime.datetime.fromisoformat(gen.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            pass
+    anom = d.get("anomalias_activas") or {}
+    seg = d.get("seguridad_y_tareas") or {}
+    return {
+        "generado_utc": gen,
+        "generado_ts": gen_ts,
+        "anomalias_activas": {
+            "seguridad": list(anom.get("seguridad") or [])[:10],
+            "rendimiento": list(anom.get("rendimiento") or [])[:10],
+        },
+        "fail2ban_sshd": seg.get("fail2ban_sshd"),
+    }
+
+
 def leer_resultados():
     salida = {}
     for n, ruta in RESULTADOS.items():
@@ -261,6 +341,8 @@ def leer_resultados():
                 salida[n] = json.load(f)
         except (OSError, ValueError):
             salida[n] = None
+    salida["cuarentena"] = leer_cuarentena()
+    salida["snapshot"] = leer_snapshot()
     return salida
 
 
@@ -320,6 +402,10 @@ def calcular_avisos(m, res):
             a("grave", f"El antivirus encontró {plural(av['n_infectados'], 'archivo infectado', 'archivos infectados')}", "seguridad")
         elif av.get("ok") is False:
             a("aviso", "El último análisis del antivirus falló", "seguridad")
+        if av.get("firmas_hora") and time.time() - av["firmas_hora"] > 3 * 86400:
+            a("aviso", "Firmas de ClamAV sin actualizar (>3 días)", "seguridad")
+        if av.get("hora") and time.time() - av["hora"] > 50 * 3600:
+            a("aviso", "ClamAV lleva más de 50 h sin analizar", "seguridad")
     ai = res.get("aide")
     if ai:
         if (ai.get("cambios") or {}).get("criticos"):
@@ -327,14 +413,40 @@ def calcular_avisos(m, res):
         elif ai.get("ok") is False:
             a("aviso", "La última comprobación de AIDE falló", "seguridad")
     su = res.get("suricata")
-    if su and su.get("n_graves_nuevas"):
-        a("grave", f"Suricata: {plural(su['n_graves_nuevas'], 'alerta grave nueva', 'alertas graves nuevas')}", "seguridad")
+    if su:
+        if su.get("contenedor") and su.get("contenedor") != "running":
+            a("grave", f"Suricata está {su.get('contenedor')}", "seguridad")
+        if su.get("n_graves_nuevas"):
+            a("grave", f"Suricata: {plural(su['n_graves_nuevas'], 'alerta grave nueva', 'alertas graves nuevas')}", "seguridad")
     wz = res.get("wazuh")
     if wz:
         if wz.get("ok") is False:
             a("aviso", "Wazuh no responde bien", "seguridad")
-        elif (wz.get("por_nivel") or {}).get("graves"):
+        for nombre_c, est_c in (wz.get("contenedores") or {}).items():
+            if est_c != "running":
+                a("grave", f"Wazuh: {nombre_c} está {est_c}", "seguridad")
+        for ag in wz.get("agentes") or []:
+            if ag.get("estado") != "Active":
+                a("aviso", f"Wazuh: agente {ag.get('nombre') or ag.get('id')} en {ag.get('estado')}", "seguridad")
+        if (wz.get("por_nivel") or {}).get("graves"):
             a("aviso", f"Wazuh: {plural(wz['por_nivel']['graves'], 'alerta grave', 'alertas graves')} en 24 h", "seguridad")
+    sp = res.get("spamhaus")
+    if sp and sp.get("ok") is False:
+        a("aviso", "Spamhaus DROP falló al actualizar", "seguridad")
+    act = res.get("actualizador")
+    if act:
+        fallos_act = [s for s in act.get("servicios", []) if s.get("resultado") in ("omitido", "fallo", "vuelto")]
+        if fallos_act:
+            a("aviso", f"Actualizador Docker: {plural(len(fallos_act), 'servicio con problema', 'servicios con problemas')}", "seguridad")
+    sn_ag = res.get("snapshot")
+    if sn_ag:
+        anom = sn_ag.get("anomalias_activas") or {}
+        if anom.get("seguridad"):
+            a("aviso", f"Alertas activas de seguridad: {len(anom['seguridad'])}", "seguridad")
+        if anom.get("rendimiento"):
+            a("aviso", f"Alertas activas de rendimiento: {len(anom['rendimiento'])}", "rendimiento")
+        if sn_ag.get("generado_ts") and time.time() - sn_ag["generado_ts"] > 900:
+            a("aviso", "Snapshot de agentes lleva más de 15 min sin actualizarse", "seguridad")
     co = res.get("copias")
     if co:
         for r in co.get("repos", []):
@@ -342,6 +454,23 @@ def calcular_avisos(m, res):
                 a("grave", f"Falló la copia «{r.get('nombre')}»", "copias")
         if time.time() - (co.get("fin") or co.get("hora") or 0) > 36 * 3600:
             a("aviso", "Más de 36 h sin copia de seguridad", "copias")
+    ex = res.get("externa")
+    if ex:
+        ec = ex.get("copias") or {}
+        er = ex.get("replica") or {}
+        uok = ex.get("ultimo_ok") or {}
+        if ec.get("conectado") is False:
+            a("aviso", "Disco externo de copias desconectado", "copias")
+        elif ec.get("ok") is False:
+            a("grave", "Falló la copia externa en HDD", "copias")
+        elif uok.get("copias") and time.time() - uok["copias"] > 48 * 3600:
+            a("aviso", "Más de 48 h sin copia externa", "copias")
+        if er.get("conectado") is False:
+            a("aviso", "Disco externo de réplica desconectado", "copias")
+        elif er.get("ok") is False:
+            a("grave", "Falló la réplica btrfs externa", "copias")
+        elif uok.get("replica") and time.time() - uok["replica"] > 48 * 3600:
+            a("aviso", "Más de 48 h sin réplica externa", "copias")
     sn = res.get("snapshots")
     if sn and sn.get("ok") is False:
         a("aviso", "Fallaron los snapshots", "copias")

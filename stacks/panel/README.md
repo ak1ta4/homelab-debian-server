@@ -39,8 +39,8 @@ Es un servicio del sistema, no de Docker: lo filtra UFW, no `DOCKER-USER`. Desde
 |---|---|
 | `contenedores` | Estado, salud, imagen, puertos, CPU y RAM de cada contenedor (API de Docker) |
 | `discos` | Temperatura SMART al momento, sin despertar un disco en reposo (`smartctl -n standby`) |
-| `sistema` | IP bloqueadas por Fail2ban y errores de las actualizaciones (del recolector de los avisos) |
-| `temporizadores` | Los `homelab-*`: última y próxima ejecución, resultado y duración |
+| `sistema` | IP bloqueadas por Fail2ban, errores de las actualizaciones (del recolector de los avisos) y estado de `orca-server` |
+| `temporizadores` | Los `homelab-*` y `orca-*`: última y próxima ejecución, resultado y duración |
 | `accion` | Reiniciar, parar o arrancar un contenedor que exista, o lanzar una tarea de la lista `TAREAS` |
 
 Fuera de la lista: reiniciar o apagar el servidor, comandos libres, SSH, red, firewall y arranque.
