@@ -4,7 +4,7 @@
 
 ## 1. Qué vamos a hacer y por qué
 
-**En sencillo:** cada día a las 06:45, el servidor mira si hay versiones nuevas de los servicios listados en `SERVICIOS`. Si la versión es compatible y no avisa de que rompe nada, la instala; desde el 2026-12-23 no espera días (`DIAS_MINIMOS=0` en el instalado y en el repositorio). Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó. Además, Orca se comprueba cada 15 minutos y se actualiza a las 04:00, APT se actualiza a las 04:30 y Sophia avisa de los cambios pendientes y publica el estado diario a las 08:10.
+**En sencillo:** cada día a las 06:45, el servidor mira si hay versiones nuevas de los servicios listados en `SERVICIOS`. Si la versión es compatible y no avisa de que rompe nada, la instala; desde el 2026-12-23 no espera días (`DIAS_MINIMOS=0` en el instalado y en el repositorio). Antes copia los datos, y después comprueba que el servicio funciona de verdad. Si no funciona, lo deja como estaba. Por la mañana, el informe dice qué se actualizó. Además, Orca se comprueba cada 15 minutos y se actualiza a las 04:00, APT se actualiza a las 04:30 (y, si Docker cambia, reinicia el proxy de Dozzle y comprueba su salud) y Sophia avisa de los cambios pendientes y publica el estado diario a las 08:10.
 
 **Técnicamente:**
 - `actualizador.py`, como root, con `homelab-actualizador.timer` a las 06:45 (`OnCalendar=*-*-* 06:45:00`). Va antes de apt y del informe (9:00). Apt pasa a las 7:00-8:00 y, si el actualizador no ha terminado, espera (`After=` en `apt-daily-upgrade.service`). Una actualización de Docker o un reinicio a mitad le impedirían volver atrás. Antes era a las 4:00 y después a las 6:30; el dueño lo quiso lo más tarde posible (2026-11-30) y el 2026-12-23 quedó en 06:45.
@@ -91,6 +91,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
   - `status` resume los pendientes de Orca, APT, Docker y Arch.
   - Timers: `orca-update-check.timer` cada 15 minutos y `orca-update-nightly.timer` diario a las 04:00 Europe/Madrid.
 - **APT nocturno:** `homelab-apt-nightly.timer` ejecuta `/usr/local/sbin/homelab-apt-nightly.sh` a las 04:30 Europe/Madrid (`apt-get update`, `dist-upgrade -y` con `--force-confdef --force-confold`, `autoremove` y `autoclean`), con salida en `/var/log/homelab-apt-nightly.log`. El apt diario de Debian sigue en la ventana de 7:00-8:00.
+  - **Prevención de Dozzle tras actualizar Docker (2026-12-24):** con `live-restore`, al reiniciar `dockerd` los contenedores siguen, pero `dozzle_proxy` conserva el socket antiguo y Dozzle queda `unhealthy` con `/healthcheck` 500 (pasó al subir `docker-ce`/`docker-ce-cli` de 29.10.1 a 29.10.2). El proxy sigue fuera del actualizador de contenedores ([ADR 0018](../decisiones/0018-contenedores-que-se-actualizan-solos.md)). Por eso el script APT compara antes y después las versiones de `docker-ce`, `docker-ce-cli` y `containerd.io`; si alguna cambió, o si `http://127.0.0.1:8080/healthcheck` no da 200, reinicia `dozzle_proxy`, espera hasta 60 s a que Dozzle dé 200 y, si sigue mal, reinicia `dozzle` y espera hasta 120 s. Todo queda en el log; si Dozzle sigue fallando, el script termina igualmente y no aborta la actualización APT. Script y unidades en `stacks/actualizador/`; para aplicar el parche en el servidor: `sudo bash /opt/homelab/stacks/actualizador/instalar-apt-nightly.sh` (copia previa con fecha, no ejecuta la actualización). Repetir a mano `sudo docker restart dozzle_proxy` solo si se actualiza Docker fuera de las 04:30.
 - **Avisos en Orca:** `precheck-orca-update.py` y la automatización `Sophia: aviso actualizacion Orca` (cada 15 minutos) avisan una vez por versión nueva de Orca o por cambio en el conjunto de pendientes; si es Orca, preguntan si actualizar ahora o a las 04:00. `Sophia: estado de actualizaciones` publica el resumen diario a las 08:10 en `Homelab HQ`. El detalle del flujo está en la [guía de Orca](../07-ia-local/03-orca-servidor-y-flujo.md).
 
 ## 5. Verificación
@@ -111,6 +112,8 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - **Efecto que no esperaba:** al reiniciar el temporizador de apt, se ejecutó en ese momento (4:49). Con `Persistent=true`, su última ejecución era la del domingo a las 6:04. La siguiente con la hora nueva (domingo a las 7:00) ya había pasado, así que se puso al día. Solo instaló Claude Code y no hizo falta reiniciar. Pasa una vez, al mover la hora más tarde: `actualizar.sh` ya solo reinicia ese temporizador si cambia el horario, y lo avisa.
 - [ ] Una actualización real de madrugada, en el informe de las 9:00.
 - [x] En el servidor (2026-12-23): `DIAS_MINIMOS = 0` en `/usr/local/lib/homelab-actualizador/actualizador.py` y en el repo; `homelab-actualizador.timer` a las 06:45; `orca-update-check.timer` cada 15 min, `orca-update-nightly.timer` a las 04:00 y `homelab-apt-nightly.timer` a las 04:30, los cuatro `enabled`; Orca `1.4.321` al día y estado con APT 5 pendientes, Docker 6 esperando madurez y Arch no accesible por SSH en ese momento.
+- [x] En el servidor (2026-12-24, 04:30): `homelab-apt-nightly.timer` subió `docker-ce`/`docker-ce-cli` de 29.10.1 a 29.10.2 y reinició `dockerd`; `dozzle_proxy` se quedó con el socket antiguo y `dozzle` quedó `running (unhealthy)` con `/healthcheck` 500. El resto de servicios siguió sano. Es el fallo que corrige el script APT actualizado.
+- [ ] Prevención de Dozzle (2026-12-24): probada en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (Docker cambia y Dozzle se recupera con el proxy; sin cambios y sano no reinicia nada; fallback a `dozzle`; fallo persistente sin abortar APT) y `bash -n` OK. Falta aplicarla en el servidor con `instalar-apt-nightly.sh` y verla en la siguiente subida de Docker.
 
 ## 6. Errores frecuentes
 
@@ -124,6 +127,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 | Vuelve atrás cada noche | La versión nueva falla de verdad, o la prueba es demasiado estricta | Mirar `journalctl -u homelab-actualizador` y la carpeta `…-fallida-<FECHA>` |
 | apt se ejecuta justo al instalar o cambiar el horario | `Persistent=true`: la ejecución de la hora nueva ya había pasado y se pone al día | Nada; pasa una vez. Si hay núcleo nuevo, reinicia |
 | El repositorio no coincide con `/srv` | El actualizador cambió la versión | El agente prepara el parche con el resultado |
+| Tras actualizar Docker por APT, Dozzle sigue `unhealthy` y `/healthcheck` da 500 | El proxy conserva el socket antiguo; el script APT actualizado no estaba aplicado o falló su reinicio | Mirar `/var/log/homelab-apt-nightly.log`; `sudo docker restart dozzle_proxy` (y `sudo docker restart dozzle` si sigue mal); aplicar `instalar-apt-nightly.sh` si falta |
 
 ## 7. Cómo revertirlo
 
@@ -138,7 +142,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - Sin panel ni puertos: nada nuevo que atacar desde la red. No guarda secretos.
 - Solo versiones publicadas como estables en GitHub; desde el 2026-12-23 `DIAS_MINIMOS = 0` (antes 3 días), así que se instala la primera versión compatible publicada. La copia y la vuelta atrás son la red de seguridad.
 - Imágenes fijadas por digest donde ya lo estaban: queda escrito qué imagen exacta corre.
-- Orca se actualiza con checksum SHA-256, copia previa y rollback; APT escribe log en `/var/log/homelab-apt-nightly.log`.
+- Orca se actualiza con checksum SHA-256, copia previa y rollback; APT escribe log en `/var/log/homelab-apt-nightly.log` y, tras actualizar Docker, solo reinicia `dozzle_proxy` o `dozzle` si su healthcheck no da 200.
 - Copia antes y vuelta atrás si falla. Lo que falló no se borra.
 
 **Queda:**

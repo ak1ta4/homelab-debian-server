@@ -16,6 +16,7 @@ ac=$raiz/actualizador
 install -m 755 "$av"/recolector.py "$av"/avisador.py "$av"/bot.py "$av"/informe.py \
   /usr/local/lib/homelab-avisos/
 install -m 755 "$ac/actualizador.py" /usr/local/lib/homelab-actualizador/
+install -m 755 "$ac/homelab-apt-nightly.sh" /usr/local/sbin/
 if [ -d /usr/local/lib/homelab-copias ]; then  # Fase 6
   install -m 755 "$raiz/copias/copias.py" /usr/local/lib/homelab-copias/
   install -m 644 "$raiz"/copias/homelab-copias.service "$raiz"/copias/homelab-copias.timer \
@@ -87,5 +88,5 @@ if [ "$apt_cambia" = si ]; then
 fi
 systemctl restart homelab-bot.service
 echo "Próximas ejecuciones:"
-systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-daily-upgrade|aide|discos|snapshots|suricata|wazuh|informe'
+systemctl list-timers --no-pager | grep -E 'copias|antivirus|actualizador|apt-nightly|apt-daily-upgrade|aide|discos|snapshots|suricata|wazuh|informe'
 echo "HECHO: scripts y unidades al día."

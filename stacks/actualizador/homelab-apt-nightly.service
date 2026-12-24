@@ -1,0 +1,8 @@
+[Unit]
+Description=Actualizar paquetes APT del homelab de noche
+After=network-online.target orca-update-nightly.service homelab-copias.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-apt-nightly.sh

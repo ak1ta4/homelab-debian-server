@@ -1,6 +1,6 @@
 # ADR 0018: contenedores que se actualizan solos, con comprobación y vuelta atrás
 
-- **Estado:** aceptada (2026-11-30). Actualizada el 2026-12-23: horario a las 06:45 y `DIAS_MINIMOS = 0` en el instalado y en el repositorio; el actualizador solo cubre los servicios de `SERVICIOS`.
+- **Estado:** aceptada (2026-11-30). Actualizada el 2026-12-23: horario a las 06:45 y `DIAS_MINIMOS = 0` en el instalado y en el repositorio; el actualizador solo cubre los servicios de `SERVICIOS`. Actualizada el 2026-12-24: el APT nocturno reinicia `dozzle_proxy` y comprueba Dozzle tras subir Docker.
 - **Decide:** el dueño.
 
 ## Contexto
@@ -24,6 +24,7 @@ Los contenedores iban fijados por versión, y algunos también por digest, y se 
 - **Comprobación real:** contenedores en marcha y sanos, más una prueba propia de cada servicio (DNS en AdGuard, `/api/server/ping` en Immich, `/health` en Jellyfin…). Se repite a los 5 minutos.
 - Si falla, **vuelve atrás**: el compose y los datos de antes. Lo que falló se guarda aparte y no se borra. Si un servicio vuelve atrás, los demás esperan a la noche siguiente.
 - Fuera quedan las dependencias que fija cada proyecto (Postgres y Valkey de Immich) y el proxy de Dozzle. El agente de Beszel no es un contenedor: sigue a mano.
+- El proxy de Dozzle sigue fuera del actualizador de contenedores, pero el APT nocturno (`homelab-apt-nightly.sh`) corrige el fallo del 2026-12-24: con `live-restore`, al subir Docker por APT (`docker-ce`/`docker-ce-cli` 29.10.1 a 29.10.2) `dozzle_proxy` se quedó con el socket antiguo y Dozzle pasó a `unhealthy` con `/healthcheck` 500. Tras `apt-get`, el script compara las versiones de `docker-ce`, `docker-ce-cli` y `containerd.io`; si cambiaron, o si `http://127.0.0.1:8080/healthcheck` no da 200, reinicia `dozzle_proxy`, espera y comprueba; si sigue mal, reinicia `dozzle`. Un fallo de Dozzle se registra en `/var/log/homelab-apt-nightly.log` y no aborta APT.
 
 ## Consecuencias
 
@@ -33,3 +34,4 @@ Los contenedores iban fijados por versión, y algunos también por digest, y se 
 - El avisador manda un aviso a los 5 minutos si algo volvió atrás. El informe de las 9:00 dice qué se actualizó.
 - Una versión que rompe algo sin que lo detecten las pruebas (una función concreta, no el arranque) se queda puesta.
 - Con `DIAS_MINIMOS = 0`, una versión recién publicada se instala en la siguiente pasada nocturna sin margen de espera; las copias, comprobaciones y vuelta atrás siguen siendo la red de seguridad.
+- Tras una actualización de Docker por APT, Dozzle se corta unos segundos mientras se reinicia `dozzle_proxy` (y `dozzle` si hiciera falta). El resto de contenedores no se reinicia gracias a `live-restore`.

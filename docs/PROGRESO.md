@@ -727,6 +727,12 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - `python3 scripts/verificar-docs.py` ejecutado sin errores al cerrar la rama; PR abierto desde `docs/orca-arch-autoactualizaciones` sin fusionar.
 - **Pendientes de esta sesión:** confirmar aviso real de actualizaciones y turno real de Aegis/Pulse con el snapshot nuevo; pendientes de Arch arriba; retirar Nuphos cuando se confirme; Fase 6 y Fase 7.
 
+### Sesión 2026-12-24 — Prevención de Dozzle tras actualizar Docker por APT
+
+- **Fallo observado:** `homelab-apt-nightly.timer` (04:30) subió `docker-ce`/`docker-ce-cli` de 29.10.1 a 29.10.2 y reinició `dockerd`; con `live-restore` los contenedores siguieron, pero `dozzle_proxy` conservó el socket antiguo y `dozzle` quedó `running (unhealthy)` con `/healthcheck` 500. El resto de servicios siguió sano. El proxy queda fuera del actualizador de contenedores (ADR 0018), por lo que el fallo se repite en cada upgrade de Docker.
+- **Parche local (rama `fix/apt-nightly-dozzle-proxy`, sin aplicar en el servidor):** añadidos a `stacks/actualizador/` `homelab-apt-nightly.sh`, `homelab-apt-nightly.service`, `homelab-apt-nightly.timer` e `instalar-apt-nightly.sh`; `stacks/avisos/actualizar.sh` también instala el script. Tras `apt-get`, el script compara `docker-ce`, `docker-ce-cli` y `containerd.io`; si cambiaron o Dozzle no da 200 en `http://127.0.0.1:8080/healthcheck`, reinicia `dozzle_proxy`, espera hasta 60 s, y si sigue mal reinicia `dozzle` y espera hasta 120 s. Cualquier fallo se registra en `/var/log/homelab-apt-nightly.log` y no aborta APT. Probado en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (cambios de Docker, sano sin cambios, fallback a `dozzle` y fallo sin abortar); `bash -n` y `verificar-docs.py` OK.
+- **Pendiente:** aplicar el parche en `/opt/homelab`, ejecutar `sudo bash stacks/actualizador/instalar-apt-nightly.sh` y comprobar en la siguiente actualización de Docker que Dozzle vuelve a `healthy` y `/healthcheck` da 200.
+
 ## Ideas (sin decidir)
 
 - **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.
