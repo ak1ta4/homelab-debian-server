@@ -37,3 +37,5 @@ sudo docker compose -f /srv/dozzle/compose.yaml pull
 sudo docker compose -f /srv/dozzle/compose.yaml up -d
 ```
 Comprueba después que el proxy sigue negando la escritura (`403`, apartado 5 de la guía). Cambia también las insignias del `README.md`.
+
+Si Docker se actualiza por APT, `homelab-apt-nightly.sh` reinicia `dozzle_proxy` (y `dozzle` si hace falta) y valida `/healthcheck` 200; el proxy sigue fuera del actualizador automático. Aplicado y validado el 2026-12-24.

@@ -2,9 +2,10 @@
 
 > **Versiones usadas:** Suricata 8.0.8 (imagen `jasonish/suricata`), reglas ET Open, Wazuh 4.14.11 (manager, indexer, dashboard y agente).
 
-**Estado (2026-12-06):**
+**Estado (2026-12-24):**
 - Hecho: Suricata (paso 1), Wazuh en local (paso 2), su agente en el servidor (paso 3), ClamAV en el panel (paso 4), el panel en la LAN y la tailnet y las alertas graves de Wazuh a Telegram (paso 5), y del paso 6 la retención de 30 días, el resumen para el informe y el aviso de versiones. Comprobado también que la tarjeta no junta paquetes ante Suricata (4.10). El dueño pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata. Decisiones: [ADR 0022](../decisiones/0022-deteccion-con-suricata-y-wazuh.md).
-- Pendiente: el afinado de Suricata y la revisión al mes (paso 7).
+- Ruido aplicado el 2026-12-24: 10 SIDs informativos en `stacks/suricata/disable.conf` y reglas Wazuh 100210/100211/100212 en `homelab_rules.xml`; detalle en Cerebro `raw/t3/2026-12-24-homelab-limpieza-nuphos-ruido.md` y `raw/t3/2026-12-24-dozzle-validacion-wazuh-revision.md`. El volumen restante de Wazuh se sigue vigilando en el informe diario.
+- Pendiente: la revisión al mes (paso 7) y confirmar en el informe la bajada de ruido tras la limpieza del 24-dic.
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -97,6 +98,14 @@ Primera pasada del afinado (2026-12-06), mirando qué equipo dispara cada una. Q
 | 2035465, 2035466, 2060502, 2060503 (Discord) y 2027397 (Spotify) | Uso normal de la casa, sin valor de seguridad |
 
 **Se quedan a propósito**, para la revisión de la semana: las consultas de IP externa (ipapi, ipwho, ipify), Mega y los dominios `.top`, `.to`, `.tk` y `.zip`. Casi todas salen de clientes de torrents del PC, pero también son lo que hace el software malicioso. Una sola regla desactivada no se puede ajustar a un equipo concreto sin poner su IP en el repositorio, y eso lo impide gitleaks.
+
+Afinado del 2026-12-24 (ruido informativo que llenaba Wazuh y los informes), en `stacks/suricata/disable.conf`:
+
+| SIDs | Por qué |
+|---|---|
+| 2033078, 2034635, 2012887, 2024897, 2060251, 2210058, 2210063, 2210027, 2210044 y 2221034 | STUN en puerto alto, Python BaseHTTP ServerBanner, HTTP POST `pass=` local a Tintero, Go HTTP User-Agent y anomalías de flujo de la captura local |
+
+Tras aplicar el cambio se recargaron las reglas (`reglas.sh`, 53684 activas) y los SIDs quedan comentados en `suricata.rules`; en Wazuh, las reglas 100212 (nivel 0) silencian estas firmas de ruido.
 
 Las alertas de Suricata también se ven en Wazuh, con el grupo `ids`.
 
@@ -249,6 +258,10 @@ La documentación de Wazuh lee ClamAV del syslog de su demonio, `clamd`, que aqu
    | 100201 | 3 | Análisis terminado |
    | 100203 | 7 | El análisis ha fallado |
    | 100202 | 12 | **Detección**: "ClamAV: firma en archivo". Es lo que irá a Telegram en el paso 5 |
+   | 100210, 100211 | 0 | Sesiones PAM abiertas y cerradas de `sudo` (ruido normal, grupo `pam,sudo`) |
+   | 100212 | 0 | Firmas informativas de ruido conocido de Suricata (grupo `suricata`; los 10 SIDs del afinado del 2026-12-24) |
+
+   Las reglas 100210/100211/100212 se añadieron el 2026-12-24 y se probaron con `wazuh-logtest`: las reglas 5501/5502 y 86601 pasan a 100210/100211/100212.
 
 Para aplicarlo:
 ```bash

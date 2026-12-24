@@ -129,6 +129,7 @@ sudo docker exec dozzle_proxy wget -q -O /dev/null -S --post-data= http://127.0.
 - [x] Hub `healthy`, con el usuario `beszel-hub`; web `200`.
 - [x] Agente activo como `beszel`, sin grupos extra, sin puertos abiertos y con `CapabilityBoundingSet` vacío. El sistema, en verde.
 - [x] Dozzle `healthy`, como `dozzle`; sin sesión redirige a la entrada (`307`).
+- [x] Tras la limpieza del 2026-12-24: 30/30 contenedores running, 0 unhealthy y Dozzle `/healthcheck` 200; el script APT nocturno reinicia `dozzle_proxy` (y `dozzle` si hace falta) tras actualizar Docker.
 - [x] El proxy responde `403` a un `POST`.
 - [x] Dozzle ve los 11 contenedores, con CPU, memoria y registros.
 - [x] Puntos verdes de Beszel y Dozzle en el panel.

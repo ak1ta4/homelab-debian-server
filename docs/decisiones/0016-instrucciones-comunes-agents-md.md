@@ -34,15 +34,15 @@ Según la documentación oficial vigente:
 - **Antes de usar otro agente**, hay que darle restricciones equivalentes a la configuración gestionada de Claude Code ([ADR 0002](0002-permisos-del-agente-de-ia.md)): sin modo automático, sin aprobar órdenes solo y sin conectores. El filtro de salida y la falta de `sudo` ya le afectan, porque dependen del usuario y no de la herramienta.
 - La memoria de cada herramienta no la ve ninguna otra: lo que importe va al repositorio.
 - **Las IAs no se llaman entre sí.** Las condiciones de Anthropic y de Antigravity limitan el uso de las suscripciones desde otros programas y de forma automática. El contraste lo hace el dueño, pasando el plan o el parche del repositorio a la otra IA ([método, apartado 9](../agentes/metodo.md#9-varios-agentes-a-la-vez)).
-- Usuarios separados por agente, la orquestación y las aprobaciones desde el móvil: en la Fase 7.
+- Usuarios separados por agente y la orquestación: en la Fase 7. La aprobación externa por TOTP con ayudante root quedó descartada el 2026-12-24; el homelab va con bots de Orca.
 
 ## Actualización (2026-12-07): Antigravity CLI
 
 - `agy` **no tiene configuración gestionada** por root: sus permisos están en un archivo del usuario y tiene modos que lo aprueban todo. "Restricciones equivalentes" no se puede cumplir del todo con su configuración.
 - Lo que se hace:
-  - **la frontera es el usuario de Linux**, sin `sudo` y con el filtro de salida. Desde el 2026-12-08, con `sudo` por decisión del dueño ([ADR 0028](0028-sudo-para-antigravity.md)): lo que se ejecuta con `sudo` queda fuera de esa frontera;
+  - **la frontera es el usuario de Linux**, con el filtro de salida ([ADR 0007](0007-filtro-de-salida-del-agente.md)); desde el 2026-12-09 y actualizado el 2026-12-21, `homelab-agent` conserva un `sudo` temporal y `orca` tiene `sudo` completo ([ADR 0030](0030-sudo-para-orca-y-homelab-agent.md), que sustituye a la [ADR 0028](0028-sudo-para-antigravity.md)): lo que se ejecuta con `sudo` queda fuera de esa frontera;
   - el dueño aprueba cada orden (`request-review`);
   - las reglas `deny` de `agy` son una segunda capa;
-  - no se usaba mientras durase el `sudo` temporal de Claude (hasta el 2026-12-08 a las 22:50). El dueño lo pasó a Antigravity ese día (ADR 0028).
+  - la excepción de `sudo` para Antigravity de la ADR 0028 quedó sustituida por la [ADR 0030](0030-sudo-para-orca-y-homelab-agent.md) (2026-12-21).
 - Guía: [`agentes/antigravity.md`](../agentes/antigravity.md).
 

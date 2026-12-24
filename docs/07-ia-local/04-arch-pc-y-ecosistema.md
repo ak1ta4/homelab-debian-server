@@ -1,6 +1,6 @@
 # Arch Linux en el PC principal: escritorio, IA local y Cerebro
 
-> **Estado:** 2026-12-23. El PC principal corre Arch Linux con Hyprland y Quickshell; Windows 11 sigue en el otro disco (`nvme0n1`, con BitLocker) sin tocar. Los detalles de código y configuración viven en Cerebro (`raw/t3/2026-12-23-arch-ecosistema-ia.md`, `raw/t3/2026-12-23-tintero-lan-arch.md` y `raw/t3/2026-12-22-cachyos-dotfiles-setup.md`); este documento resume el estado y los enlaces.
+> **Estado:** 2026-12-24. El PC principal corre Arch Linux con Hyprland y Quickshell; Windows 11 sigue en el otro disco (`nvme0n1`, con BitLocker) sin tocar. Los detalles de código y configuración viven en Cerebro (`raw/t3/2026-12-23-arch-ecosistema-ia.md`, `raw/t3/2026-12-23-tintero-lan-arch.md`, `raw/t3/2026-12-22-cachyos-dotfiles-setup.md` y `raw/t3/2026-12-24-*.md`); este documento resume el estado y los enlaces.
 
 ## 1. Resumen
 
@@ -38,21 +38,21 @@ El homelab consume Tintero por la LAN en `http://<IP_PC>:8085/v1`; no hace falta
 - **Desde Arch al homelab:** alias `homelab`, con clave + TOTP.
 - **Desde el homelab a Arch por LAN:** alias `arch` (SSH directo a `<IP_PC>`). Es el que usa `orca-update.py status` para consultar `pacman -Qu`.
 - **Por Tailscale:** pendiente de la ACL de la tailnet (`tag:server` -> usuario propietario, puerto 22); `sshd` escucha y no hay firewall local bloqueando, el bloqueo es de la política. El alias previsto es `arch-ts`; cuando exista la regla `accept`, `orca-update.py status` y las tareas del homelab podrán usar Arch también fuera de casa.
-- **WoL:** persistente en la interfaz Ethernet `enp7s0` (paquete `magic` con opción `g`) y GRUB arranca Arch por defecto. El ayudante `despertar-pc` del homelab está preparado, pero el WoL desde el móvil o desde una IA está pendiente de cerrar.
+- **WoL:** persistente en la interfaz Ethernet `enp7s0` (paquete `magic` con opción `g`) y GRUB arranca Arch por defecto. El flujo `despertar-pc` con aprobación por TOTP y ayudante root quedó descartado el 2026-12-24 (el homelab va con bots de Orca); no hay una vía alternativa aprobada.
 
 ## 5. Pendientes reales (2026-12-23)
 
 - **Arch -> Windows:** comprobar el reinicio Linux -> Windows -> imagen y la vuelta sin pantalla negra ni congelación con los tres monitores y NVIDIA.
 - **SSH por Tailscale:** añadir la regla `accept` en la ACL de la tailnet para `tag:server` -> `<USUARIO_ARCH>` en TCP 22 y probar `ssh arch-ts` desde el homelab; después, actualizar la configuración de `orca-update.py` si se quiere usar el alias.
 - **Gwen local:** si no está creada en la UI de Orca de Arch, completar el alta con el SOUL preparado en `~/.local/share/orca/gwen-soul.md` y probar una conversación real con Cerebro.
-- **WoL desde el móvil o una IA:** cerrar el flujo aprobado por el dueño (panel/TOTP o ayudante de lista cerrada) y probarlo desde fuera de casa.
+- **WoL desde el móvil o una IA:** el plan de aprobación por TOTP/ayudante root quedó descartado el 2026-12-24; si se retoma, debe ser con una alternativa compatible con los bots de Orca y aprobación del dueño.
 - **Documentación en Cerebro:** actualizar las páginas de `wiki/` con el estado final de Arch, Tintero, Pi/Gwen y los pendientes; las notas de trabajo ya están en `raw/t3/2026-12-23-arch-ecosistema-ia.md`, `2026-12-23-tintero-lan-arch.md` y `2026-12-22-cachyos-dotfiles-setup.md`.
-- **App de Orca en Arch:** actualizar la app local si todavía muestra `1.4.313`; el servidor ya está en `1.4.321` (ver [guía de Orca](03-orca-servidor-y-flujo.md)).
+- **App de Orca en Arch:** actualizar la app local si todavía muestra `1.4.313`; el servidor ya está en `1.4.322` (ver [guía de Orca](03-orca-servidor-y-flujo.md)).
 
 ## 6. Referencias
 
 - [Orca Remote Server y flujo de trabajo](03-orca-servidor-y-flujo.md)
 - [Nube con Syncthing y Samba](../05-servicios/03-nube.md)
 - [Motor local del homelab](01-motor-local.md)
-- [Orquestación Nuphos y voz local (suspendida)](02-orquestacion-nuphos-y-voz.md)
-- Cerebro: `raw/t3/2026-12-23-arch-ecosistema-ia.md`, `raw/t3/2026-12-23-tintero-lan-arch.md`, `raw/t3/2026-12-22-cachyos-dotfiles-setup.md`
+- [Histórico de Nuphos y voz local](02-orquestacion-nuphos-y-voz.md)
+- Cerebro: `raw/t3/2026-12-23-arch-ecosistema-ia.md`, `raw/t3/2026-12-23-tintero-lan-arch.md`, `raw/t3/2026-12-22-cachyos-dotfiles-setup.md` y `raw/t3/2026-12-24-orca-update-1.4.322.md`

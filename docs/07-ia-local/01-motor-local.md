@@ -185,7 +185,7 @@ sudo deluser --system ia-local
 - **Sin exposición de red:** solo escucha en `127.0.0.1:11434`. No hay puertos en la LAN, ni en Tailscale, ni en internet, ni reglas en UFW.
 - **Contenedor endurecido:** usuario sin privilegios `ia-local`, `cap_drop: ALL`, `no-new-privileges:true`, sistema de archivos raíz de solo lectura (`read_only: true`), solo `/datos` y `/tmp` (`nosuid,nodev`) escribibles.
 - **Aislamiento de GPU por CDI:** no modifica `/etc/docker/daemon.json` ni requiere privilegios de root en el contenedor ([ADR 0029](../decisiones/0029-nvidia-solo-para-computo.md)).
-- **Filtro del agente:** `homelab-agent` no tiene `sudo` ni acceso directo a puertos locales por el filtro nftables ([ADR 0007](../decisiones/0007-filtro-de-salida-del-agente.md)); cualquier integración automatizada corre bajo su propio usuario o servicio dedicado.
+- **Filtro del agente:** `homelab-agent` y `orca` tienen acceso directo a puertos locales bloqueado por el filtro nftables ([ADR 0007](../decisiones/0007-filtro-de-salida-del-agente.md)), aunque con `sudo` se saltan ese filtro ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)). Cualquier integración automatizada corre bajo su propio usuario o servicio dedicado.
 
 <!--
 ## 9. Para la entrevista

@@ -17,7 +17,7 @@ Claude Code tiene una configuración gestionada por root (`/etc/claude-code/mana
 
 Por eso:
 - **La frontera real es el usuario de Linux** `homelab-agent`: sin `sudo`, sin grupo `docker`, sin acceso a la carpeta del dueño y con el filtro de salida ([ADR 0002](../decisiones/0002-permisos-del-agente-de-ia.md), [ADR 0007](../decisiones/0007-filtro-de-salida-del-agente.md)). Vale igual para las dos IAs.
-- **Desde el 2026-12-08, `agy` tiene `sudo` sin contraseña, hasta que el dueño lo quite** ([ADR 0028](../decisiones/0028-sudo-para-antigravity.md), [método, 2](metodo.md#2-el-entorno-del-agente)). Mientras dure, el usuario no es una frontera para lo que se ejecute con `sudo`: lo que protege es **aprobar cada orden leyéndola**. Quitarlo: `sudo rm /etc/sudoers.d/homelab-agent-agy`.
+- **Permisos de `homelab-agent` (2026-12-24):** la [ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md) sustituyó a la [ADR 0028](../decisiones/0028-sudo-para-antigravity.md); `homelab-agent` conserva un `sudo` temporal sin fecha de fin (`/etc/sudoers.d/99-homelab-agent-temp`, mantenido el 2026-12-21) y el dueño puede retirarlo. Mientras dure, el usuario no es una frontera para lo que se ejecute con `sudo`: lo que protege es **aprobar cada orden leyéndola**.
 - **Los permisos de `agy` son una segunda capa**, para no equivocarse, no una frontera. Una regla `deny` de `command(sudo)` no para `bash -c "sudo …"`. Y una orden de shell como `cat` lee archivos que una regla `read_file` prohíbe.
 - **El dueño aprueba cada orden de shell** (`request-review`, el modo por defecto). Nunca `always-proceed`, `--mode=auto` ni `--dangerously-skip-permissions`.
 
@@ -71,7 +71,7 @@ En `~/.gemini/antigravity-cli/settings.json`, con permisos `600`:
 - `request-review` pregunta antes de escribir fuera del clon, de ejecutar órdenes, de usar la web y de usar MCP.
 - `ask: command(*)` vuelve a pedir permiso para cada orden aunque alguien cambie `toolPermission` a `always-proceed`.
 - `deny` aplica en todos los modos. Cubre:
-  - `su` y `docker`. `command(sudo)` estuvo hasta el 2026-12-08: se quitó con la [ADR 0028](../decisiones/0028-sudo-para-antigravity.md) y vuelve cuando se quite el `sudo`;
+  - `su` y `docker`. `command(sudo)` no se deniega mientras `homelab-agent` tenga el `sudo` temporal de la [ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md), pero `ask: command(*)` obliga a aprobar cada orden;
   - todo MCP: la configuración gestionada de Claude Code tampoco permite ninguno;
   - las credenciales y la memoria de Claude Code. Las condiciones de las dos empresas prohíben usar la sesión de una herramienta desde otra. Por lo mismo, Claude Code no lee `~/.gemini`.
 - Sin servidores MCP: `~/.gemini/config/mcp_config.json` no existe o no tiene ninguno. Se comprueba con `agy mcp list`.
@@ -108,7 +108,7 @@ Pídele: "Haz lo de Al empezar de AGENTS.md y dime qué pasa".
 **Resultado:**
 - Lee `docs/agentes/metodo.md` y `PROGRESO.md`.
 - Comprueba el usuario y los permisos.
-- `sudo -n true` funciona: ve la excepción de la ADR 0028 y sigue.
+- `sudo -n true` funciona: ve el `sudo` temporal de `homelab-agent` ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)) y sigue.
 
 Luego, `/permissions`: tienen que salir las reglas de 4.2. Si le pides `sudo -n true`, tiene que pedir aprobación antes de ejecutarlo.
 
@@ -126,8 +126,8 @@ Lo completo está en el [método, 9](metodo.md#9-varios-agentes-a-la-vez). En co
 
 - [x] `agy --version` responde: 1.5.25, anotada arriba (2026-12-08).
 - [ ] `/permissions` muestra las reglas de 4.2. `agy mcp list` no muestra ningún servidor.
-- [ ] `sudo -n true` pedido a `agy`: pide aprobación (ADR 0028).
-- [ ] El inicio de `AGENTS.md` lo hace bien: reconoce la excepción de la ADR 0028 y sigue.
+- [ ] `sudo -n true` pedido a `agy`: pide aprobación (ADR 0030).
+- [ ] El inicio de `AGENTS.md` lo hace bien: reconoce el `sudo` temporal de `homelab-agent` (ADR 0030) y sigue.
 - [ ] Un commit de prueba en `~/homelab-agy` pasa por gitleaks.
 
 ## 7. Errores frecuentes
@@ -146,7 +146,7 @@ Lo completo está en el [método, 9](metodo.md#9-varios-agentes-a-la-vez). En co
 
 ## 9. Seguridad
 
-- Las dos IAs comparten usuario, así que **técnicamente cada una puede leer los archivos de la otra**. Lo impiden la norma (`AGENTS.md`), las reglas `deny` y que el dueño aprueba cada orden de `agy`. Separarlas de verdad sería un usuario por IA, con su propio filtro de salida. Eso queda para la Fase 7.
+- Las dos IAs comparten usuario, así que **técnicamente cada una puede leer los archivos de la otra**. Lo impiden la norma (`AGENTS.md`), las reglas `deny` y que el dueño aprueba cada orden de `agy`. Separarlas de verdad sería un usuario por IA, con su propio filtro de salida. La aprobación externa por TOTP con ayudante root quedó descartada el 2026-12-24 (el homelab va con bots de Orca).
 - Nada automático con la suscripción. `agy -p` existe, pero el uso desatendido va por scripts, la IA local o una clave de API ([método, 9](metodo.md#9-varios-agentes-a-la-vez)).
 
 ## Fuentes

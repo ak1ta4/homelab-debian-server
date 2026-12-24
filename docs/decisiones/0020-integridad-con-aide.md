@@ -1,6 +1,6 @@
 # ADR 0020: integridad de archivos con AIDE; sin rkhunter ni logwatch
 
-- **Estado:** aceptada (2026-12-05).
+- **Estado:** aceptada (2026-12-05). Actualizada el 2026-12-24: primera comprobación con actualizaciones de apt de por medio (paquete `sudo`) y login TOTP del dueño; alerta benigna resuelta con `criticos: []`.
 - **Decide:** el dueño aprueba la 5.8 con AIDE. La 5.9 (Suricata y Falco) la revisará él a mano, más adelante.
 
 ## Contexto
