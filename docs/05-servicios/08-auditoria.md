@@ -82,7 +82,7 @@ O `/seguridad` en el bot.
 - **Fallos que encontró la instalación, ya corregidos:**
   - una exclusión sin `/` delante (`!.*/__pycache__`) hace fallar la configuración; ahora es `!/.*/__pycache__`;
   - el enlace que crea `systemctl enable` y los parches recién aplicados salían como "otros". Ahora cuentan como "repositorio".
-- [ ] La primera comprobación de las 8:30 con actualizaciones de apt de por medio: que salgan como "actualizaciones" y no como "otros".
+- [x] La primera comprobación de las 8:30 con actualizaciones de apt de por medio (2026-12-24): la alerta salió por la actualización benigna del paquete `sudo` (04:30) y el login TOTP del dueño (04:01); se relanzó AIDE y `resultado.json` quedó con `criticos: []`. Detalle en Cerebro `raw/t3/2026-12-24-homelab-limpieza-nuphos-ruido.md` y en la sesión del 2026-12-24 de `PROGRESO.md`.
 
 ## 6. Errores frecuentes
 

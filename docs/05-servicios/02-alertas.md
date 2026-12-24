@@ -19,7 +19,7 @@
 - **G. Contenedores que se actualizan solos**, con copia, comprobación y vuelta atrás: guía aparte, [`02-actualizador.md`](02-actualizador.md).
 - **F. Informe diario** a las 9:00 en el grupo: problemas por gravedad (grave, importante, leve), actualizaciones, red, recursos y errores del sistema de las últimas 24 h. También con `/informe`.
 
-Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). Preguntar con frases (una IA) es de la Fase 7.
+Decisión y alternativas: [ADR 0017](../decisiones/0017-avisos-por-telegram.md). El bot de Telegram también atiende `/descargas` y preguntas en lenguaje natural con la IA local (ver [15-bot-telegram.md](15-bot-telegram.md)); los bots de Orca cubren las consultas y alertas de la Fase 7.
 
 ## 2. Conceptos previos
 
@@ -220,7 +220,7 @@ Añade los dos orígenes de actualizaciones y prueba en seco. Después crea el u
 | El check `avisos` pasa a DOWN | El avisador falla (o Telegram, si llega un `/fail`) | `systemctl status homelab-avisos.service` y `journalctl -u homelab-avisos.service` |
 | El bot no contesta a nada, y en su registro sale `Ignorado: usuario <ID_USUARIO_TELEGRAM>` | `USUARIO_DUENO` mal escrito en `avisos.conf` (pasó al instalar; ahora el instalador lo pide dos veces) | `sudo sed -i 's/^USUARIO_DUENO=.*/USUARIO_DUENO=<ID_USUARIO_TELEGRAM>/' /etc/homelab/avisos/avisos.conf` y `sudo systemctl restart homelab-bot` |
 | El bot no contesta en el grupo a `/estado` | Modo privacidad: en grupos solo recibe seguro las órdenes con su nombre | Elegir la orden en el menú `/`, o el chat privado |
-| Una frase como "dime el estado" no hace nada | Solo entiende órdenes; las frases, con una IA, son de la Fase 7 | `/estado` |
+| Una frase como "dime el estado" no hace nada | Solo entiende órdenes; las frases libres de ese bot usan la IA local para `/descargas` | `/estado` o el bot de Orca |
 | El informe dice "Los datos del registro son de hace…" | `homelab-informe-recolector.service` falló | `systemctl status homelab-informe-recolector.service` y su registro |
 | El informe no trae AdGuard, o dice "No se pudieron leer las estadísticas" | Falta `/etc/homelab/avisos/adguard`, o el usuario `informe` ya no está en AdGuard | Volver a crearlo con el instalador (borrando antes el archivo) |
 | Avisa de un "equipo nuevo" que es tuyo | Es la primera vez que se ve: un móvil con MAC privada nueva, o un equipo que no se encendía | Nada. Ya queda como conocido |

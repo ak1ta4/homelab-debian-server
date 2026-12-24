@@ -1,6 +1,6 @@
 # ADR 0022: detección con Suricata 8 y Wazuh de un solo nodo, solo detectar y sin nada expuesto
 
-- **Estado:** aceptada (2026-12-05). Pasos 1 a 4 hechos, el panel en la red (paso 5) y la retención y el resumen del paso 6 también. Telegram (paso 5), hecho el 2026-12-06 con permiso del dueño.
+- **Estado:** aceptada (2026-12-05). Pasos 1 a 4 hechos, el panel en la red (paso 5) y la retención y el resumen del paso 6 también. Telegram (paso 5), hecho el 2026-12-06 con permiso del dueño. Afinado de ruido aplicado el 2026-12-24 (10 SIDs en Suricata y reglas Wazuh 100210/100211/100212); queda la revisión al mes.
 - **Decide:** el dueño, con todas las recomendaciones del plan. Pidió adelantar Wazuh sin esperar a la semana de afinado de Suricata.
 
 ## Contexto
@@ -27,7 +27,7 @@ El dueño quiere aprender lo que se usa en un SOC y, de paso, proteger el servid
 - **A Telegram solo lo grave:** las graves de Suricata y, desde el 2026-12-06, el nivel 12 o más de Wazuh, por el avisador de siempre y sin meter el token del bot en Wazuh. Un resumen cada 5 minutos alimenta el aviso, el informe, `/seguridad` y el panel.
 - **Sin unidad para los *offloads*:** Suricata desactiva GRO y LRO él solo al arrancar (`capture.disable-offloading`) y los devuelve al parar. Comprobado con `ethtool` (guía, 4.10).
 - **Wazuh se actualiza a mano:** el manager, el indexer, el dashboard y el agente van a la par. El informe avisa cuando sale una versión nueva.
-- **AIDE sigue un mes en paralelo** con el FIM de Wazuh; sin Falco.
+- **AIDE sigue un mes en paralelo** con el FIM de Wazuh; sin Falco. (AIDE sigue activo; su alerta benigna del 2026-12-24 por la actualización de `sudo` y el login TOTP del dueño quedó resuelta con `criticos: []`.)
 
 ## Consecuencias
 

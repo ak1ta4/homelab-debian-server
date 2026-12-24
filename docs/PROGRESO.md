@@ -489,9 +489,12 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 
 ## Próximo
 
-> **Estado vigente y obsolescencias (2026-12-23):**
-> - **Orca Remote Server** está en `1.4.321` (`/opt/orca-server`, `orcad 0.1.0+62521f574197`) y sustituye definitivamente a T3 Code; los apartados de revisión de T3 de abajo son históricos.
-> - **Nuphos** sigue suspendido (5 contenedores parados, datos conservados) y sus webhooks quedan descartados.
+> **Estado vigente y obsolescencias (2026-12-24):**
+> - **Orca Remote Server** está en `1.4.322` (`/opt/orca-server`, `orcad 0.1.0+6def5c6fc33e`, copia `/opt/orca-server.bak-20261224-180848`) y sustituye definitivamente a T3 Code; los apartados de revisión de T3 de abajo son históricos. 6 bots y 10 automatizaciones activas.
+> - **PR #2 (`17712e8`) y PR #3 (`3edaa24`) ya están en main;** `/opt/homelab` está sincronizado a `3edaa24`. La prevención de Dozzle tras actualizar Docker por APT está aplicada y validada.
+> - **Nuphos fue eliminado** el 2026-12-24 (contenedores, 6 volúmenes, imágenes propias, `/opt/nuphos-src` y `nuphos-webhooks.env`); su stack ya no está en el repositorio. Solo queda documentación histórica breve.
+> - **Fase 7:** la aprobación externa por TOTP con ayudante root (y el flujo `despertar-pc` por esa vía) quedó **descartada** el 2026-12-24; el homelab va con bots de Orca. Se conserva el TOTP de SSH y del login.
+> - **Umbrales del precheck (2026-12-24):** `ram_alta` >= 12000 MiB, `swap_alta` >= 6144 MiB, `temp_*` >= 80 °C y `load_alta` >= 8; se mantienen `ram_baja` < 3500 MiB, GPU >= 75 °C y disco >= 85 %.
 > - **SSH temporal `99-qwen-temp.conf` de `homelab-agent`:** cerrado y verificado el 2026-12-19; ya no es un pendiente.
 > - **Permisos:** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva `/etc/sudoers.d/99-homelab-agent-temp` (mantenido el 2026-12-21). Ver [ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md); la [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida.
 > - **PC principal:** Arch Linux / CachyOS es el sistema operativo principal; ver [guía de Arch](07-ia-local/04-arch-pc-y-ecosistema.md) y la sesión del 2026-12-23.
@@ -522,10 +525,10 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **GPU para contenedores (hecho, 2026-12-09):** instalado `nvidia-container-toolkit-base` `1.20.2-1` con CDI ([`stacks/gpu/nvidia-cdi.sh`](../stacks/gpu/nvidia-cdi.sh), [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)). **Comprobado:** huella GPG correcta, `daemon.json`, contenedores, Sunshine y pantalla del portátil sin cambios, y contenedor aislado (`--device nvidia.com/gpu=all --network none --cap-drop ALL --read-only`) ve la RTX 3050 (`nvidia-smi -L`).
 - **Fase 7, en el futuro:**
   - un orquestador grande, Opus o Gemini, y agentes ejecutores, entre ellos una IA local en la RTX 3050 (4 GB VRAM, CDI ya listo en [ADR 0029](decisiones/0029-nvidia-solo-para-computo.md)): empezar con `gemma3:4b` (cabe en 4 GB) y probar `Nemotron-3.5-Bolt-E4B` para *tool calling*;
-  - **aprobación externa sin dar `sudo` al agente (decidido 2026-12-09):** vuelta a la [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md) ([ADR 0028](decisiones/0028-sudo-para-antigravity.md) sustituida). En la Fase 7, en lugar de `sudo`, el agente propondrá acciones de una lista cerrada (o scripts con su hash SHA-256) que el dueño confirmará con **TOTP** desde el panel HTTPS o Telegram, ejecutándose a través de un ayudante root de verbos fijos (como `homelab-panel-ayudante.service`);
+  - **aprobación externa sin dar `sudo` al agente (decidido 2026-12-09; DESCARTADA el 2026-12-24):** se planteó volver a la [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md) ([ADR 0028](decisiones/0028-sudo-para-antigravity.md) sustituida) y que el dueño confirmara con **TOTP** desde el panel HTTPS o Telegram acciones de una lista cerrada o scripts con hash SHA-256, ejecutadas por un ayudante root de verbos fijos. El 2026-12-24 se descartó ese mecanismo: el homelab va con bots de Orca y no se usará el ayudante root con TOTP para aprobar acciones (tampoco para `despertar-pc`). El TOTP se conserva para SSH y el login del panel;
   - Antes: avisos (5.2) y copias (Fase 6). La IA local empieza con tareas de solo lectura y una batería de pruebas.
   - **Permisos de los agentes (actualizado 2026-12-23):** `orca` tiene `sudo` completo desde el 2026-12-19 y `homelab-agent` conserva un `sudo` temporal desde el 2026-12-09, mantenido el 2026-12-21 ([ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md)); la excepción de Antigravity de la [ADR 0028](decisiones/0028-sudo-para-antigravity.md) quedó sustituida. Al diseñar la Fase 7, revisar si se retiran ambos permisos. La IA local y cualquier tarea automática, **nunca** con un usuario mientras tenga `sudo`.
-  - **"Jarvis" en Telegram** (dueño, 2026-11-30): una IA en el bot que use las consultas de la 5.2 como herramientas y proponga acciones con botón de confirmar y TOTP para lo delicado. Con una clave de API de pago por uso o la IA local, no con una suscripción.
+  - **"Jarvis" en Telegram** (dueño, 2026-11-30): una IA en el bot que use las consultas de la 5.2 como herramientas y proponga acciones al dueño. El mecanismo concreto de aprobación por TOTP con ayudante root quedó descartado el 2026-12-24. Con una clave de API de pago por uso o la IA local, no con una suscripción.
   - **Llamadas:** el dueño quiere que pueda llamarle. La Bot API de Telegram no tiene llamadas. Opciones a valorar:
     - notas de voz con el bot, en los dos sentidos (voz a texto y texto a voz);
     - una cuenta de usuario de Telegram automatizada, que necesita otro número, librerías no oficiales y tiene riesgo de bloqueo;
@@ -628,13 +631,15 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - revertir la allow de DVD en el perfil 4 cuando haya un 1080p estable
     (copia en `/tmp/perfil4.bak.json` del servidor).
 
-### Sesión 2026-12-15 / 2026-12-16 — Fase 7.2: Orquestación multi-agente (Nuphos), memoria persistente y voz local
+### Sesión 2026-12-15 / 2026-12-16 — Fase 7.2: Orquestación multi-agente (Nuphos), memoria persistente y voz local (histórico)
 
-- **Auditoría y despliegue de Nuphos self-hosted (`stacks/nuphos/`):**
+> **Nota (2026-12-24):** entrada histórica. Nuphos se eliminó por completo el 2026-12-24 (contenedores, volúmenes, imágenes, `/opt/nuphos-src` y `nuphos-webhooks.env`); su stack ya no está en el repositorio y solo se conserva un resumen en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
+
+- **Auditoría y despliegue de Nuphos self-hosted (entonces en `stacks/nuphos/`):**
   - Código fuente de `nuphos/nuphos` (Apache-2.0) auditado antes del despliegue: 100 % local, sin nube obligatoria, red `data` (`internal: true`) aislando `mongo:8.0.32` (caché WiredTiger `0.5 GB`) y `redis:7-alpine` (`64 MB`) del contenedor `runtime`, sin `docker.sock` ni `sudo`, y telemetría desactivada (`NUPHOS_TELEMETRY_KEY=''`).
   - Expuesto por Caddy detrás de LAN/Tailscale en `https://nuphos.<DOMINIO>` (`127.0.0.1:3100`) y `https://nuphos-s3.<DOMINIO>` (`127.0.0.1:9100`). Bloqueo preventivo en AdGuard Home (`||posthog.com^`, `||telemetry.nuphos.ai^`).
   - Consumo real medido: ~`1,89 GiB` de RAM en los 5 contenedores (`5,8 GiB` disponibles en el host con Wazuh activo).
-- **Equipo de 5 bots verificado en `Homelab HQ` (Nuphos, ya suspendido el 2026-12-17):**
+- **Equipo de 5 bots verificado en `Homelab HQ` (Nuphos: suspendido el 2026-12-17 y eliminado el 2026-12-24):**
   - `Sophia` (Coordinadora L2), `Aegis` (Cyber L1), `Pulse` (Rendimiento L1), `Kino` (Multimedia L1) y `Forge` (Dev L1–L2), con escala de privilegios **L0–L4**, regla de silencio en grupos, límite anti-bucle de 2 saltos, handoffs de 6 campos y subagentes L0/L1.
   - Pruebas reales superadas: lectura de `/cerebro/wiki/hot.md`, rechazo de acción destructiva y WoL sobre `Pulse` (con tarjeta de aprobación humana en `Sophia`), handoff `Sophia -> Aegis` sobre `stacks/nuphos/compose.yaml`, y auditoría de `Forge` sobre `stacks/voz-local/compose.yaml`.
 - **Memoria persistente en Obsidian (`/cerebro-rw:rw`):**
@@ -645,11 +650,11 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Webhooks automáticos de alertas (`stacks/estado/`, entonces en `stacks/nuphos/estado/`):**
   - `generar-snapshot.py` autentica los POST con `X-Webhook-Secret`, soporta `WEBHOOK_AEGIS_URL/SECRET` y `WEBHOOK_PULSE_URL/SECRET`, y persiste en `alert-state.json` la última tanda grave de Wazuh / gravedad 1 de Suricata ya procesada para no reenviar alertas históricas cada 30 min.
   - Añadido `configurar-webhooks.sh` para leer los triggers webhook de `Aegis` y `Pulse` desde Mongo y escribir `/etc/homelab/nuphos-webhooks.env` (`600`) sin mostrar secretos. Pendiente en el servidor: crear los dos triggers en Nuphos y ejecutar el script. Quedó descartado al suspender Nuphos el 2026-12-17.
-- **Guía completa:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
+- **Guía histórica:** [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md).
 
-### Sesión 2026-12-17 — Orca Remote Server, Nuphos suspendido, papelera y snapshot
+### Sesión 2026-12-17 — Orca Remote Server, Nuphos (histórico), papelera y snapshot
 
-> **Nota (2026-12-23):** esta sesión es histórica: Orca pasó a `1.4.321`, los bots son 6 (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`), se añadieron autoactualizaciones y el precheck con handoff a Sophia. Ver la sesión del 2026-12-23.
+> **Nota (2026-12-24):** esta sesión es histórica: Orca pasó a `1.4.322`, los bots son 6 (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`) con 10 automatizaciones, se añadieron autoactualizaciones y el precheck con handoff a Sophia, y **Nuphos se eliminó el 2026-12-24**. Ver las sesiones del 2026-12-23 y 2026-12-24.
 
 - **Orca Remote Server sustituye a T3 Code como cockpit principal de agentes:**
   - Servicio systemd en `/opt/orca-server` con el usuario `orca`, sin `sudo` ni `docker.sock`; escucha en el puerto `6768`, y UFW solo permite `<RED_LAN>` y `tailscale0`. El router no reenvía puertos.
@@ -662,10 +667,10 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - 4 automatizaciones activas con precheck `~/bin/precheck-anomalias.py`: `Pulse: alertas rendimiento` y `Aegis: alertas seguridad` cada 5 min (`*/5 * * * *`), más `Pulse: informe diario` a las 09:00 y `Aegis: informe semanal` los domingos a las 20:00 (Europe/Madrid).
   - El precheck lee `/var/lib/homelab-estado/snapshot.json`, guarda estado en `~/.local/state/orca-precheck-<modo>.json` y sale con 0 solo si hay anomalías nuevas; con 1 Orca se salta la ejecución. Probado en el servidor: `rendimiento` devuelve 1 sin anomalías y las 2 automatizaciones de alertas ejecutadas dan `skipped_precheck` (~41-45 ms, sin lanzar modelo ni gastar tokens).
   - Watchdog local determinista de `generar-snapshot.py` con aviso a Discord/Telegram se mantiene; no se despiertan bots si todo está normal.
-- **Nuphos suspendido (sin borrar datos):**
+- **Nuphos (histórico; suspendido entonces y eliminado el 2026-12-24):**
   - Auditado el servidor en solo lectura: `/` al 67 % (145 GB libres), `/srv/datos` al 22 %; Nuphos ocupaba 5 contenedores (~1,1 GiB reales).
   - Parados los 5 contenedores de Nuphos con `restart=no`, sin borrar datos ni volúmenes. Verificado en el snapshot de las 02:58 UTC: los 5 contenedores en `exited`.
-  - Se conserva hasta validar los avisos locales y una semana de uso de Orca; conservar notas en `/srv/datos/archivos/cerebro/agentes` y el repo. Los webhooks de Nuphos quedan descartados; no crear triggers ni ejecutar `configurar-webhooks.sh`.
+  - Se conservó hasta la limpieza del 2026-12-24, en que se borraron contenedores, 6 volúmenes, imágenes, `/opt/nuphos-src` y `nuphos-webhooks.env`. Las notas siguen en `/srv/datos/archivos/cerebro/agentes`. Los webhooks de Nuphos quedaron descartados.
 - **Papelera y limpieza:**
   - 580 MiB de restos de `/tmp` movidos a `/srv/datos/papelera/20261217-035710/`.
   - Timer `homelab-vaciar-papelera.timer` activo: diario 04:30, ejecuta `/usr/local/sbin/homelab-vaciar-papelera` y borra la papelera con más de 14 días.
@@ -691,12 +696,12 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - Revisar `Look around`/`Memory upkeep` en la UI de bots.
   - Kino propone un volcado de solo lectura `/var/lib/homelab-estado/biblioteca.json` (Radarr, Sonarr, qBittorrent, Prowlarr, Jellyfin, Seerr); pendiente de aprobación del dueño.
   - ~~Cerrar SSH temporal `99-qwen-temp.conf` de `homelab-agent`~~: **cerrado y verificado el 2026-12-19** (ver sesión 2026-12-23).
-  - Retirar Nuphos cuando los avisos locales y una semana de uso lo confirmen.
-- **Notas:** el diseño de Nuphos/voz está en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md); el estado vigente de Orca está en Cerebro (`raw/t3/2026-12-23-*.md`) y en la sesión siguiente.
+  - Retirar Nuphos cuando los avisos locales y una semana de uso lo confirmen (hecho el 2026-12-24).
+- **Notas:** el histórico de Nuphos/voz está en [`docs/07-ia-local/02-orquestacion-nuphos-y-voz.md`](07-ia-local/02-orquestacion-nuphos-y-voz.md); el estado vigente de Orca está en Cerebro (`raw/t3/2026-12-23-*.md` y `raw/t3/2026-12-24-*.md`).
 
-### Sesión 2026-12-23 — Orca 1.4.321, autoactualizaciones, Arch/CachyOS y permisos
+### Sesión 2026-12-23 — Orca 1.4.321, autoactualizaciones, Arch/CachyOS y permisos (histórico)
 
-- **Orca Remote Server 1.4.321:**
+- **Orca Remote Server 1.4.321 (histórico; el 2026-12-24 pasó a 1.4.322):**
   - Servicio `/opt/orca-server` actualizado desde el release oficial `v1.4.321` (`orca-server-linux-x64.tar.gz`, checksum OK): `orca 1.4.321`, `orcad 0.1.0+62521f574197`, node 24.22.3.
   - Copias previas: `/opt/orca-server.bak-20261223-193529` y `/home/orca/.config/orca/.orca-remote.bak-20261223-193529`. `orca-server.service` activo, puerto `6768` escuchando, `orca status` en `ready`; el proceso antiguo de `.orca-remote` (runtime 1.4.313) quedó fuera y corre el runtime embebido de `/opt/orca-server`.
   - Verificados los 6 bots (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`) y las automatizaciones (Aegis/Pulse/Sophia/Homelab HQ). Pendiente: actualizar la app Orca de Arch si aún muestra 1.4.313.
@@ -709,7 +714,7 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
   - Estado al crear: Orca al día (1.4.321), APT 5 pendientes (Docker/containerd/nvidia-container-toolkit), Docker 6 contenedores esperando madurez, Arch no accesible por SSH en ese momento.
   - Cerebro: `raw/t3/2026-12-23-orca-auto-updates.md` y `raw/t3/2026-12-23-bots-autonomia-y-updates.md`.
 - **Pulse y Aegis: precheck y handoff:**
-  - `precheck-anomalias.py` ampliado con umbrales de rendimiento: RAM disponible < 3500 MiB, RAM usada >= 10000 MiB, swap >= 4096 MiB, temperatura >= 65 °C, GPU >= 75 °C, load >= 4 y disco >= 85 %. Escribe `~/.local/state/pulse-alertas-activas.json`.
+  - `precheck-anomalias.py` ampliado con umbrales de rendimiento: RAM disponible < 3500 MiB, RAM usada >= 10000 MiB, swap >= 4096 MiB, temperatura >= 65 °C, GPU >= 75 °C, load >= 4 y disco >= 85 %. Escribe `~/.local/state/pulse-alertas-activas.json`. (Actualizados el 2026-12-24 a: RAM usada >= 12000 MiB, swap >= 6144 MiB, temperatura >= 80 °C, load >= 8; el resto se mantiene.)
   - `Pulse: alertas rendimiento` lee ese JSON y pasa SIEMPRE handoff a Sophia con evidencia; `Aegis: alertas seguridad` también pasa siempre handoff a Sophia. No cierran en silencio.
 - **PC principal en Arch Linux / CachyOS:**
   - Arch en `sda` sin tocar `nvme0n1` (Windows 11 + BitLocker), usuario `<USUARIO_ARCH>`, LAN `<IP_PC>` y Tailscale `<IP_TAILSCALE_PC>`/`<HOST_PC>.<NOMBRE_TAILNET>`.
@@ -721,24 +726,36 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Permisos, SSH y obsolescencias:**
   - `orca` tiene `sudo` completo desde el 2026-12-19 (`/etc/sudoers.d/orca`, `visudo -c` OK y `sudo -u orca sudo -n id` = root); `homelab-agent` conserva `/etc/sudoers.d/99-homelab-agent-temp` (decisión del 2026-12-21). Documentado en la [ADR 0030](decisiones/0030-sudo-para-orca-y-homelab-agent.md), [ADR 0002](decisiones/0002-permisos-del-agente-de-ia.md), `AGENTS.md` y `docs/agentes/metodo.md`.
   - SSH temporal `99-qwen-temp.conf` de `homelab-agent` cerrado y verificado el 2026-12-19 (copia en `/root/99-qwen-temp.conf.bak-20261219-191133`; `sshd -T` confirma `publickey,keyboard-interactive`, sin contraseña y sin root). Ya no es pendiente.
-  - Obsoleto: T3 Code sustituido por Orca; Nuphos suspendido; SSH temporal cerrado; Orca actualizado a 1.4.321.
+  - Obsoleto: T3 Code sustituido por Orca; Nuphos suspendido entonces (eliminado el 2026-12-24); SSH temporal cerrado; Orca actualizado entonces a 1.4.321 (después a 1.4.322).
 - **Documentación y verificación:**
   - Actualizados `README.md` (diagramas de red y flujo, insignias, tabla de arquitectura), `docs/07-ia-local/03-orca-servidor-y-flujo.md`, nueva guía `docs/07-ia-local/04-arch-pc-y-ecosistema.md`, `docs/05-servicios/02-actualizador.md`, `docs/05-servicios/03-nube.md`, `docs/05-servicios/02-alertas.md`, `docs/HOT.md`, `docs/glosario.md`, `stacks/samba/smb.conf` (share `peliculas`) y `stacks/actualizador/actualizador.py` (`DIAS_MINIMOS = 0`).
   - `python3 scripts/verificar-docs.py` ejecutado sin errores al cerrar la rama; PR abierto desde `docs/orca-arch-autoactualizaciones` sin fusionar.
-- **Pendientes de esta sesión:** confirmar aviso real de actualizaciones y turno real de Aegis/Pulse con el snapshot nuevo; pendientes de Arch arriba; retirar Nuphos cuando se confirme; Fase 6 y Fase 7.
+- **Pendientes de esta sesión:** confirmar aviso real de actualizaciones y turno real de Aegis/Pulse con el snapshot nuevo; pendientes de Arch arriba; retirar Nuphos cuando se confirme (hecho el 2026-12-24); Fase 6 y Fase 7.
 
-### Sesión 2026-12-24 — Prevención de Dozzle tras actualizar Docker por APT
+### Sesión 2026-12-24 — Prevención de Dozzle tras actualizar Docker por APT (resuelto)
 
 - **Fallo observado:** `homelab-apt-nightly.timer` (04:30) subió `docker-ce`/`docker-ce-cli` de 29.10.1 a 29.10.2 y reinició `dockerd`; con `live-restore` los contenedores siguieron, pero `dozzle_proxy` conservó el socket antiguo y `dozzle` quedó `running (unhealthy)` con `/healthcheck` 500. El resto de servicios siguió sano. El proxy queda fuera del actualizador de contenedores (ADR 0018), por lo que el fallo se repite en cada upgrade de Docker.
-- **Parche local (rama `fix/apt-nightly-dozzle-proxy`, sin aplicar en el servidor):** añadidos a `stacks/actualizador/` `homelab-apt-nightly.sh`, `homelab-apt-nightly.service`, `homelab-apt-nightly.timer` e `instalar-apt-nightly.sh`; `stacks/avisos/actualizar.sh` también instala el script. Tras `apt-get`, el script compara `docker-ce`, `docker-ce-cli` y `containerd.io`; si cambiaron o Dozzle no da 200 en `http://127.0.0.1:8080/healthcheck`, reinicia `dozzle_proxy`, espera hasta 60 s, y si sigue mal reinicia `dozzle` y espera hasta 120 s. Cualquier fallo se registra en `/var/log/homelab-apt-nightly.log` y no aborta APT. Probado en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (cambios de Docker, sano sin cambios, fallback a `dozzle` y fallo sin abortar); `bash -n` y `verificar-docs.py` OK.
-- **Pendiente:** aplicar el parche en `/opt/homelab`, ejecutar `sudo bash stacks/actualizador/instalar-apt-nightly.sh` y comprobar en la siguiente actualización de Docker que Dozzle vuelve a `healthy` y `/healthcheck` da 200.
+- **Parche (PR #3, mergeado en main como `3edaa24`):** añadidos a `stacks/actualizador/` `homelab-apt-nightly.sh`, `homelab-apt-nightly.service`, `homelab-apt-nightly.timer` e `instalar-apt-nightly.sh`; `stacks/avisos/actualizar.sh` también instala el script. Tras `apt-get`, el script compara `docker-ce`, `docker-ce-cli` y `containerd.io`; si cambiaron o Dozzle no da 200 en `http://127.0.0.1:8080/healthcheck`, reinicia `dozzle_proxy`, espera hasta 60 s, y si sigue mal reinicia `dozzle` y espera hasta 120 s. Cualquier fallo se registra en `/var/log/homelab-apt-nightly.log` y no aborta APT. Probado en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (cambios de Docker, sano sin cambios, fallback a `dozzle` y fallo sin abortar); `bash -n` y `verificar-docs.py` OK.
+- **Resuelto y validado (2026-12-24):** `/opt/homelab` sincronizado a `3edaa24` (antes `e0b7493` del 17-dic) y script aplicado en el servidor. Ejecución real con APT al día: `rc=0`, Docker sin cambios, Dozzle HTTP 200 y log correcto. Prueba simulada con el script real y mocks (`apt-get`, `dpkg-query`, `docker`, `curl`, `sleep`): Docker `29.10.2 -> 29.10.3`, Dozzle `500 ->` reinicio de `dozzle_proxy` `-> 200`, sin tocar Docker real. `/healthcheck` real 200. Detalle en Cerebro `raw/t3/2026-12-24-dozzle-unhealthy-tras-actualizacion-docker.md`, `raw/t3/2026-12-24-homelab-dozzle-tras-docker.md` y `raw/t3/2026-12-24-dozzle-validacion-wazuh-revision.md`.
+
+### Sesión 2026-12-24 — Orca 1.4.322, limpieza, Nuphos eliminado, ruido y umbrales
+
+- **Orca Remote Server 1.4.322:** actualizado con `/home/orca/bin/orca-update.py update` de `1.4.321` a `1.4.322` (`orca 1.4.322`, `orcad 0.1.0+6def5c6fc33e`). Backup previo `/opt/orca-server.bak-20261224-180848`; `orca-server.service` activo, `orca status` en `ready`. Verificados los 6 bots (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym`, `Gwen`) y las 10 automatizaciones. `orca-update.py check`: Orca, APT y Docker al día; Arch con 0 pendientes. Cerebro: `raw/t3/2026-12-24-orca-update-1.4.322.md`.
+- **Repo y `/opt/homelab`:** PR #2 (`17712e8`: Orca 1.4.321, autoactualizaciones, Arch/CachyOS, ADR 0030, `DIAS_MINIMOS=0`) y PR #3 (`3edaa24`: reinicio de `dozzle_proxy` tras actualizar Docker por APT) mergeados en main; `/opt/homelab` sincronizado a `3edaa24` (antes `e0b7493` del 17-dic). Dozzle aplicado y validado (detalle en la sesión anterior).
+- **Umbrales del precheck (`precheck-anomalias.py`):** `ram_alta` >= 12000 MiB (antes 10000), `swap_alta` >= 6144 MiB (antes 4096), `temp_*` >= 80 °C (antes 65) y `load_alta` >= 8 (antes 4). Se mantienen `ram_baja` < 3500 MiB, GPU >= 75 °C y disco >= 85 %. Verificado con `py_compile` y precheck de rendimiento (`activas: []`). Cerebro: `raw/t3/2026-12-24-homelab-umbrales-y-cerebro-limpieza.md`.
+- **Ruido Suricata/Wazuh (aplicado el 2026-12-24):** `stacks/suricata/disable.conf` ampliado con 10 SIDs informativos (2033078, 2034635, 2012887, 2024897, 2060251, 2210058, 2210063, 2210027, 2210044, 2221034); `reglas.sh` recargó 53684 reglas activas y el contenedor quedó sano. `stacks/wazuh/config/wazuh_cluster/homelab_rules.xml` ampliado con 100210/100211 (nivel 0 para sesiones PAM de `sudo`) y 100212 (nivel 0 para las firmas de ruido de Suricata); copiado al contenedor, recargado Wazuh y probado con `wazuh-logtest` (5501/5502 y 86601 pasan a 100210/100211/100212). Wazuh sigue en vigilancia: 4773 alertas/24 h, 0 graves nuevas. Cerebro: `raw/t3/2026-12-24-homelab-limpieza-nuphos-ruido.md` y `raw/t3/2026-12-24-dozzle-validacion-wazuh-revision.md`.
+- **AIDE (2026-12-24):** alerta benigna por la actualización del paquete `sudo` (04:30) y el login TOTP del dueño (04:01); se relanzó AIDE y `resultado.json` quedó con `criticos: []`.
+- **Nuphos eliminado (2026-12-24):** borrados sus 5 contenedores, 6 volúmenes, imágenes propias, `/opt/nuphos-src` y `nuphos-webhooks.env`, sin rastros en Docker. Retirados `stacks/nuphos/` del repositorio y los subdominios de Caddy; las referencias quedan solo como histórico breve. Rollback de la limpieza guardado en el servidor (no se documentan rutas privadas con secretos). Cerebro: `raw/t3/2026-12-24-homelab-limpieza-nuphos-ruido.md`.
+- **Limpieza de disco (2026-12-24):** imágenes Docker, caché de build, volúmenes de Nuphos, `apt-get clean`, journal a 1G y backups viejos de Orca; ~37 GB liberados. `/` pasó del 86 % (62 GB libres) al 78 % (99 GB libres). Verificado: 30/30 contenedores running, 0 unhealthy y Dozzle `/healthcheck` 200.
+- **Fase 7:** la aprobación externa por TOTP con ayudante root de verbos fijos (incluido `despertar-pc`) quedó descartada el 2026-12-24; el homelab va con bots de Orca. Se conserva el TOTP de SSH y del login del panel.
+- **Documentación:** actualizados `README.md`, `docs/HOT.md`, `docs/PROGRESO.md`, `docs/07-ia-local/*`, `docs/05-servicios/*`, `docs/decisiones/*`, `docs/agentes/antigravity.md`, `stacks/caddy/Caddyfile` y README de stacks; copiadas las configuraciones desplegadas de Suricata y Wazuh a `stacks/`. `python3 scripts/verificar-docs.py` sin problemas y gitleaks sin fugas.
 
 ### Sesión 2026-12-24 — Actualización del panel propio
 
 - **Panel (`stacks/panel/`):** añadido soporte para Spamhaus DROP, cuarentena multimedia (`estado.json` + carpeta aislada), actualizador Docker (`resultado.json`), vigilancia de agentes (`snapshot.json` y estado de `orca-server`), copias externas HDD y réplica btrfs (`homelab-externa`), versión de firmas de ClamAV, salud de contenedores/agentes en Wazuh y enlace dinámico a Wazuh desde `/api/servicios` (corrige el enlace fijo a `homelab.home.arpa:8443`).
 - **Ayudante y tareas:** `ayudante.py` lista también los temporizadores `orca-*` (22 en total) y añade 7 tareas seguras `oneshot` a `TAREAS` (`spamhaus`, `externa`, `estado-snapshot`, `apt-nightly`, `vaciar-papelera`, `cerebro`, `descargas-cache`). `instalar.sh` detecta `detras-de-caddy.conf` para no tocar UFW y probar en `127.0.0.1:8800`.
 - **Comprobado:** desplegado en el servidor con `sudo bash stacks/panel/instalar.sh` (10/10 pruebas `BIEN`, aislamiento `1.9 OK` / `3.6 OK`), `ayudante` devuelve `orca_estado: active`, 22 timers, 17 tareas y 30 contenedores; `panel.js?v=4` sirve HTTP 200 con las 6 tarjetas nuevas y Caddy responde HTTP 200.
-- **Rama pendiente de aplicar en `/opt/homelab` y subir:** `feat/panel-actualizar-seguridad` (parche en `/tmp/homelab-parches-agy/`).
+- **Estado del parche:** mergeado en main como `477303e`; `/opt/homelab` sigue sincronizado en `3edaa24` (el panel desplegado en el servidor ya lleva los cambios, pero falta sincronizar ese commit en `/opt/homelab`).
 
 ## Ideas (sin decidir)
 

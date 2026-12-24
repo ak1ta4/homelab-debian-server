@@ -1,5 +1,7 @@
 # Stack Voz Local (Plan Jarvis + Discord VC)
 
+> **Estado (2026-12-24): aparcado como proyecto aparte, sin desplegar.** No depende de Nuphos (eliminado el 2026-12-24); se retomará cuando el dueño lo decida.
+
 Motor compartido de **oído (`faster-whisper`) y voz (`piper-tts` en español)** en la RTX 3050 (con fallback automático a CPU), expuesto solo en `127.0.0.1:8120` con endpoints compatibles con OpenAI y **autenticación Bearer obligatoria**:
 
 - `GET /health` (sin token, solo estado)
