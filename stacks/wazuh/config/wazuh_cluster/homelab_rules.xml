@@ -34,3 +34,24 @@
   </rule>
 
 </group>
+
+<group name="homelab,pam,sudo,">
+  <rule id="100210" level="0">
+    <if_sid>5501</if_sid>
+    <program_name>^sudo$</program_name>
+    <description>Sudo: sesion PAM abierta (ruido normal)</description>
+  </rule>
+  <rule id="100211" level="0">
+    <if_sid>5502</if_sid>
+    <program_name>^sudo$</program_name>
+    <description>Sudo: sesion PAM cerrada (ruido normal)</description>
+  </rule>
+</group>
+
+<group name="homelab,suricata,">
+  <rule id="100212" level="0">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^(2033078|2034635|2012887|2024897|2060251|2210058|2210063|2210027|2210044|2221034)$</field>
+    <description>Suricata: firma informativa de ruido conocida</description>
+  </rule>
+</group>
