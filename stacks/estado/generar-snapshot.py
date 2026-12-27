@@ -18,13 +18,36 @@ import time
 import urllib.request
 from typing import Any
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        val = int(raw.strip())
+        return val if val >= 0 else default
+    except ValueError:
+        return default
+
+
 OUT_DIR = pathlib.Path(os.getenv("HOMELAB_ESTADO_DIR", "/var/lib/homelab-estado"))
 OUT_FILE = OUT_DIR / "snapshot.json"
 COOLDOWN_FILE = OUT_DIR / "alert-cooldown.json"
 STATE_FILE = OUT_DIR / "alert-state.json"
 SURICATA_VENTANA = pathlib.Path("/var/lib/homelab-suricata/ventana.json")
 AVISOS_DIR = pathlib.Path(os.getenv("HOMELAB_AVISOS_DIR", "/etc/homelab/avisos"))
-COOLDOWN_SECONDS = 1800  # 30 min por tipo de anomalia para no spamear ni quemar cuota
+
+# Cooldowns y deduplicacion de avisos locales (Telegram/Discord):
+# - COOLDOWN_SECONDS: reaviso maximo mientras una anomalia sigue activa (6 h).
+# - COOLDOWN_RETRIGGER_SECONDS: antirebote si se resuelve y reaparece (2 h).
+# - COOLDOWN_MIN_SECONDS: antiflood para eventos discretos nuevos con marca (30 min).
+# - COOLDOWN_BY_ALERT: ventanas especificas para estados lentos (ClamAV: 24 h).
+COOLDOWN_SECONDS = _env_int("HOMELAB_ALERT_COOLDOWN", 21600)
+COOLDOWN_RETRIGGER_SECONDS = _env_int("HOMELAB_ALERT_COOLDOWN_RETRIGGER", 7200)
+COOLDOWN_MIN_SECONDS = _env_int("HOMELAB_ALERT_COOLDOWN_MIN", 1800)
+COOLDOWN_BY_ALERT: dict[str, int] = {
+    "antivirus_firmas": _env_int("HOMELAB_ALERT_COOLDOWN_AV_FIRMAS", 86400),
+    "antivirus_parado": _env_int("HOMELAB_ALERT_COOLDOWN_AV_PARADO", 86400),
+}
 
 
 def run_cmd(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
@@ -314,11 +337,11 @@ def detect_anomalies(
 
     dk = payload.get("docker") or {}
     if dk.get("unhealthy", 0) > 0:
-        bad = [
+        bad = sorted(
             c["nombre"]
             for c in dk.get("contenedores", [])
             if "unhealthy" in (c.get("detalle") or "").lower()
-        ]
+        )
         perf_alerts.append(
             {"id": "docker_unhealthy", "detalle": f"Contenedores unhealthy: {', '.join(bad)}"}
         )
@@ -362,11 +385,11 @@ def detect_anomalies(
                 }
             )
         else:
-            caidos = [
+            caidos = sorted(
                 str(a.get("nombre", "?"))
                 for a in wazuh.get("agentes") or []
                 if a.get("estado") != "Active"
-            ]
+            )
             if caidos:
                 sec_alerts.append(
                     {
@@ -374,11 +397,11 @@ def detect_anomalies(
                         "detalle": "Agente de Wazuh sin conexion: " + ", ".join(caidos),
                     }
                 )
-            cont_bad = [
+            cont_bad = sorted(
                 str(nombre)
                 for nombre, estado in (wazuh.get("contenedores") or {}).items()
                 if estado != "running"
-            ]
+            )
             if cont_bad:
                 sec_alerts.append(
                     {
@@ -565,29 +588,140 @@ def notificar_local(alerts: list[dict[str, str]], dominio: str) -> bool:
     return enviado
 
 
+def _load_cooldowns() -> dict[str, dict[str, Any]]:
+    """Carga alert-cooldown.json y migra entradas antiguas (timestamp entero)."""
+    if not COOLDOWN_FILE.exists():
+        return {}
+    try:
+        raw = json.loads(COOLDOWN_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for alert_id, val in raw.items():
+        key = str(alert_id)
+        if isinstance(val, (int, float)):
+            out[key] = {
+                "ultimo_envio": int(val),
+                "activa": False,
+                "huella": "",
+                "detalle": "",
+                "legado": True,
+            }
+        elif isinstance(val, dict):
+            try:
+                ultimo = int(val.get("ultimo_envio", 0) or 0)
+            except (TypeError, ValueError):
+                ultimo = 0
+            out[key] = {
+                "ultimo_envio": ultimo,
+                "activa": bool(val.get("activa", False)),
+                "huella": str(val.get("huella", "")),
+                "detalle": str(val.get("detalle", "")),
+            }
+    return out
+
+
+def _alert_fingerprint(
+    alert: dict[str, str], marcas: dict[str, tuple[str, float]]
+) -> str:
+    """Huella estable de una anomalia para deduplicar avisos repetidos.
+
+    En alertas de eventos discretos con marca (Wazuh/Suricata/ClamAV deteccion),
+    incluye la marca temporal para distinguir un evento nuevo de uno ya avisado.
+    En estados persistentes (ClamAV firmas/parado, discos, RAM, temperaturas,
+    servicios), usa el id para que fluctuaciones menores no rompan la deduplicacion.
+    """
+    alert_id = str(alert["id"])
+    marca = marcas.get(alert_id)
+    if marca:
+        clave, valor = marca
+        return f"{alert_id}:{clave}={valor}"
+    return alert_id
+
+
+def _required_cooldown(
+    alert_id: str,
+    entry: dict[str, Any] | None,
+    huella: str,
+    has_new_mark: bool,
+) -> int:
+    """Calcula el intervalo minimo antes de volver a notificar una anomalia."""
+    base = COOLDOWN_BY_ALERT.get(alert_id, COOLDOWN_SECONDS)
+    if not entry or int(entry.get("ultimo_envio", 0) or 0) <= 0:
+        return 0
+    huella_previa = str(entry.get("huella", ""))
+    if has_new_mark and huella != huella_previa:
+        return min(base, COOLDOWN_MIN_SECONDS)
+    if entry.get("activa") or entry.get("legado"):
+        return base
+    if alert_id in COOLDOWN_BY_ALERT:
+        return base
+    return min(base, COOLDOWN_RETRIGGER_SECONDS)
+
+
+def _write_json_atomic(path: pathlib.Path, data: dict[str, Any], mode: int) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
 def dispatch_webhooks(
     sec_alerts: list[dict[str, str]],
     perf_alerts: list[dict[str, str]],
     state: dict[str, Any],
     marcas: dict[str, tuple[str, float]],
+    now: int | None = None,
 ) -> None:
-    now = int(time.time())
-    try:
-        cooldowns = json.loads(COOLDOWN_FILE.read_text(encoding="utf-8")) if COOLDOWN_FILE.exists() else {}
-    except Exception:
-        cooldowns = {}
+    ts = int(time.time()) if now is None else int(now)
+    cooldowns = _load_cooldowns()
+    active_ids = {str(a["id"]) for a in sec_alerts + perf_alerts if a.get("id")}
 
     def send_group(alerts: list[dict[str, str]], dominio: str) -> None:
         if not alerts:
             return
-        fresh = [a for a in alerts if now - int(cooldowns.get(a["id"], 0)) >= COOLDOWN_SECONDS]
+        fresh: list[dict[str, str]] = []
+        suppressed: list[tuple[dict[str, str], str]] = []
+        huellas: dict[str, str] = {}
+        for a in alerts:
+            alert_id = str(a["id"])
+            huella = _alert_fingerprint(a, marcas)
+            huellas[alert_id] = huella
+            entry = cooldowns.get(alert_id)
+            ultimo = int(entry.get("ultimo_envio", 0) or 0) if entry else 0
+            req_cd = _required_cooldown(alert_id, entry, huella, alert_id in marcas)
+            if ultimo <= 0 or (ts - ultimo) >= req_cd:
+                fresh.append(a)
+            else:
+                suppressed.append((a, huella))
+
+        for a, huella in suppressed:
+            alert_id = str(a["id"])
+            entry = cooldowns.get(alert_id, {})
+            cooldowns[alert_id] = {
+                "ultimo_envio": int(entry.get("ultimo_envio", 0) or 0),
+                "activa": True,
+                "huella": str(entry.get("huella") or huella),
+                "detalle": str(entry.get("detalle") or a.get("detalle", "")),
+            }
+
         if not fresh:
             return
         if not notificar_local(fresh, dominio):
             return
         for a in fresh:
-            cooldowns[a["id"]] = now
-            marca = marcas.get(a["id"])
+            alert_id = str(a["id"])
+            cooldowns[alert_id] = {
+                "ultimo_envio": ts,
+                "activa": True,
+                "huella": huellas[alert_id],
+                "detalle": str(a.get("detalle", "")),
+            }
+            marca = marcas.get(alert_id)
             if marca:
                 clave, valor = marca
                 if valor > float(state.get(clave, 0) or 0):
@@ -596,13 +730,17 @@ def dispatch_webhooks(
     send_group(sec_alerts, "seguridad")
     send_group(perf_alerts, "rendimiento")
 
+    for alert_id, entry in list(cooldowns.items()):
+        if alert_id not in active_ids:
+            entry.pop("legado", None)
+            entry["activa"] = False
+
     try:
-        COOLDOWN_FILE.write_text(json.dumps(cooldowns, indent=2) + "\n", encoding="utf-8")
+        _write_json_atomic(COOLDOWN_FILE, cooldowns, 0o644)
     except Exception:
         pass
     try:
-        STATE_FILE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-        os.chmod(STATE_FILE, 0o600)
+        _write_json_atomic(STATE_FILE, state, 0o600)
     except Exception:
         pass
 
