@@ -321,6 +321,10 @@ def tamano(ruta):
     return int(ejecutar("du", "-sb", ruta).split()[0])
 
 
+class ImagenNoPublicada(RuntimeError):
+    pass
+
+
 def descargar(cfg, actual, nueva):
     """Descarga las imágenes nuevas sin parar nada. Devuelve {imagen: referencia}."""
     for etiqueta in etiquetas_posibles(actual, nueva):
@@ -338,7 +342,7 @@ def descargar(cfg, actual, nueva):
                           None)
             refs[imagen] = (etiqueta, digest)
         return refs
-    raise RuntimeError(f"la imagen {nueva} aún no está publicada")
+    raise ImagenNoPublicada(f"la imagen {nueva} aún no está publicada")
 
 
 def cambiar_version(servicio, cfg, refs):
@@ -378,6 +382,8 @@ def actualizar(servicio, cfg, actual, nueva, simular_fallo=False):
                 + "; ".join(fallos(servicio, cfg))}
     try:
         refs = descargar(cfg, actual, nueva)
+    except ImagenNoPublicada as e:
+        return {"resultado": "sin cambios", "motivo": str(e)}
     except RuntimeError as e:
         return {"resultado": "omitido", "motivo": str(e)}
     datos = rutas_datos(servicio, cfg)
@@ -467,7 +473,7 @@ def main():
                 r.update(resultado="omitido", motivo="otro servicio volvió atrás: mañana")
             else:
                 r.update(actualizar(servicio, cfg, actual, nueva, simular))
-                parar = r["resultado"] not in ("actualizado", "omitido")
+                parar = r["resultado"] not in ("actualizado", "omitido", "sin cambios")
         except Exception as e:  # un servicio roto no para a los demás
             r.update(resultado="error", motivo=f"{e.__class__.__name__}: {e}"[:300])
             parar = True

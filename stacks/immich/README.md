@@ -1,6 +1,6 @@
 # Immich: fotos
 
-> **Versión usada:** Immich `v3.4.2`, immich-folder-album-creator 2.0.3, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest). Docker Engine 29.10.1, Compose 5.8.1.
+> **Versión usada:** Immich `v4.0.1`, immich-folder-album-creator `3.0.0`, Valkey 9 y Postgres 14 con VectorChord 0.4.3 (las imágenes de la versión, con su digest; subida PG 14 -> 19 recomendada antes de v5). Docker Engine 29.10.2, Compose 5.8.1.
 
 La guía completa, con el porqué, está en la [Fase 5, paso 6](../../docs/05-servicios/06-fotos.md). Aquí, solo los archivos del stack.
 
@@ -8,16 +8,17 @@ La guía completa, con el porqué, está en la [Fase 5, paso 6](../../docs/05-se
 
 - [`compose.yaml`](compose.yaml): va en `/srv/immich/`. Los cuatro contenedores con el usuario `immich`, sin capacidades y con `no-new-privileges`. Parte del `docker-compose.yml` de la versión y de `docker-compose.rootless.yml`.
 - [`.env.example`](.env.example): cópialo como `.env` (permisos `600`) con los UID y GID, y una contraseña aleatoria para la base de datos.
-- [`albumes.sh`](albumes.sh): crea la clave de API de los álbumes por carpeta (sin mostrarla) y los álbumes. Servicio `albumes` del compose, immich-folder-album-creator 2.0.3 fijado por digest ([guía, 4.6](../../docs/05-servicios/06-fotos.md#46-álbumes-por-carpeta)).
+- [`albumes.sh`](albumes.sh): crea la clave de API de los álbumes por carpeta (sin mostrarla) y los álbumes. Servicio `albumes` del compose, immich-folder-album-creator `3.0.0` fijado por digest ([guía, 4.6](../../docs/05-servicios/06-fotos.md#46-álbumes-por-carpeta)).
 - [`aceleracion.sh`](aceleracion.sh): convierte los vídeos con la AMD (VAAPI, solo `renderD128`), con prueba y vuelta a la CPU si falla ([guía, 4.7](../../docs/05-servicios/06-fotos.md#47-vídeos-con-la-gráfica-amd)).
 - `albumes.clave` (de `immich`, `400`): la clave de API de los álbumes. **No va al repositorio.**
-- `postgres/`, `redis/` y `ml-model-cache/` (de `immich`, permisos `700`): base de datos, caché y modelos de IA. **No van al repositorio.**
+- `postgres/`, `redis/`, `cache/` y `ml-model-cache/` (de `immich`, permisos `700`): base de datos, caché de Redis/Valkey, caché de servidor (`/cache`, añadido en `v4.0.1`) y modelos de IA. **No van al repositorio.**
 
 ## Rutas
 
 | En el servidor | En el contenedor | Qué |
 |---|---|---|
 | `/srv/datos/immich` | `/data` | Lo subido a Immich, miniaturas, vídeos convertidos y volcados de la base de datos (`backups/`) |
+| `/srv/immich/cache` | `/cache` | Caché del servidor (`immich-server`, añadido en `v4.0.1`) |
 | `/srv/immich/postgres` | `/var/lib/postgresql/data` | Base de datos, en el NVMe: Immich la quiere en disco local y rápido |
 | `/srv/datos/archivos/pc/imagenes` | `/mnt/pc-imagenes` (`:ro`) | Imágenes del PC, como biblioteca externa en solo lectura |
 
@@ -40,4 +41,4 @@ sudo docker compose -f /srv/immich/compose.yaml pull
 ```bash
 sudo docker compose -f /srv/immich/compose.yaml up -d
 ```
-La app del móvil tiene que ser de la misma versión mayor (v3) que el servidor.
+La app del móvil tiene que ser de la misma versión mayor (`v4`) que el servidor.

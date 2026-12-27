@@ -1,15 +1,15 @@
 # Orca en el homelab: red, flujo de trabajo y actualizaciones
 
-> **Estado:** 2026-12-24. Orca Remote Server está en `1.4.322` (`orcad 0.1.0+6def5c6fc33e`, node 24.22.3). Sustituye a T3 Code como cockpit principal de agentes. Nuphos fue eliminado por completo el 2026-12-24 y `stacks/voz-local` sigue aparcado como proyecto aparte. El PC principal corre Arch Linux con Hyprland/Quickshell; ver [guía de Arch](04-arch-pc-y-ecosistema.md). Los detalles de código y configuración viven en Cerebro `raw/t3/2026-12-23-*.md` y `raw/t3/2026-12-24-*.md`.
+> **Estado:** 2026-12-27. Orca Remote Server está en `1.4.323` (actualizado automáticamente el 2026-12-26 a las 04:00). Sustituye a T3 Code como cockpit principal de agentes (T3 Code permanece suspendido temporalmente desde el 2026-12-24). Nuphos fue eliminado por completo el 2026-12-24 y `stacks/voz-local` sigue aparcado como proyecto aparte. El PC principal corre Arch Linux con Hyprland/Quickshell; ver [guía de Arch](04-arch-pc-y-ecosistema.md). Los detalles de código y configuración viven en Cerebro `raw/t3/2026-12-23-*.md`, `raw/t3/2026-12-24-*.md` y `raw/t3/2026-12-27-homelab-swarm-updates-fixes.md`.
 
 ## 1. Resumen
 
 - **Orca Remote Server:** servicio systemd en `/opt/orca-server`, usuario `orca`, puerto `6768` escuchando en LAN y tailnet. UFW solo permite `<RED_LAN>` y `tailscale0`; el router no reenvía puertos. `orca` tiene `sudo` completo desde el 2026-12-19 y no está en el grupo `docker` ([ADR 0030](../decisiones/0030-sudo-para-orca-y-homelab-agent.md)).
-- **Versión y copias:** `orca 1.4.322`, `orcad 0.1.0+6def5c6fc33e`; copia previa `/opt/orca-server.bak-20261224-180848` (la del salto a 1.4.321 fue `/opt/orca-server.bak-20261223-193529`). El proceso antiguo de `.orca-remote` (runtime 1.4.313) quedó fuera; ahora corre el runtime embebido de `/opt/orca-server`. `orca-server.service` activo, puerto `6768` escuchando y `orca status` en `ready`.
+- **Versión y copias:** `orca 1.4.323` (autoactualizado el 2026-12-26 a las 04:00 desde `1.4.322`). El proceso antiguo de `.orca-remote` (runtime 1.4.313) quedó fuera; ahora corre el runtime embebido de `/opt/orca-server`. `orca-server.service` activo, puerto `6768` escuchando y `orca status` en `ready`.
 - **Clientes:** Orca Desktop en el PC (Arch Linux y, en el arranque de Windows, Orca Desktop), Orca Mobile en iPad/iPhone y Orca local en Arch por LAN (`<IP_SERVIDOR>:6768`) y fuera de casa por Tailscale (`<IP_TAILSCALE_SERVIDOR>:6768`).
 - **Proyectos:** repos clonados en `/home/orca/proyectos/` (por SSH) y tareas de código en worktrees aislados desde `origin/main` con agente OpenCode 2 en modo Chat. `gh` en `/home/orca/.local/bin/gh` con clave SSH de `orca` para `git push` y PRs.
 - **Cerebro:** `/srv/datos/archivos/cerebro` (lectura para `orca` y escritura solo en `raw/t3`), sincronizado con Obsidian del PC/iPhone, Arch (`/home/<USUARIO_ARCH>/Cerebro`) y Windows (`C:\Cerebro`). Las reglas globales de OpenCode están en `/home/orca/.config/opencode/AGENTS.md`.
-- **Bots de Orca en `Homelab HQ`:** 6 bots y 10 automatizaciones activas. Bots: `Sophia` (coordinadora), `Aegis` (seguridad), `Pulse` (rendimiento), `Kino` (multimedia), `rym` y `Gwen`. Los cuatro primeros usan DeepSeek V4.1 Flash 1214 (Fast para Sophia). No ejecutan cambios arbitrarios en el servidor; las alertas y propuestas pasan por Sophia y el dueño.
+- **Bots de Orca en `Homelab HQ` (Gemini):** 6 bots: `Sophia` (coordinadora), `Aegis` (seguridad), `Pulse` (rendimiento), `Kino` (multimedia) y `rym` en `antigravity`; `Gwen` en `pi`. Las 4 automatizaciones de Sophia en `Homelab HQ` (aviso de actualizaciones, estado de actualizaciones, informe diario y escalado grave — esta última deshabilitada) fueron reapuntadas al nuevo grupo de Gemini; los recordatorios de fin de semana del SSD siguen en Home Chat. No ejecutan cambios arbitrarios en el servidor; las alertas y propuestas pasan por Sophia y el dueño.
 - **Nuphos (histórico):** eliminado el 2026-12-24 (contenedores y volúmenes borrados, igual que `/opt/nuphos-src` y `nuphos-webhooks.env`). La papelera de limpieza está en `/srv/datos/papelera` con vaciado automático a los 14 días.
 
 ## 2. Diagrama de red
@@ -25,7 +25,7 @@ flowchart TB
         IPAD["iPad / iPhone<br/>Orca Mobile · Caddy HTTPS · SMB"]
         UFW["UFW + nftables + Tailscale"]
         CADDY["Caddy HTTPS :443<br/>panel · Jellyfin · Immich · etc."]
-        ORCA["Orca Remote Server 1.4.322 :6768<br/>orca-server.service · usuario orca"]
+        ORCA["Orca Remote Server 1.4.323 :6768<br/>orca-server.service · usuario orca"]
         SAMBA["Samba SMB :445<br/>pc (ro) · subidas (rw) · peliculas (rw)"]
         SSH["SSH :22<br/>solo sshusers · clave + TOTP"]
         SNAP["homelab-estado-snapshot.timer<br/>cada 5 min · generar-snapshot.py"]
@@ -135,7 +135,7 @@ flowchart TD
   - `homelab-apt-nightly.timer`: diario a las 04:30 Europe/Madrid (`/usr/local/sbin/homelab-apt-nightly.sh`, `apt-get update` + `dist-upgrade` + `autoremove`/`autoclean`, log en `/var/log/homelab-apt-nightly.log`). Si cambian paquetes de Docker o Dozzle no da 200 en `http://127.0.0.1:8080/healthcheck`, reinicia `dozzle_proxy` y, si hace falta, `dozzle`; aplicado y validado el 2026-12-24 (PR #3, `3edaa24`).
   - `homelab-actualizador.timer`: diario a las 06:45 (Docker). En el servidor y en el repo `DIAS_MINIMOS = 0` desde el 2026-12-23; solo actualiza los servicios listados en `SERVICIOS` (ver [guía del actualizador](../05-servicios/02-actualizador.md)).
 - **Avisos de actualizaciones en Orca:** `Sophia: aviso actualizacion Orca` cada 15 minutos con precheck `~/bin/precheck-orca-update.py`; avisa una vez por versión nueva o cambio en el conjunto de pendientes y, si es Orca, pregunta si actualizar ahora o a las 04:00. El SOUL de Sophia está actualizado para vigilar las actualizaciones.
-- **Estado al 2026-12-24:** Orca al día en `1.4.322`; APT, Docker y Arch al día (`Arch: 0 pendientes`). `/opt/homelab` sincronizado a `3edaa24` (PR #2 `17712e8` y PR #3 `3edaa24` ya en main). Limpieza de Docker/APT/journal: ~37 GB liberados, `/` del 86 % al 78 %, 30/30 contenedores running, 0 unhealthy y Dozzle 200. Ruido Suricata/Wazuh aplicado y alerta benigna de AIDE cerrada. La aprobación externa por TOTP con ayudante root quedó descartada el 2026-12-24; se conserva el TOTP de SSH y del login.
+- **Estado al 2026-12-27:** Orca al día en `1.4.323` (auto 2026-12-26 04:00); bots migrados a Gemini (`5` en `antigravity` + `Gwen` en `pi`) y nuevo grupo `Homelab HQ` en Gemini. Homepage en `v2.11.0`, Immich en `v4.0.1` (`immich-albumes 3.0.0`, PG 14.19 con migración a PG 19 recomendada antes de v5), `actualizador.py` con `ImagenNoPublicada` → `sin cambios`, Suricata con `2018918` desactivado (`53683` reglas) y endurecimiento CIS conservador aplicado. Detalle en Cerebro `raw/t3/2026-12-27-homelab-swarm-updates-fixes.md`.
 
 ## 6. Arch Linux, Tintero y Cerebro
 
@@ -143,6 +143,7 @@ El PC principal es un nodo más del flujo: corre Arch Linux/CachyOS con Hyprland
 
 **Cerebro es la fuente de verdad:** `wiki/hot.md` -> `wiki/index.md` -> páginas concretas. No se edita `raw/` antiguo; las notas nuevas van a `raw/t3/`. Los detalles de esta actualización están en:
 
+- `raw/t3/2026-12-27-homelab-swarm-updates-fixes.md`
 - `raw/t3/2026-12-24-orca-update-1.4.322.md`
 - `raw/t3/2026-12-24-homelab-limpieza-nuphos-ruido.md`
 - `raw/t3/2026-12-24-homelab-umbrales-y-cerebro-limpieza.md`

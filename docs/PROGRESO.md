@@ -757,6 +757,17 @@ Guía: [`05-servicios/05-obsidian.md`](05-servicios/05-obsidian.md). [ADR 0025](
 - **Comprobado:** desplegado en el servidor con `sudo bash stacks/panel/instalar.sh` (10/10 pruebas `BIEN`, aislamiento `1.9 OK` / `3.6 OK`), `ayudante` devuelve `orca_estado: active`, 22 timers, 17 tareas y 30 contenedores; `panel.js?v=4` sirve HTTP 200 con las 6 tarjetas nuevas y Caddy responde HTTP 200.
 - **Estado del parche:** mergeado en main como `477303e`; `/opt/homelab` sigue sincronizado en `3edaa24` (el panel desplegado en el servidor ya lleva los cambios, pero falta sincronizar ese commit en `/opt/homelab`).
 
+### Sesión 2026-12-27 — Homepage v2.11.0, Immich v4.0.1, actualizador, Suricata, CIS y bots en Gemini
+
+- **Homepage:** actualizado de `v2.10.0` a `v2.11.0` (digest en Cerebro). Los tres hosts permitidos y `/api/services` responden `200`, contenedor `healthy`.
+- **Immich + `immich-albumes`:** actualizado de `v3.4.2` a `v4.0.1`, añadido volumen `./cache:/cache` en `immich-server` (`0700`), y `immich-albumes` (`immich-folder-album-creator`) de `2.1.0` a `3.0.0`. PostgreSQL permanece en `14-vectorchord0.4.3-pgvectors0.2.0` (PG 14.19; las 13 migraciones de `v4.0.1` completadas; subida a PG 19 recomendada antes de `v5`).
+- **Actualizador (`actualizador.py`):** añadida `ImagenNoPublicada(RuntimeError)` para imágenes aún no publicadas; `actualizar()` devuelve `sin cambios` (antes `omitido`) y `main()` excluye `sin cambios` de `parar`, de modo que no detiene el resto de servicios.
+- **Suricata (`disable.conf`):** añadido SID `2018918` (telemetría DNS del móvil en LAN, confirmado por el dueño). Reglas recargadas (`53683` activas, `suricatasc -c uptime` → `OK`, `sid:2018918` comentado).
+- **Endurecimiento CIS conservador:** banners `/etc/motd`, `/etc/issue` y `/etc/issue.net` (`0644`, `root:root`) actualizados a aviso limpio de acceso autorizado sin `\m \r \s \v`; permisos de cron endurecidos (`/etc/crontab` `0600`, `/etc/cron.{d,daily,hourly,monthly,weekly}` `0700`); eliminado `inetutils-telnet` (0 dependientes); `/etc/passwd` verificado con todas las cuentas shadowed (`x`). Intactos a propósito: particiones, GRUB/AppArmor, UFW/nftables/iptables, PAM/sudoers, `sshd_config`, Samba, GDM/X11, `auditd`, `/etc/passwd` y `/etc/shadow`.
+- **Orca y bots:** Orca Remote Server en `1.4.323` (autoactualización 2026-12-26 04:00). Los 6 bots migrados a Gemini (`Sophia`, `Aegis`, `Pulse`, `Kino`, `rym` en `antigravity`; `Gwen` en `pi`) con nuevo grupo `Homelab HQ` y las 4 automatizaciones de Sophia reapuntadas (3 activas + escalado grave deshabilitada). Los recordatorios del SSD siguen en Home Chat.
+- **T3 Code:** sigue suspendido temporalmente desde el 2026-12-24 (`t3code.service` inactivo/deshabilitado, puerto `3773` cerrado, retirado del panel vivo; se mantienen las definiciones en el repo).
+- **Rama local pendiente de revisión:** `chore/actualizaciones-y-fixes-2026-12-27` (sin `git push` ni PR hasta revisión del dueño). Cerebro: `raw/t3/2026-12-27-homelab-swarm-updates-fixes.md`.
+
 ## Ideas (sin decidir)
 
 - **Router propio como puerta de enlace, con cortafuegos e IDS para toda la casa** (planteado por el dueño, 2026-11-29). Un equipo aparte con OPNsense, detrás del router del operador, que haría de cortafuegos con Suricata para todos los dispositivos, no solo el servidor. Es una compra, así que la decide el dueño.

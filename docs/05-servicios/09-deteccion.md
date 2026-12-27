@@ -107,6 +107,14 @@ Afinado del 2026-12-24 (ruido informativo que llenaba Wazuh y los informes), en 
 
 Tras aplicar el cambio se recargaron las reglas (`reglas.sh`, 53684 activas) y los SIDs quedan comentados en `suricata.rules`; en Wazuh, las reglas 100212 (nivel 0) silencian estas firmas de ruido.
 
+Afinado del 2026-12-27 (confirmado por el dueño), en `stacks/suricata/disable.conf`:
+
+| SID | Por qué |
+|---|---|
+| 2018918 | Telemetría DNS del móvil en LAN |
+
+Tras recargar (`reglas.sh`), quedan `53683` reglas activas (`suricatasc -c uptime` → `OK`) y `sid:2018918` queda comentado.
+
 Las alertas de Suricata también se ven en Wazuh, con el grupo `ids`.
 
 ### 4.3 Mirar a mano
