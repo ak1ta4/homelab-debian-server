@@ -12,13 +12,16 @@ import asyncio
 import collections
 import contextlib
 import datetime
+import fcntl
 import hashlib
 import hmac
 import json
 import os
 import secrets
+import socket
 import sqlite3
 import ssl
+import struct
 import subprocess
 import time
 import urllib.error
@@ -790,16 +793,18 @@ def guardar_kairos(url, token):
 
 
 def _ip_interfaz(interfaz):
+    if not interfaz or not isinstance(interfaz, str):
+        return ""
     try:
-        r = subprocess.run(["ip", "-4", "-o", "addr", "show", interfaz],
-                           capture_output=True, text=True, timeout=2)
-        for linea in r.stdout.splitlines():
-            partes = linea.split()
-            if len(partes) >= 4 and "/" in partes[3]:
-                return partes[3].split("/")[0]
-    except Exception:
-        pass
-    return ""
+        nombre = interfaz[:15].encode("utf-8")
+        if not nombre or len(interfaz.encode("utf-8")) > 15:
+            return ""
+        siocgifaddr = 0x8915
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            res = fcntl.ioctl(sock.fileno(), siocgifaddr, struct.pack("256s", nombre))
+            return socket.inet_ntoa(res[20:24])
+    except (OSError, ValueError, UnicodeError):
+        return ""
 
 
 def _kairos_urls_cliente():
