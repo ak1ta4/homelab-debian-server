@@ -43,7 +43,7 @@ PY
 fi
 # Que la clave funciona, sin mostrarla: la API debe dar 200 con ella.
 codigo=$(docker run --rm --network immich_default -v "$clave:/clave:ro" --user "$IMMICH_UID" \
-  --entrypoint sh docker.io/salvoxia/immich-folder-album-creator:2.0.3 -c \
+  --entrypoint sh docker.io/salvoxia/immich-folder-album-creator:3.0.0 -c \
   'python3 -c "import urllib.request as u; r=u.Request(\"http://immich-server:2283/api/users/me\", headers={\"x-api-key\": open(\"/clave\").read()}); print(u.urlopen(r).status)"')
 echo "La API responde con la clave: $codigo"
 [ "$codigo" = 200 ]

@@ -1,6 +1,6 @@
 # Fase 5, paso 2 G: contenedores que se actualizan solos
 
-> **Versiones usadas:** Docker Engine 29.10.2, Compose 5.8.1, Orca Remote Server 1.4.322 (`orcad 0.1.0+6def5c6fc33e`). Versiones de los contenedores: las de cada stack. Estado de autoactualizaciones: 2026-12-24.
+> **Versiones usadas:** Docker Engine 29.10.2, Compose 5.8.1, Orca Remote Server 1.4.323. Versiones de los contenedores: las de cada stack. Estado de autoactualizaciones: 2026-12-27.
 
 ## 1. Qué vamos a hacer y por qué
 
@@ -114,7 +114,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 - [x] En el servidor (2026-12-23): `DIAS_MINIMOS = 0` en `/usr/local/lib/homelab-actualizador/actualizador.py` y en el repo; `homelab-actualizador.timer` a las 06:45; `orca-update-check.timer` cada 15 min, `orca-update-nightly.timer` a las 04:00 y `homelab-apt-nightly.timer` a las 04:30, los cuatro `enabled`; Orca `1.4.321` al día y estado con APT 5 pendientes, Docker 6 esperando madurez y Arch no accesible por SSH en ese momento.
 - [x] En el servidor (2026-12-24, 04:30): `homelab-apt-nightly.timer` subió `docker-ce`/`docker-ce-cli` de 29.10.1 a 29.10.2 y reinició `dockerd`; `dozzle_proxy` se quedó con el socket antiguo y `dozzle` quedó `running (unhealthy)` con `/healthcheck` 500. El resto de servicios siguió sano. Es el fallo que corrige el script APT actualizado.
 - [x] Prevención de Dozzle (2026-12-24): probada en local con `apt-get`, `docker`, `dpkg-query` y `curl` simulados (Docker cambia y Dozzle se recupera con el proxy; sin cambios y sano no reinicia nada; fallback a `dozzle`; fallo persistente sin abortar APT) y `bash -n` OK. PR #3 (`3edaa24`) mergeado en main y aplicado en el servidor; ejecución real del script con APT al día (`rc=0`, Docker sin cambios, Dozzle 200) y simulación con mocks de Docker `29.10.2 -> 29.10.3` y Dozzle `500 -> 200`, sin tocar Docker real.
-- [x] En el servidor (2026-12-24): Orca actualizado a `1.4.322` (`orcad 0.1.0+6def5c6fc33e`); Orca, APT y Docker al día y Arch con 0 pendientes; `/opt/homelab` en `3edaa24`.
+- [x] En el servidor (2026-12-27): `actualizador.py` distingue imágenes aún no publicadas mediante `ImagenNoPublicada` y devuelve `sin cambios` (antes `omitido`) sin poner `parar = True`, evitando detener el resto de servicios de la pasada.
 
 ## 6. Errores frecuentes
 
@@ -122,7 +122,7 @@ sudo DOCKER_CONFIG=/var/lib/homelab-actualizador/docker /usr/local/lib/homelab-a
 |---|---|---|
 | `--prueba` dice que un servicio no funciona | La prueba de ese servicio no encaja (puerto, ruta) o el servicio ya falla | Revisar el servicio; si funciona, ajustar su prueba en `SERVICIOS` |
 | Un servicio no se actualiza nunca | No está en `SERVICIOS`, o su versión está fuera de la compatibilidad | Añadirlo a `SERVICIOS` con su prueba, o actualizarlo a mano |
-| "la imagen … aún no está publicada" | GitHub publicó la versión antes que Docker Hub o GHCR | Nada: lo intenta la noche siguiente |
+| "la imagen … aún no está publicada" | GitHub publicó la versión antes que Docker Hub o GHCR | Nada: devuelve `sin cambios` (`ImagenNoPublicada`), sigue con los demás servicios y lo intenta la noche siguiente |
 | "versión grande: a mano" | Cambia la primera cifra | Leer las notas y usar `--forzar` |
 | "no hay espacio para la copia" | Faltan los datos más 5 GB libres en `/` | Liberar espacio |
 | Vuelve atrás cada noche | La versión nueva falla de verdad, o la prueba es demasiado estricta | Mirar `journalctl -u homelab-actualizador` y la carpeta `…-fallida-<FECHA>` |

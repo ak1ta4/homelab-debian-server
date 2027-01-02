@@ -1,4 +1,4 @@
-# Homelab: Immich v3.4.2. Basado en el docker-compose.yml de la versión y en
+# Homelab: Immich v4.0.1. Basado en el docker-compose.yml de la versión y en
 # docker-compose.rootless.yml. Los valores de este equipo están en .env.
 name: immich
 
@@ -24,6 +24,7 @@ services:
       - /dev/dri/renderD128:/dev/dri/renderD128
     volumes:
       - ${UPLOAD_LOCATION}:/data
+      - ./cache:/cache
       - /etc/localtime:/etc/localtime:ro
       # Fotos del PC, biblioteca externa en solo lectura.
       - /srv/datos/archivos/pc/imagenes:/mnt/pc-imagenes:ro
@@ -88,7 +89,7 @@ services:
   albumes:
     <<: *endurecido
     container_name: immich_albumes
-    image: docker.io/salvoxia/immich-folder-album-creator:2.0.3@sha256:0bcb08e37a5de9bf2a2d7c1b1b6898351cd4a244306983e1d8126777dc34e789
+    image: docker.io/salvoxia/immich-folder-album-creator:3.0.0@sha256:f8b34fb61a773ed6d8e5c64dcdcfeaed7bad4f0efa2eaa993a83c65705186800
     read_only: true
     tmpfs:
       - /tmp

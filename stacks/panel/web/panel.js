@@ -79,6 +79,14 @@ const post = (ruta, cuerpo) => api(ruta, {
   method: "POST", body: JSON.stringify(cuerpo || {}),
   headers: { "Content-Type": "application/json", "X-Panel": "1" },
 });
+const patch = (ruta, cuerpo) => api(ruta, {
+  method: "PATCH", body: JSON.stringify(cuerpo || {}),
+  headers: { "Content-Type": "application/json", "X-Panel": "1" },
+});
+const del = (ruta) => api(ruta, {
+  method: "DELETE", body: "{}",
+  headers: { "Content-Type": "application/json", "X-Panel": "1" },
+});
 
 let toastT;
 function toast(texto) {
@@ -92,7 +100,7 @@ function toast(texto) {
 // ---------- estado global ----------
 const E = {
   rango: leer("rango", "1h"), filtro: leer("filtro", "todos"), busca: "",
-  muestra: null, hist: null, cont: null, homelab: null, servicios: null, firmaCont: "",
+  muestra: null, hist: null, cont: null, homelab: null, servicios: null, kairos: null, firmaCont: "",
 };
 
 function urlServicio(nombre) {
@@ -986,6 +994,302 @@ function pintarAccesos(d) {
   }
 }
 
+// ---------- 08 kairos ----------
+let kairosTokenReciente = "";
+let kairosSnippetReciente = "";
+let kairosConfirmFn = null;
+
+function fechaIsoCorta(iso) {
+  if (!iso) return "Nunca";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : fechaCorta.format(d);
+}
+
+async function copiarTexto(texto, etiqueta) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast(etiqueta + " copiado al portapapeles.");
+  } catch (e) {
+    toast("No se pudo copiar automáticamente; selecciónalo manualmente.");
+  }
+}
+
+function mostrarTokenCreado(token, scope) {
+  const caja = $("kairos-token-creado");
+  const valEl = $("kairos-token-valor");
+  const snipEl = $("kairos-mado-snippet");
+  const btnMado = $("kairos-copiar-mado");
+  kairosTokenReciente = token;
+  valEl.textContent = token;
+  caja.classList.remove("oculto");
+
+  const lan = (E.kairos && E.kairos.lan_url) || "http://<IP_SERVIDOR>:3080";
+  const ts = (E.kairos && E.kairos.tailscale_url) || "http://<IP_TAILSCALE_SERVIDOR>:3080";
+
+  if (scope === "mcp" || scope === "full") {
+    kairosSnippetReciente =
+      `# %APPDATA%\\mado\\config.toml\n` +
+      `kairos_url = "${lan}" # o Tailscale: "${ts}"\n` +
+      `kairos_token = "${token}"`;
+    snipEl.textContent = kairosSnippetReciente;
+    snipEl.classList.remove("oculto");
+    btnMado.textContent = "Copiar config Mado";
+    btnMado.classList.remove("oculto");
+  } else if (scope === "expense") {
+    kairosSnippetReciente =
+      `POST ${ts}/api/expenses/quick\n` +
+      `Authorization: Bearer ${token}\n` +
+      `{"merchant": "Comercio", "amount": "Importe", "source": "apple_pay"}`;
+    snipEl.textContent = kairosSnippetReciente;
+    snipEl.classList.remove("oculto");
+    btnMado.textContent = "Copiar plantilla Apple Pay";
+    btnMado.classList.remove("oculto");
+  } else {
+    kairosSnippetReciente = "";
+    snipEl.classList.add("oculto");
+    btnMado.classList.add("oculto");
+  }
+}
+
+function confirmarKairos(etiqueta, titulo, texto, peligro, fn) {
+  $("conf-etiqueta").textContent = etiqueta;
+  $("conf-titulo").textContent = titulo;
+  $("conf-texto").textContent = texto;
+  $("conf-si").classList.toggle("peligro", Boolean(peligro));
+  kairosConfirmFn = fn;
+  $("confirmar").showModal();
+}
+
+function pintarKairos(d) {
+  E.kairos = d;
+  const est = $("kairos-estado");
+  const meta = $("kairos-meta");
+  const cajaVinc = $("kairos-vincular-caja");
+  const cont = $("kairos-contenido");
+
+  if (!d || !d.conectado) {
+    est.className = "estado atencion";
+    est.textContent = "Sin vincular";
+    meta.textContent = (d && d.motivo) || "";
+    $("kairos-vincular-motivo").textContent = (d && d.motivo) || "";
+    cajaVinc.classList.remove("oculto");
+    cont.classList.add("oculto");
+    return;
+  }
+
+  est.className = "estado bien";
+  est.textContent = "Conectado · " + ((d.admin && d.admin.username) || "admin");
+  const pend = d.recordatorios_pendientes || 0;
+  const tot = d.recordatorios_total || 0;
+  meta.textContent = `${pend} pendientes / ${tot} recordatorios · ${(d.tokens || []).length} tokens`;
+  cajaVinc.classList.add("oculto");
+  cont.classList.remove("oculto");
+
+  // Tabla de tokens
+  const tbTk = $("kairos-tabla-tokens");
+  tbTk.replaceChildren();
+  const tokens = d.tokens || [];
+  if (!tokens.length) {
+    const tr = el("tr");
+    const td = el("td", "resumen", "No hay tokens de API creados.");
+    td.colSpan = 5;
+    tr.append(td);
+    tbTk.append(tr);
+  }
+  for (const t of tokens) {
+    const tr = el("tr");
+    const tdNom = el("td", "celda-nombre");
+    tdNom.append(el("span", "nombre", t.name || "—"));
+    const tdSc = el("td", "celda-estado");
+    tdSc.append(el("span", "kairos-scope", t.scope || "—"));
+    const tdPre = el("td", "num celda-dato", (t.prefix || "") + "…");
+    tdPre.dataset.etiqueta = "Prefijo";
+    const tdUso = el("td", "num ocultable celda-dato", fechaIsoCorta(t.last_used_at));
+    tdUso.dataset.etiqueta = "Último uso";
+    const tdAcc = el("td", "celda-acciones");
+    const acc = el("div", "acciones");
+    const bRev = el("button", "boton-fantasma", "Revocar");
+    bRev.type = "button";
+    bRev.addEventListener("click", () => confirmarKairos(
+      "Kairos · Token",
+      `Revocar "${t.name}"`,
+      `El token ${t.prefix}… (${t.scope}) dejará de funcionar de inmediato.`,
+      true,
+      async () => {
+        await del(`/api/kairos/tokens/${t.id}`);
+        toast(`Token "${t.name}" revocado.`);
+        await refrescarKairos();
+        await refrescarAcciones();
+      }
+    ));
+    acc.append(bRev);
+    tdAcc.append(acc);
+    tr.append(tdNom, tdSc, tdPre, tdUso, tdAcc);
+    tbTk.append(tr);
+  }
+
+  // Tabla de usuarios
+  const tbUs = $("kairos-tabla-usuarios");
+  tbUs.replaceChildren();
+  const usuarios = d.usuarios || [];
+  $("kairos-usuarios-total").textContent = `${usuarios.length} cuenta${usuarios.length === 1 ? "" : "s"}`;
+  const adminId = d.admin && d.admin.id;
+  for (const u of usuarios) {
+    const tr = el("tr");
+    const tdNom = el("td", "celda-nombre");
+    tdNom.append(el("span", "nombre", u.username));
+    const tdRol = el("td", "celda-dato");
+    tdRol.dataset.etiqueta = "Rol";
+    tdRol.append(el("span", "kairos-scope", u.role));
+    const tdLim = el("td", "num celda-dato", `${u.ai_daily_limit}/día`);
+    tdLim.dataset.etiqueta = "Límite IA";
+    const td2fa = el("td", "num ocultable celda-dato", u.totp_enabled ? "Activo" : "No");
+    td2fa.dataset.etiqueta = "2FA";
+    const tdEst = el("td", "celda-estado");
+    tdEst.append(el("span", "estado " + (u.active ? "bien" : "grave"), u.active ? "Activo" : "Desactivado"));
+    const tdAcc = el("td", "celda-acciones");
+    const acc = el("div", "acciones");
+    if (u.id !== adminId) {
+      if (u.role !== "admin") {
+        const bDev = el("button", "boton-fantasma", "Revocar dispositivo");
+        bDev.type = "button";
+        bDev.addEventListener("click", () => confirmarKairos(
+          "Kairos · Sesión",
+          `Revocar dispositivo de ${u.username}`,
+          "Se cerrarán sus sesiones activas y podrá entrar desde un nuevo dispositivo.",
+          false,
+          async () => {
+            await del(`/api/kairos/usuarios/${u.id}/sesiones`);
+            toast(`Dispositivo de ${u.username} revocado.`);
+            await refrescarAcciones();
+          }
+        ));
+        acc.append(bDev);
+      }
+      const bAct = el("button", "boton-fantasma", u.active ? "Desactivar" : "Activar");
+      bAct.type = "button";
+      bAct.addEventListener("click", () => confirmarKairos(
+        "Kairos · Usuario",
+        `${u.active ? "Desactivar" : "Activar"} a ${u.username}`,
+        u.active
+          ? "El usuario no podrá iniciar sesión y sus sesiones actuales se cerrarán."
+          : "El usuario volverá a tener acceso a Kairos.",
+        u.active,
+        async () => {
+          await patch(`/api/kairos/usuarios/${u.id}`, { active: !u.active });
+          toast(`Usuario ${u.username} ${u.active ? "desactivado" : "activado"}.`);
+          await refrescarKairos();
+          await refrescarAcciones();
+        }
+      ));
+      acc.append(bAct);
+    } else {
+      acc.append(el("span", "resumen", "Admin actual"));
+    }
+    tdAcc.append(acc);
+    tr.append(tdNom, tdRol, tdLim, td2fa, tdEst, tdAcc);
+    tbUs.append(tr);
+  }
+}
+
+async function refrescarKairos() {
+  try {
+    const d = await api("/api/kairos/resumen");
+    pintarKairos(d);
+  } catch (e) {
+    if (e.message !== "sin sesión") {
+      $("kairos-estado").className = "estado grave";
+      $("kairos-estado").textContent = "Error";
+    }
+  }
+}
+
+async function crearTokenKairos(name, scope) {
+  const msg = $("kairos-token-msg");
+  msg.textContent = "";
+  msg.className = "mensaje";
+  try {
+    const r = await post("/api/kairos/tokens", { name, scope });
+    if (r.token) mostrarTokenCreado(r.token, scope);
+    toast(`Token "${name}" (${scope}) generado.`);
+    await refrescarKairos();
+    await refrescarAcciones();
+  } catch (e) {
+    msg.textContent = e.message;
+    msg.className = "mensaje grave";
+  }
+}
+
+function iniciarKairos() {
+  $("kairos-refrescar").addEventListener("click", refrescarKairos);
+  $("kairos-copiar-token").addEventListener("click", () => {
+    if (kairosTokenReciente) copiarTexto(kairosTokenReciente, "Token");
+  });
+  $("kairos-copiar-mado").addEventListener("click", () => {
+    if (kairosSnippetReciente) copiarTexto(kairosSnippetReciente, "Configuración");
+  });
+  $("kairos-btn-mado").addEventListener("click", () => crearTokenKairos("Mado Windows 11", "mcp"));
+  $("kairos-btn-apple").addEventListener("click", () => crearTokenKairos("Apple Pay Shortcuts", "expense"));
+
+  $("kairos-vincular-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = $("kairos-vincular-msg");
+    msg.textContent = "Vinculando…";
+    msg.className = "mensaje";
+    try {
+      await post("/api/kairos/vincular", {
+        usuario: $("kv-user").value.trim(),
+        clave: $("kv-pass").value,
+        totp: $("kv-totp").value.trim(),
+      });
+      $("kv-pass").value = "";
+      $("kv-totp").value = "";
+      msg.textContent = "";
+      toast("Homelab Panel vinculado con Kairos.");
+      await refrescarKairos();
+      await refrescarAcciones();
+    } catch (e) {
+      msg.textContent = e.message;
+      msg.className = "mensaje grave";
+    }
+  });
+
+  $("kairos-token-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const nombre = $("kt-nombre").value.trim();
+    const scope = $("kt-scope").value;
+    if (!nombre) return;
+    await crearTokenKairos(nombre, scope);
+    $("kt-nombre").value = "";
+  });
+
+  $("kairos-user-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = $("kairos-user-msg");
+    msg.textContent = "";
+    msg.className = "mensaje";
+    const username = $("ku-nombre").value.trim();
+    const password = $("ku-pass").value;
+    const role = $("ku-rol").value;
+    const ai_daily_limit = Math.max(0, Number($("ku-limite").value) || 0);
+    try {
+      await post("/api/kairos/usuarios", { username, password, role, ai_daily_limit });
+      $("ku-nombre").value = "";
+      $("ku-pass").value = "";
+      $("ku-rol").value = "user";
+      $("ku-limite").value = "25";
+      msg.textContent = `Usuario "${username}" creado correctamente.`;
+      msg.className = "mensaje bien";
+      toast(`Usuario ${username} (${role}) creado en Kairos.`);
+      await refrescarKairos();
+      await refrescarAcciones();
+    } catch (e) {
+      msg.textContent = e.message;
+      msg.className = "mensaje grave";
+    }
+  });
+}
+
 // ---------- bucles ----------
 async function refrescarEstado() {
   try {
@@ -1038,8 +1342,19 @@ function iniciar() {
     });
   });
   $("buscar").addEventListener("input", (e) => { E.busca = e.target.value; pintarContenedores(); });
-  $("conf-no").addEventListener("click", () => $("confirmar").close());
-  $("conf-si").addEventListener("click", ejecutarPendiente);
+  $("conf-no").addEventListener("click", () => { kairosConfirmFn = null; $("confirmar").close(); });
+  $("confirmar").addEventListener("cancel", () => { kairosConfirmFn = null; });
+  $("conf-si").addEventListener("click", async () => {
+    if (kairosConfirmFn) {
+      const fn = kairosConfirmFn;
+      kairosConfirmFn = null;
+      $("confirmar").close();
+      try { await fn(); } catch (e) { toast("Error: " + e.message); }
+      return;
+    }
+    ejecutarPendiente();
+  });
+  iniciarKairos();
   $("salir").addEventListener("click", async () => { try { await post("/api/salir"); } finally { location.href = "/entrar"; } });
   // reloj
   setInterval(() => { $("reloj").textContent = horaSeg.format(new Date()); }, 1000);
@@ -1058,6 +1373,7 @@ function iniciar() {
   cada(30000, refrescarHomelab);
   cada(60000, refrescarServicios);
   cada(30000, refrescarAcciones);
+  cada(60000, refrescarKairos);
   cada(60000, async () => { if (E.rango !== "1h") await cargarHistorial(); });
 }
 

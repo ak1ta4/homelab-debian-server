@@ -8,9 +8,9 @@
 <title>Homelab · panel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060606'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ebebec' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='7' r='2' fill='%23ebebec'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/estatico/vendor/uPlot.min.css">
-<link rel="stylesheet" href="/estatico/panel.css?v=2">
+<link rel="stylesheet" href="/estatico/panel.css?v=3">
 <script src="/estatico/vendor/uPlot.iife.min.js" defer></script>
-<script src="/estatico/panel.js?v=4" defer></script>
+<script src="/estatico/panel.js?v=5" defer></script>
 </head>
 <body>
 <header class="barra">
@@ -26,6 +26,7 @@
     <a href="#copias"><span>05</span>Copias</a>
     <a href="#contenedores"><span>06</span>Contenedores</a>
     <a href="#tareas"><span>07</span>Tareas</a>
+    <a href="#kairos"><span>08</span>Kairos</a>
   </nav>
   <div class="derecha">
     <span class="reloj" id="reloj">--:--:--</span>
@@ -201,6 +202,128 @@
     <div class="tarjeta revelar" id="caja-acciones">
       <div class="tarjeta-cab"><span class="etiqueta">Acciones desde el panel</span></div>
       <ul class="top" id="historial-acciones"></ul>
+    </div>
+  </section>
+
+  <section id="kairos">
+    <div class="cabecera revelar">
+      <div>
+        <span class="etiqueta">08 — Kairos · Mado &amp; Usuarios</span>
+        <h2>Kairos</h2>
+      </div>
+      <div class="cabecera-der">
+        <div class="kairos-estado-fila">
+          <span class="estado" id="kairos-estado">Cargando…</span>
+          <span class="resumen" id="kairos-meta"></span>
+          <button type="button" class="boton-fantasma" id="kairos-refrescar">Actualizar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tarjeta revelar oculto" id="kairos-vincular-caja">
+      <div class="tarjeta-cab">
+        <span class="etiqueta">Vincular servidor Kairos local</span>
+        <span class="resumen" id="kairos-vincular-motivo"></span>
+      </div>
+      <p class="kairos-nota">Inicia sesión una vez con tu cuenta administradora de Kairos (o pega un token con alcance <code>full</code>) para gestionar tokens de Mado y usuarios desde este panel.</p>
+      <form id="kairos-vincular-form" class="kairos-form kairos-form-vincular">
+        <input class="kairos-inp" id="kv-user" type="text" placeholder="Usuario admin de Kairos" autocomplete="username">
+        <input class="kairos-inp" id="kv-pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <input class="kairos-inp" id="kv-totp" type="text" inputmode="numeric" maxlength="6" placeholder="TOTP (si 2FA activo)">
+        <button type="submit" class="boton-accion">Vincular</button>
+      </form>
+      <p class="mensaje" id="kairos-vincular-msg"></p>
+    </div>
+
+    <div class="rejilla kairos-grid oculto" id="kairos-contenido">
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab">
+          <span class="etiqueta">Tokens de API · Mado, MCP, Apple Pay, WoL</span>
+          <div class="kairos-atajos">
+            <button type="button" class="boton-fantasma" id="kairos-btn-mado">+ Token Mado</button>
+            <button type="button" class="boton-fantasma" id="kairos-btn-apple">+ Token Apple Pay</button>
+          </div>
+        </div>
+        <p class="kairos-nota">Crea tokens aislados por alcance para sincronizar Mado en Windows 11, Arch Quickshell, Orca MCP o Atajos de iOS.</p>
+
+        <form id="kairos-token-form" class="kairos-form kairos-form-token">
+          <input class="kairos-inp" id="kt-nombre" type="text" required maxlength="80" placeholder="Nombre (ej. Mado Windows 11, Orca MCP)">
+          <select class="kairos-inp" id="kt-scope" aria-label="Alcance del token">
+            <option value="mcp">mcp · Mado / Orca MCP</option>
+            <option value="feed">feed · Texto único</option>
+            <option value="expense">expense · Apple Pay / Gastos</option>
+            <option value="wol">wol · Wake-on-LAN</option>
+            <option value="full">full · Completo</option>
+          </select>
+          <button type="submit" class="boton-accion">Generar</button>
+        </form>
+
+        <div class="kairos-secreto oculto" id="kairos-token-creado">
+          <div class="tarjeta-cab">
+            <span class="etiqueta kairos-ok">Token creado — cópialo ahora, no volverá a mostrarse</span>
+            <div class="kairos-atajos">
+              <button type="button" class="boton-fantasma" id="kairos-copiar-token">Copiar token</button>
+              <button type="button" class="boton-fantasma oculto" id="kairos-copiar-mado">Copiar config Mado</button>
+            </div>
+          </div>
+          <pre class="kairos-code" id="kairos-token-valor"></pre>
+          <pre class="kairos-code oculto" id="kairos-mado-snippet"></pre>
+        </div>
+
+        <p class="mensaje" id="kairos-token-msg"></p>
+
+        <div class="desliza">
+          <table class="lista">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Alcance</th>
+                <th>Prefijo</th>
+                <th class="ocultable">Último uso</th>
+                <th><span class="sr">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="kairos-tabla-tokens"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="tarjeta revelar">
+        <div class="tarjeta-cab">
+          <span class="etiqueta">Gestión de usuarios · Admin Kairos</span>
+          <span class="resumen" id="kairos-usuarios-total"></span>
+        </div>
+        <p class="kairos-nota">Crea cuentas nuevas, ajusta el límite diario de IA, activa o desactiva acceso y desvincula el bloqueo de dispositivo único.</p>
+
+        <form id="kairos-user-form" class="kairos-form kairos-form-user">
+          <input class="kairos-inp" id="ku-nombre" type="text" required maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Usuario">
+          <input class="kairos-inp" id="ku-pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Contraseña (8+)">
+          <select class="kairos-inp" id="ku-rol" aria-label="Rol del usuario">
+            <option value="user">user</option>
+            <option value="admin">admin</option>
+          </select>
+          <input class="kairos-inp" id="ku-limite" type="number" min="0" max="500" value="25" placeholder="IA/día" aria-label="Límite diario de IA">
+          <button type="submit" class="boton-accion">Crear</button>
+        </form>
+
+        <p class="mensaje" id="kairos-user-msg"></p>
+
+        <div class="desliza">
+          <table class="lista">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>IA/día</th>
+                <th class="ocultable">2FA</th>
+                <th>Estado</th>
+                <th><span class="sr">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="kairos-tabla-usuarios"></tbody>
+          </table>
+        </div>
+      </article>
     </div>
   </section>
 </main>

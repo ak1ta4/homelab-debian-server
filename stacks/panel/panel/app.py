@@ -21,6 +21,8 @@ import sqlite3
 import ssl
 import subprocess
 import time
+import urllib.error
+import urllib.request
 from urllib.parse import urlparse
 
 import pyotp
@@ -37,6 +39,8 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(BASE, "web")
 ESTADO = os.environ.get("PANEL_ESTADO", "/var/lib/homelab-panel")
 USUARIO = os.path.join(ESTADO, "usuario.json")
+KAIROS_CFG = os.path.join(ESTADO, "kairos.json")
+KAIROS_URL_DEFECTO = os.environ.get("KAIROS_URL", "http://127.0.0.1:3080").rstrip("/")
 BD = os.path.join(ESTADO, "panel.db")
 AYUDANTE = "/run/homelab-panel-ayudante/ayudante.sock"
 SERVICIOS = os.path.join(BASE, "servicios.json")
@@ -761,6 +765,320 @@ async def api_accion(request):
     return json_(r, 200 if r.get("ok") else 502)
 
 
+# ---------------- Kairos (tokens, usuarios y Mado) ----------------
+
+def cargar_kairos():
+    try:
+        with open(KAIROS_CFG) as f:
+            d = json.load(f)
+        token = str(d.get("token", "")).strip()
+        url = str(d.get("url", KAIROS_URL_DEFECTO)).strip().rstrip("/") or KAIROS_URL_DEFECTO
+        if token and (url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:")):
+            return {"url": url, "token": token}
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def guardar_kairos(url, token):
+    limpia = (url or KAIROS_URL_DEFECTO).strip().rstrip("/") or KAIROS_URL_DEFECTO
+    tmp = KAIROS_CFG + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"url": limpia, "token": token.strip()}, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, KAIROS_CFG)
+
+
+def _ip_interfaz(interfaz):
+    try:
+        r = subprocess.run(["ip", "-4", "-o", "addr", "show", interfaz],
+                           capture_output=True, text=True, timeout=2)
+        for linea in r.stdout.splitlines():
+            partes = linea.split()
+            if len(partes) >= 4 and "/" in partes[3]:
+                return partes[3].split("/")[0]
+    except Exception:
+        pass
+    return ""
+
+
+def _kairos_urls_cliente():
+    puerto = urlparse(KAIROS_URL_DEFECTO).port or 3080
+    lan_env = os.environ.get("KAIROS_LAN_URL", "").strip().rstrip("/")
+    ts_env = os.environ.get("KAIROS_TAILSCALE_URL", "").strip().rstrip("/")
+    lan_ip = "" if lan_env else _ip_interfaz("eno1")
+    ts_ip = "" if ts_env else _ip_interfaz("tailscale0")
+    lan_url = lan_env or (f"http://{lan_ip}:{puerto}" if lan_ip else "")
+    ts_url = ts_env or (f"http://{ts_ip}:{puerto}" if ts_ip else "")
+    return lan_url, ts_url
+
+
+def kairos_http(metodo, ruta, cuerpo=None, token=None, base_url=None):
+    url_base = (base_url or KAIROS_URL_DEFECTO).rstrip("/")
+    cabeceras = {"Accept": "application/json"}
+    if token:
+        cabeceras["Authorization"] = f"Bearer {token}"
+    datos_bytes = None
+    if cuerpo is not None:
+        datos_bytes = json.dumps(cuerpo).encode("utf-8")
+        cabeceras["Content-Type"] = "application/json"
+    req = urllib.request.Request(f"{url_base}{ruta}", data=datos_bytes, headers=cabeceras, method=metodo)
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            bruto = resp.read().decode("utf-8", "replace")
+            return resp.status, (json.loads(bruto) if bruto.strip() else {})
+    except urllib.error.HTTPError as e:
+        bruto = e.read().decode("utf-8", "replace")
+        try:
+            d = json.loads(bruto) if bruto.strip() else {"error": f"HTTP {e.code}"}
+        except ValueError:
+            d = {"error": bruto[:200] or f"HTTP {e.code}"}
+        return e.code, d
+    except Exception as e:
+        return 503, {"error": f"Kairos no responde ({e})"[:200]}
+
+
+def apuntar_accion_kairos(quien, ip, accion, objetivo, ok, error=None):
+    with bd() as c:
+        c.execute("INSERT INTO acciones VALUES (?, ?, ?, ?, ?, ?, ?)",
+                  (int(time.time()), quien, ip, accion, objetivo[:64], int(bool(ok)), (error or "")[:200] or None))
+
+
+@protegido
+async def api_kairos_resumen(request):
+    bucle = asyncio.get_running_loop()
+    lan_url, ts_url = await bucle.run_in_executor(None, _kairos_urls_cliente)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({
+            "conectado": False,
+            "motivo": "Panel no vinculado todavía con Kairos.",
+            "lan_url": lan_url,
+            "tailscale_url": ts_url,
+        })
+
+    def consultar():
+        st_me, me = kairos_http("GET", "/api/auth/me", token=cfg["token"], base_url=cfg["url"])
+        if st_me != 200:
+            return {"conectado": False, "status": st_me,
+                    "motivo": me.get("error") or f"Error al validar sesión en Kairos (HTTP {st_me})."}
+        admin = me.get("user") if isinstance(me, dict) and "user" in me else me
+        if not isinstance(admin, dict) or admin.get("role") != "admin":
+            return {"conectado": False, "status": 403, "motivo": "El token vinculado no pertenece a un administrador."}
+        st_tk, tk = kairos_http("GET", "/api/tokens", token=cfg["token"], base_url=cfg["url"])
+        st_us, us = kairos_http("GET", "/api/users", token=cfg["token"], base_url=cfg["url"])
+        st_rm, rm = kairos_http("GET", "/api/reminders", token=cfg["token"], base_url=cfg["url"])
+        tokens = (tk.get("tokens") if isinstance(tk, dict) else []) if st_tk == 200 else []
+        usuarios = (us.get("users") if isinstance(us, dict) else []) if st_us == 200 else []
+        rems = (rm.get("reminders") if isinstance(rm, dict) else []) if st_rm == 200 else []
+        pendientes = sum(1 for r in rems if not r.get("done"))
+        return {
+            "conectado": True,
+            "admin": admin,
+            "tokens": tokens,
+            "usuarios": usuarios,
+            "recordatorios_pendientes": pendientes,
+            "recordatorios_total": len(rems),
+        }
+
+    res = await bucle.run_in_executor(None, consultar)
+    res["lan_url"] = lan_url
+    res["tailscale_url"] = ts_url
+    return json_(res)
+
+
+@protegido
+async def api_kairos_vincular(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    try:
+        datos = await request.json()
+    except Exception:
+        return json_({"error": "petición no válida"}, 400)
+
+    bucle = asyncio.get_running_loop()
+    token_manual = str(datos.get("token", "")).strip()
+    usuario = str(datos.get("usuario", "")).strip()
+    clave = str(datos.get("clave", ""))
+    totp = str(datos.get("totp", "")).strip()
+
+    def vincular():
+        if token_manual:
+            st, me = kairos_http("GET", "/api/auth/me", token=token_manual)
+            if st != 200:
+                return st, {"error": me.get("error") or "Token no válido en Kairos."}
+            u = me.get("user") if isinstance(me, dict) and "user" in me else me
+            if not isinstance(u, dict) or u.get("role") != "admin":
+                return 403, {"error": "Se requiere un token full de un usuario admin."}
+            guardar_kairos(KAIROS_URL_DEFECTO, token_manual)
+            return 200, {"ok": True, "admin": u}
+
+        if not usuario or not clave:
+            return 400, {"error": "Indica un token admin o tus credenciales de Kairos."}
+        cuerpo = {"username": usuario, "password": clave, "device_id": "homelab-panel-admin", "device_label": "Homelab Panel"}
+        if totp:
+            cuerpo["totp_code"] = totp
+        st, lg = kairos_http("POST", "/api/auth/login", cuerpo=cuerpo)
+        if st != 200:
+            return st, lg
+        u = lg.get("user") or {}
+        sesion = lg.get("token") or ""
+        if u.get("role") != "admin" or not sesion:
+            return 403, {"error": "La cuenta indicada no es administradora en Kairos."}
+        st_tk, tk = kairos_http("POST", "/api/tokens", cuerpo={"name": "Homelab Panel (Bridge)", "scope": "full"}, token=sesion)
+        if st_tk not in (200, 201) or not tk.get("token"):
+            return st_tk, {"error": tk.get("error") or "No se pudo emitir el token de enlace."}
+        guardar_kairos(KAIROS_URL_DEFECTO, tk["token"])
+        return 200, {"ok": True, "admin": u}
+
+    st, res = await bucle.run_in_executor(None, vincular)
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:vincular", "homelab-panel", st == 200, None if st == 200 else res.get("error")
+    )
+    return json_(res, st)
+
+
+@protegido
+async def api_kairos_crear_token(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({"error": "Kairos no está vinculado."}, 503)
+    try:
+        datos = await request.json()
+        nombre = str(datos.get("name", "")).strip()[:80]
+        scope = str(datos.get("scope", "mcp")).strip()
+    except Exception:
+        return json_({"error": "petición no válida"}, 400)
+    if not nombre or scope not in ("feed", "expense", "mcp", "wol", "full"):
+        return json_({"error": "Nombre o alcance (scope) no válido."}, 400)
+
+    bucle = asyncio.get_running_loop()
+    st, res = await bucle.run_in_executor(
+        None, kairos_http, "POST", "/api/tokens", {"name": nombre, "scope": scope}, cfg["token"], cfg["url"]
+    )
+    ok = st in (200, 201)
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:token+", f"{nombre} ({scope})", ok, None if ok else res.get("error")
+    )
+    return json_(res, st)
+
+
+@protegido
+async def api_kairos_borrar_token(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({"error": "Kairos no está vinculado."}, 503)
+    token_id = request.path_params["token_id"]
+    bucle = asyncio.get_running_loop()
+    st, res = await bucle.run_in_executor(
+        None, kairos_http, "DELETE", f"/api/tokens/{token_id}", None, cfg["token"], cfg["url"]
+    )
+    ok = 200 <= st < 300
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:token-", f"#{token_id}", ok, None if ok else res.get("error")
+    )
+    return json_(res, st)
+
+
+@protegido
+async def api_kairos_crear_usuario(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({"error": "Kairos no está vinculado."}, 503)
+    try:
+        datos = await request.json()
+        username = str(datos.get("username", "")).strip()[:40]
+        password = str(datos.get("password", ""))
+        role = str(datos.get("role", "user")).strip()
+        ai_limit = max(0, min(500, int(datos.get("ai_daily_limit", 25))))
+    except Exception:
+        return json_({"error": "petición no válida"}, 400)
+    if not username or len(password) < 8 or role not in ("user", "admin"):
+        return json_({"error": "Datos de usuario no válidos (contraseña mín. 8 caracteres)."}, 400)
+
+    bucle = asyncio.get_running_loop()
+    st, res = await bucle.run_in_executor(
+        None, kairos_http, "POST", "/api/users",
+        {"username": username, "password": password, "role": role, "ai_daily_limit": ai_limit},
+        cfg["token"], cfg["url"]
+    )
+    ok = st in (200, 201)
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:user+", f"{username} ({role})", ok, None if ok else res.get("error")
+    )
+    return json_(res, st)
+
+
+@protegido
+async def api_kairos_actualizar_usuario(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({"error": "Kairos no está vinculado."}, 503)
+    user_id = request.path_params["user_id"]
+    try:
+        datos = await request.json()
+    except Exception:
+        return json_({"error": "petición no válida"}, 400)
+    parche = {}
+    if "active" in datos:
+        parche["active"] = bool(datos["active"])
+    if "role" in datos and datos["role"] in ("user", "admin"):
+        parche["role"] = datos["role"]
+    if "ai_daily_limit" in datos:
+        parche["ai_daily_limit"] = max(0, min(500, int(datos["ai_daily_limit"])))
+    if "password" in datos and str(datos["password"]).strip():
+        pwd = str(datos["password"])
+        if len(pwd) < 8:
+            return json_({"error": "La contraseña debe tener al menos 8 caracteres."}, 400)
+        parche["password"] = pwd
+    if not parche:
+        return json_({"error": "Nada que actualizar."}, 400)
+
+    bucle = asyncio.get_running_loop()
+    st, res = await bucle.run_in_executor(
+        None, kairos_http, "PATCH", f"/api/users/{user_id}", parche, cfg["token"], cfg["url"]
+    )
+    ok = 200 <= st < 300
+    resumen_cambios = ",".join(sorted(k for k in parche if k != "password") + (["password"] if "password" in parche else []))
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:user~", f"#{user_id} ({resumen_cambios})", ok, None if ok else res.get("error")
+    )
+    return json_(res, st)
+
+
+@protegido
+async def api_kairos_revocar_sesiones(request):
+    if not origen_valido(request):
+        return json_({"error": "petición no válida"}, 400)
+    cfg = cargar_kairos()
+    if not cfg:
+        return json_({"error": "Kairos no está vinculado."}, 503)
+    user_id = request.path_params["user_id"]
+    bucle = asyncio.get_running_loop()
+    st, res = await bucle.run_in_executor(
+        None, kairos_http, "DELETE", f"/api/users/{user_id}/sessions", None, cfg["token"], cfg["url"]
+    )
+    ok = 200 <= st < 300
+    await bucle.run_in_executor(
+        None, apuntar_accion_kairos, request.state.quien, ip_de(request),
+        "kairos:dispositivo", f"#{user_id}", ok, None if ok else res.get("error")
+    )
+    return json_(res, st)
+
+
 # ---------------- cabeceras ----------------
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -814,6 +1132,13 @@ rutas = [
     Route("/api/servicios", api_servicios),
     Route("/api/acciones", api_acciones),
     Route("/api/accion", api_accion, methods=["POST"]),
+    Route("/api/kairos/resumen", api_kairos_resumen),
+    Route("/api/kairos/vincular", api_kairos_vincular, methods=["POST"]),
+    Route("/api/kairos/tokens", api_kairos_crear_token, methods=["POST"]),
+    Route("/api/kairos/tokens/{token_id:int}", api_kairos_borrar_token, methods=["DELETE"]),
+    Route("/api/kairos/usuarios", api_kairos_crear_usuario, methods=["POST"]),
+    Route("/api/kairos/usuarios/{user_id:int}", api_kairos_actualizar_usuario, methods=["PATCH"]),
+    Route("/api/kairos/usuarios/{user_id:int}/sesiones", api_kairos_revocar_sesiones, methods=["DELETE"]),
     Mount("/estatico", app=StaticFiles(directory=WEB), name="estatico"),
 ]
 

@@ -47,7 +47,7 @@ El homelab consume Tintero por la LAN en `http://<IP_PC>:8085/v1`; no hace falta
 - **Gwen local:** si no está creada en la UI de Orca de Arch, completar el alta con el SOUL preparado en `~/.local/share/orca/gwen-soul.md` y probar una conversación real con Cerebro.
 - **WoL desde el móvil o una IA:** el plan de aprobación por TOTP/ayudante root quedó descartado el 2026-12-24; si se retoma, debe ser con una alternativa compatible con los bots de Orca y aprobación del dueño.
 - **Documentación en Cerebro:** actualizar las páginas de `wiki/` con el estado final de Arch, Tintero, Pi/Gwen y los pendientes; las notas de trabajo ya están en `raw/t3/2026-12-23-arch-ecosistema-ia.md`, `2026-12-23-tintero-lan-arch.md` y `2026-12-22-cachyos-dotfiles-setup.md`.
-- **App de Orca en Arch:** actualizar la app local si todavía muestra `1.4.313`; el servidor ya está en `1.4.322` (ver [guía de Orca](03-orca-servidor-y-flujo.md)).
+- **App de Orca en Arch:** actualizar la app local si todavía muestra `1.4.313`; el servidor ya está en `1.4.323` (ver [guía de Orca](03-orca-servidor-y-flujo.md)).
 
 ## 6. Referencias
 

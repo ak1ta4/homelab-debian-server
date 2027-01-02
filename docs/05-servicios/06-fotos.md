@@ -1,6 +1,6 @@
 # Fase 5, paso 6: fotos con Immich
 
-> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.1, Compose 5.8.1, Immich `v3.4.2` (servidor, IA, Valkey 9 y Postgres 14 con VectorChord 0.4.3), immich-folder-album-creator 2.0.3, app de Immich para iOS.
+> **Versiones usadas:** Debian 13.7, Docker Engine 29.10.2, Compose 5.8.1, Immich `v4.0.1` (servidor con `./cache:/cache`, IA, Valkey 9 y Postgres 14 con VectorChord 0.4.3; subida a PG 19 recomendada antes de `v5`), immich-folder-album-creator `3.0.0`, app de Immich para iOS.
 
 ## 1. Qué vamos a hacer y por qué
 
